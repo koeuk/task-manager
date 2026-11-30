@@ -169,35 +169,27 @@ class AuthController extends Controller
     /**
      * Change password
      *
-     * Requires the current password. All other sessions are signed out on success;
-     * the session making the request stays active.
+     * Sets a new password for the signed-in user (no current-password check).
+     * All other sessions are signed out on success; the session making the
+     * request stays active.
      *
      * @authenticated
      *
-     * @bodyParam current_password string required The current password. Example: oldpass123
      * @bodyParam password string required New password, at least 8 characters. Example: newpass123
      * @bodyParam password_confirmation string required Must match password. Example: newpass123
      *
      * @response 200 {"message": "Password changed successfully"}
-     * @response 422 scenario="Wrong current password" {"message": "Current password is incorrect"}
      */
     public function changePassword(Request $request)
     {
         $validated = $request->validate([
-            'current_password' => 'required',
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
+        // Product decision: the current password is not asked for. Being signed
+        // in is treated as sufficient, so a stolen or unattended session can
+        // change the password.
         $user = $request->user();
-
-        // Always verify the current password. A valid session token is not enough on
-        // its own — without this check anyone holding a stolen or borrowed token could
-        // change the password and lock the real owner out of their account.
-        if (! Hash::check($validated['current_password'], $user->password)) {
-            return response()->json([
-                'message' => 'Current password is incorrect',
-            ], 422);
-        }
 
         $user->update([
             'password' => Hash::make($validated['password']),

@@ -1,0 +1,176 @@
+<div class="w-full">
+  <!-- Header -->
+  <div class="mb-5 flex items-start justify-between gap-4 max-[760px]:flex-col max-[760px]:items-stretch">
+    <div>
+      <h1 class="m-0 text-[26px] font-bold tracking-[-0.02em] text-[#1e293b] dark:text-[#e5e7eb]">Team performance</h1>
+      <p class="mt-1 text-[13.5px] text-[#6b7280] dark:text-[#9ca3af]">How each person is delivering, {{ rangeLabel }}</p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-end gap-3 max-[760px]:justify-start">
+      <!-- Project filter -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="project-field w-[200px]">
+        <mat-select [(ngModel)]="projectId" (selectionChange)="load()" placeholder="All projects" aria-label="Project">
+          <mat-option [value]="null">All projects</mat-option>
+          <mat-option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Date filter: same control as the dashboard -->
+      <div class="relative flex h-9 items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-[3px] dark:border-slate-800 dark:bg-slate-900/80"
+           role="group" aria-label="Date range">
+        <button type="button" *ngFor="let d of rangePresets"
+                class="h-full cursor-pointer rounded-lg border-0 px-3 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-400"
+                [ngClass]="preset === d ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
+                [attr.aria-pressed]="preset === d"
+                (click)="applyPreset(d)">{{ d }}D</button>
+
+        <span class="mx-1 h-4 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true"></span>
+
+        <button type="button"
+                class="inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-400"
+                [ngClass]="preset === null ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'"
+                [attr.aria-pressed]="preset === null"
+                aria-label="Choose a custom date range"
+                (click)="rangePicker.open()">
+          <mat-icon class="!h-4 !w-4 !text-[16px]">calendar_today</mat-icon>
+          <span class="whitespace-nowrap tabular-nums">{{ rangeButtonLabel }}</span>
+          <mat-icon class="!h-4 !w-4 !text-[16px] opacity-60">expand_more</mat-icon>
+        </button>
+
+        <mat-date-range-input class="range-anchor" [rangePicker]="rangePicker" [max]="maxDate" aria-hidden="true">
+          <input matStartDate tabindex="-1" [(ngModel)]="rangeStart">
+          <input matEndDate tabindex="-1" [(ngModel)]="rangeEnd" (dateChange)="onCustomRange()">
+        </mat-date-range-input>
+        <mat-date-range-picker #rangePicker xPosition="end"></mat-date-range-picker>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex justify-center p-12" *ngIf="loading && !data">
+    <mat-progress-spinner mode="indeterminate" diameter="34"></mat-progress-spinner>
+  </div>
+
+  <mat-card *ngIf="error && !loading" class="card text-center">
+    <mat-card-content>
+      <p class="my-6 text-[13.5px] text-[#6b7280]">Couldn't load performance data.</p>
+      <button mat-stroked-button color="primary" (click)="load()">Try again</button>
+    </mat-card-content>
+  </mat-card>
+
+  <ng-container *ngIf="data && !error">
+    <!-- Team KPIs -->
+    <div class="mb-5 grid grid-cols-6 gap-3 max-[1200px]:grid-cols-3 max-[640px]:grid-cols-2" [class.opacity-60]="loading">
+      <div class="kpi-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5">
+        <span class="kpi-value text-2xl font-bold leading-[1.1] tabular-nums">{{ data.team.completed }}</span>
+        <span class="kpi-label text-[12.5px]">Tasks completed</span>
+      </div>
+      <div class="kpi-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5"
+           matTooltip="Of completed tasks that had a due date, the share finished on or before it">
+        <span class="text-2xl font-bold leading-[1.1] tabular-nums" [ngClass]="rateClass(data.team.on_time_rate)">
+          {{ data.team.on_time_rate !== null ? data.team.on_time_rate + '%' : '—' }}
+        </span>
+        <span class="kpi-label text-[12.5px]">On-time rate · {{ data.team.late }} late</span>
+      </div>
+      <div class="kpi-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5"
+           matTooltip="Average days from task creation to completion">
+        <span class="kpi-value text-2xl font-bold leading-[1.1] tabular-nums">
+          {{ data.team.avg_cycle_days !== null ? data.team.avg_cycle_days + 'd' : '—' }}
+        </span>
+        <span class="kpi-label text-[12.5px]">Avg. cycle time</span>
+      </div>
+      <div class="kpi-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5"
+           matTooltip="Sum of estimated hours on completed tasks">
+        <span class="kpi-value text-2xl font-bold leading-[1.1] tabular-nums">{{ data.team.hours_completed | number:'1.0-1' }}h</span>
+        <span class="kpi-label text-[12.5px]">Hours delivered</span>
+      </div>
+      <div class="kpi-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5">
+        <span class="kpi-value text-2xl font-bold leading-[1.1] tabular-nums">{{ data.team.open }}</span>
+        <span class="kpi-label text-[12.5px]">Open now · {{ data.team.unassigned_open }} unassigned</span>
+      </div>
+      <div class="kpi-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5" [class.alert]="data.team.overdue">
+        <span class="kpi-value text-2xl font-bold leading-[1.1] tabular-nums">{{ data.team.overdue }}</span>
+        <span class="kpi-label text-[12.5px]">Overdue now</span>
+      </div>
+    </div>
+
+    <!-- Completed per member -->
+    <mat-card class="card mb-5" [class.opacity-60]="loading">
+      <mat-card-content>
+        <div class="card-head text-[14px] font-semibold">Completed per member</div>
+        <div class="card-sub mb-2 text-[12.5px]">On time vs late, {{ rangeLabel }}</div>
+        <div class="relative" [style.height.px]="chartHeight" *ngIf="data.team.completed; else noCompleted">
+          <canvas #memberCanvas role="img"
+                  [attr.aria-label]="'Stacked bar chart of tasks completed per member, ' + rangeLabel + '. The table below lists the same numbers.'"></canvas>
+        </div>
+        <ng-template #noCompleted>
+          <div class="flex h-[140px] items-center justify-center text-[13px] text-[#9ca3af]">No tasks completed in this period</div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Leaderboard -->
+    <mat-card class="card" [class.opacity-60]="loading">
+      <mat-card-content>
+        <div class="card-head text-[14px] font-semibold">Members</div>
+        <div class="card-sub mb-3 text-[12.5px]">Click a column to sort</div>
+
+        <div class="overflow-x-auto" *ngIf="data.members.length; else noMembers">
+          <table class="kpi-table w-full min-w-[760px] border-collapse text-[13px]">
+            <thead>
+              <tr>
+                <th class="text-left">
+                  <button type="button" class="sort-btn" (click)="sortBy('name')">
+                    Member
+                    <mat-icon *ngIf="sortKey === 'name'">{{ sortDesc ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+                  </button>
+                </th>
+                <th *ngFor="let c of columns" class="text-right">
+                  <button type="button" class="sort-btn ml-auto" (click)="sortBy(c.key)" [matTooltip]="c.hint">
+                    <mat-icon *ngIf="sortKey === c.key">{{ sortDesc ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+                    {{ c.label }}
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of sortedMembers">
+                <td>
+                  <div class="flex items-center gap-2.5">
+                    <span class="avatar flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold">
+                      <img *ngIf="m.user.avatar" [src]="m.user.avatar" alt="" class="h-full w-full object-cover">
+                      <span *ngIf="!m.user.avatar">{{ initial(m.user.name) }}</span>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="member-name truncate font-medium">{{ m.user.name }}</div>
+                      <div class="card-sub truncate text-[11.5px]">{{ m.assigned_in_range }} new in period</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-right font-semibold tabular-nums">{{ m.completed }}</td>
+                <td class="text-right tabular-nums">
+                  <span class="font-semibold" [ngClass]="rateClass(m.on_time_rate)">
+                    {{ m.on_time_rate !== null ? m.on_time_rate + '%' : '—' }}
+                  </span>
+                </td>
+                <td class="text-right tabular-nums">{{ m.late }}</td>
+                <td class="text-right tabular-nums">{{ m.avg_cycle_days !== null ? m.avg_cycle_days + 'd' : '—' }}</td>
+                <td class="text-right tabular-nums">{{ m.hours_completed | number:'1.0-1' }}</td>
+                <td class="text-right tabular-nums">{{ m.open }}</td>
+                <td class="text-right tabular-nums">
+                  <span [class.overdue]="m.overdue">{{ m.overdue }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ng-template #noMembers>
+          <div class="py-10 text-center text-[13px] text-[#9ca3af]">
+            <mat-icon class="!h-[34px] !w-[34px] !text-[34px] opacity-50">group</mat-icon>
+            <p class="mb-0 mt-2">No assigned tasks in this period. Assign tasks to people to see their performance.</p>
+          </div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+  </ng-container>
+</div>

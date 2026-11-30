@@ -42,7 +42,6 @@ export class ProfileComponent implements OnInit {
   avatarUploading = false;
   /** Set when the avatar URL fails to load, so we fall back to initials. */
   avatarBroken = false;
-  hideCurrent = true;
   hideNew = true;
   hideConfirm = true;
 
@@ -60,7 +59,6 @@ export class ProfileComponent implements OnInit {
     });
 
     this.passwordForm = this.fb.group({
-      current_password: ['', Validators.required],
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', Validators.required]
     }, { validators: passwordsMatch });

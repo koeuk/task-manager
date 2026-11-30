@@ -35,6 +35,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/calendar/calendar.component').then(m => m.CalendarComponent)
       },
       {
+        path: 'performance',
+        loadComponent: () => import('./features/performance/performance.component').then(m => m.PerformanceComponent),
+        canActivate: [authGuard]
+      },
+      {
         path: 'activity',
         loadComponent: () => import('./features/activity/activity.component').then(m => m.ActivityComponent)
       },

@@ -1,0 +1,118 @@
+// Layout and spacing live as Tailwind utilities in the template. What remains:
+// surfaces, table rules that need child selectors, and dark-mode counterparts.
+
+// The range picker needs a bound input to anchor its popup; the visible control
+// is the button beside it (same pattern as the dashboard).
+.range-anchor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.project-field {
+  --mat-form-field-container-height: 36px;
+  --mat-form-field-container-vertical-padding: 6px;
+  --mat-form-field-container-text-size: 13px;
+  --mat-select-trigger-text-size: 13px;
+}
+
+.kpi-tile {
+  background: #fff;
+  border-color: #edeff2;
+
+  .kpi-value { color: #1e293b; }
+  .kpi-label { color: #6b7280; }
+
+  &.alert {
+    border-color: #fecaca;
+    background: #fef2f2;
+
+    .kpi-value { color: #dc2626; }
+    .kpi-label { color: #b91c1c; }
+  }
+}
+
+.card-head,
+.member-name { color: #1e293b; }
+.card-sub { color: #6b7280; }
+
+.avatar { background: #e2e8f0; color: #475569; }
+
+.kpi-table {
+  th {
+    padding: 0 10px 8px;
+    border-bottom: 1px solid #edeff2;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px;
+    border-bottom: 1px solid #f1f3f6;
+    color: #334155;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f7f9fb; }
+
+  .overdue { color: #dc2626; font-weight: 600; }
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { color: #0f172a; }
+
+  mat-icon { width: 14px; height: 14px; font-size: 14px; }
+}
+
+:host-context(.dark-theme) {
+  .kpi-tile {
+    background: #171d2e;
+    border-color: #262c40;
+
+    .kpi-value { color: #e5e7eb; }
+    .kpi-label { color: #9ca3af; }
+
+    &.alert {
+      background: #2a1414;
+      border-color: #4b1f1f;
+
+      .kpi-value { color: #f87171; }
+      .kpi-label { color: #fca5a5; }
+    }
+  }
+
+  .card-head,
+  .member-name { color: #e5e7eb; }
+  .card-sub { color: #9ca3af; }
+
+  .avatar { background: #262c40; color: #cbd5e1; }
+
+  .kpi-table {
+    th { border-bottom-color: #262c40; }
+    td { border-bottom-color: #1f2540; color: #cbd5e1; }
+    tbody tr:hover td { background: rgba(255, 255, 255, 0.04); }
+    .overdue { color: #f87171; }
+  }
+
+  .sort-btn {
+    color: #94a3b8;
+    &:hover { color: #fff; }
+  }
+}
