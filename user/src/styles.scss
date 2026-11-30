@@ -10,18 +10,20 @@
 
 // The two pieces of Tailwind preflight we do need. Without them, `border`,
 // `border-b` etc. only set a width (no style, so nothing renders), and plain
-// <button>s keep the browser's grey outset border and background. Element and
-// `*` selectors have the lowest specificity, so Material's own component
-// styles still win over these.
-*,
-::before,
-::after {
+// <button>s keep the browser's grey outset border and background.
+//
+// Deliberately NOT a global `*` reset: Material's internals (e.g. the outlined
+// form-field notch) set border widths on all sides and rely on the browser's
+// default `border-style: none` to hide some of them. Scoping to elements that
+// carry Tailwind border/divide classes, plus non-Material buttons, keeps
+// Material untouched. `:where()` keeps specificity at 0 so utilities still win.
+:where([class*="border"], [class*="divide-"] > *, button:not([class*="mat-"])) {
   border-width: 0;
   border-style: solid;
   border-color: theme('colors.gray.200');
 }
 
-button {
+:where(button:not([class*="mat-"])) {
   background-color: transparent;
   color: inherit;
   font: inherit;
