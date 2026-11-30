@@ -8,12 +8,16 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { ComponentType } from '@angular/cdk/portal';
 import { Observable, Subscription } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
 import { filter } from 'rxjs/operators';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
 import { WriteGuardService } from '../../core/services/write-guard.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -28,7 +32,7 @@ import {
   priorityColor, priorityLabel, projectStatusColor, statusColor, statusLabel,
   STATUS_OPTIONS, PRIORITY_OPTIONS
 } from '../../core/utils/task-meta';
-import { daysFromToday } from '../../core/utils/date-utils';
+import { daysFromToday, startOfToday, toDateString } from '../../core/utils/date-utils';
 import { environment } from '../../../environments/environment';
 
 Chart.register(...registerables);
@@ -43,7 +47,10 @@ interface DashboardInsights {
     due_this_week: number;
     unassigned_open: number;
     completed_last_7_days: number;
+    created_in_range: number;
+    completed_in_range: number;
   };
+  range: { from: string; to: string };
   by_status: Record<string, number>;
   open_by_priority: Record<string, number>;
   trend: { date: string; created: number; completed: number }[];
@@ -76,7 +83,11 @@ interface DashboardStats {
     MatProgressBarModule,
     MatProgressSpinnerModule,
     MatCheckboxModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    FormsModule
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
@@ -99,6 +110,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private charts: Chart[] = [];
   private isDark = false;
   private themeSub?: Subscription;
+
+  // ---- Date filter: drives the activity trend and the in-range totals ----
+  readonly rangePresets = [7, 14, 30, 90];
+  preset: number | null = 14;
+  rangeStart: Date | null = null;
+  rangeEnd: Date | null = null;
+  readonly maxDate = startOfToday();
 
   readonly statusOptions = STATUS_OPTIONS;
   readonly priorityOptions = PRIORITY_OPTIONS;
@@ -139,6 +157,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.applyPreset(14, false);
     this.themeSub = this.theme.isDark$.subscribe(dark => {
       this.isDark = dark;
       this.renderCharts();
@@ -160,6 +179,31 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.loadingTasks = false;
       }
     });
+  }
+
+  /** Pick a "last N days" window (today inclusive). */
+  applyPreset(days: number, reload = true): void {
+    const end = startOfToday();
+    const start = new Date(end);
+    start.setDate(start.getDate() - (days - 1));
+    this.preset = days;
+    this.rangeStart = start;
+    this.rangeEnd = end;
+    if (reload) this.loadDashboardData();
+  }
+
+  /** Custom range from the date picker; reloads once both ends are set. */
+  onCustomRange(): void {
+    if (!this.rangeStart || !this.rangeEnd) return;
+    this.preset = null;
+    this.loadDashboardData();
+  }
+
+  /** Human label for the active window, e.g. "last 30 days" or "Nov 1 – Nov 30". */
+  get rangeLabel(): string {
+    if (this.preset) return `last ${this.preset} days`;
+    const fmt = (d: Date | null) => d?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) ?? '';
+    return `${fmt(this.rangeStart)} – ${fmt(this.rangeEnd)}`;
   }
 
   ngOnDestroy(): void {
@@ -217,7 +261,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.loading = false;
       return;
     }
-    this.http.get<DashboardStats>(`${environment.apiUrl}/dashboard`).subscribe({
+    let params = new HttpParams();
+    const from = toDateString(this.rangeStart);
+    const to = toDateString(this.rangeEnd);
+    if (from && to) params = params.set('from', from).set('to', to);
+
+    this.http.get<DashboardStats>(`${environment.apiUrl}/dashboard`, { params }).subscribe({
       next: (data) => {
         this.stats = data;
         this.loading = false;

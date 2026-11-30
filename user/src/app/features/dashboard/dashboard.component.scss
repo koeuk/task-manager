@@ -5,6 +5,14 @@
 //   * surfaces and row separators that need :last-child
 //   * the dark-mode counterparts of all of the above
 
+// Compact date-range field to sit on one line with the header buttons.
+.range-field {
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mdc-outlined-text-field-label-text-size: 13px;
+  font-size: 13px;
+}
+
 // ---- Focus strip ----
 .focus-tile {
   background: #fff;

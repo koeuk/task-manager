@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * @group Projects
@@ -252,14 +253,35 @@ class ProjectController extends Controller
      *
      * @group Dashboard
      *
+     * `from` / `to` (Y-m-d, optional) set the window for the activity trend and
+     * the `*_in_range` totals; they default to the last 14 days.
+     *
      * `insights` covers every task in the projects the user can see (the same
      * scope as the task lists on the dashboard), unlike the `*_tasks` counts,
      * which only cover tasks the user created or is assigned to.
+     *
+     * @queryParam from string Start of the activity window (Y-m-d). Example: 2026-11-01
+     * @queryParam to string End of the activity window (Y-m-d). Example: 2026-11-30
      *
      * @response 200 {"insights": {"totals": {"total": 29, "open": 17, "completed": 12, "overdue": 9, "due_this_week": 3, "unassigned_open": 2, "completed_last_7_days": 4}, "by_status": {"todo": 5, "in_progress": 7, "review": 5, "completed": 12}, "open_by_priority": {"low": 3, "medium": 6, "high": 5, "critical": 3}, "trend": [{"date": "2026-11-17", "created": 2, "completed": 1}], "projects": [{"id": 9, "name": "Search Revamp Rollout", "color": "#14b8a6", "status": "planning", "total": 29, "completed": 12}]}, "total_projects": 3, "active_projects": 2, "completed_projects": 1, "total_tasks": 12, "pending_tasks": 4, "in_progress_tasks": 3, "completed_tasks": 5, "overdue_tasks": 1, "recent_projects": [], "upcoming_tasks": [], "recent_tasks": []}
      */
     public function dashboard(Request $request)
     {
+        // Optional reporting window for the activity insights. Defaults to the
+        // last 14 days; capped at a year so the per-day trend stays bounded.
+        $validated = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+        ]);
+        $to = isset($validated['to']) ? Carbon::parse($validated['to'])->startOfDay() : now()->startOfDay();
+        $from = isset($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : $to->copy()->subDays(13);
+        if ($from->gt($to)) {
+            abort(422, 'The start date must be on or before the end date.');
+        }
+        if ($from->diffInDays($to) > 365) {
+            abort(422, 'The date range may span at most 366 days.');
+        }
+
         $user = $request->user();
         $userId = $user->id;
 
@@ -319,7 +341,7 @@ class ProjectController extends Controller
             ->get(['id', 'title', 'status', 'updated_at']);
 
         return response()->json([
-            'insights' => $this->dashboardInsights($projectIds),
+            'insights' => $this->dashboardInsights($projectIds, $from, $to),
             'total_projects' => $projectStats->total_projects ?? 0,
             'active_projects' => $projectStats->active_projects ?? 0,
             'completed_projects' => $projectStats->completed_projects ?? 0,
@@ -337,7 +359,7 @@ class ProjectController extends Controller
     /**
      * Chart data for the user dashboard, scoped to the given (visible) projects.
      */
-    private function dashboardInsights($projectIds): array
+    private function dashboardInsights($projectIds, Carbon $from, Carbon $to): array
     {
         $today = now()->startOfDay();
         $tasks = fn () => Task::whereIn('project_id', $projectIds);
@@ -352,17 +374,17 @@ class ProjectController extends Controller
             $openByPriority[$priority] = (int) $count;
         }
 
-        // Created vs completed per day over the last 14 days (today inclusive),
-        // with empty days filled in so the chart has a continuous axis.
-        $start = $today->copy()->subDays(13);
-        $created = $tasks()->where('created_at', '>=', $start)
+        // Created vs completed per day across the requested window (both ends
+        // inclusive), with empty days filled in so the chart has a continuous axis.
+        $windowEnd = $to->copy()->endOfDay();
+        $created = $tasks()->whereBetween('created_at', [$from, $windowEnd])
             ->selectRaw('DATE(created_at) as d, COUNT(*) as c')->groupBy('d')->pluck('c', 'd');
-        $completed = $tasks()->where('completed_at', '>=', $start)
+        $completed = $tasks()->whereBetween('completed_at', [$from, $windowEnd])
             ->selectRaw('DATE(completed_at) as d, COUNT(*) as c')->groupBy('d')->pluck('c', 'd');
         $trend = [];
-        for ($i = 0; $i < 14; $i++) {
-            $d = $start->copy()->addDays($i)->toDateString();
-            $trend[] = ['date' => $d, 'created' => (int) ($created[$d] ?? 0), 'completed' => (int) ($completed[$d] ?? 0)];
+        for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+            $key = $d->toDateString();
+            $trend[] = ['date' => $key, 'created' => (int) ($created[$key] ?? 0), 'completed' => (int) ($completed[$key] ?? 0)];
         }
 
         $todayStr = $today->toDateString();
@@ -396,7 +418,10 @@ class ProjectController extends Controller
                 'due_this_week' => $open()->whereBetween('due_date', [$todayStr, $weekEnd])->count(),
                 'unassigned_open' => $open()->whereNull('assigned_to')->count(),
                 'completed_last_7_days' => $tasks()->where('completed_at', '>=', $today->copy()->subDays(6))->count(),
+                'created_in_range' => array_sum(array_column($trend, 'created')),
+                'completed_in_range' => array_sum(array_column($trend, 'completed')),
             ],
+            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'by_status' => $byStatus,
             'open_by_priority' => $openByPriority,
             'trend' => $trend,

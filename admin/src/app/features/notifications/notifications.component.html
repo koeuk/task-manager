@@ -1,23 +1,18 @@
 <div class="w-full">
   <mat-card>
     <mat-card-header class="!mb-4 !flex w-full">
-      <mat-card-title class="!m-0 !flex w-full flex-1 items-center justify-between gap-3">
-        <div>
-          <span>Notifications</span>
-          <p class="m-0 mt-0.5 text-xs font-normal text-slate-500 dark:text-slate-400">
-            Newest tasks across all projects · {{ total }} total
-          </p>
-        </div>
-        <button mat-stroked-button class="ml-auto" (click)="refresh()" [disabled]="loading">
-          <mat-icon [class.animate-spin]="loading">refresh</mat-icon>
-          Refresh
-        </button>
+      <mat-card-title class="!m-0">
+        <span>Notifications</span>
+        <p class="m-0 mt-0.5 text-xs font-normal text-slate-500 dark:text-slate-400">
+          Newest tasks across all projects · {{ total }} total
+        </p>
       </mat-card-title>
     </mat-card-header>
 
     <mat-card-content>
-      <!-- Status filter -->
-      <div class="mb-3 flex flex-wrap items-center gap-1">
+      <!-- Status filter + refresh -->
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1">
         <button *ngFor="let f of statusFilters"
                 type="button"
                 (click)="setStatus(f.value)"
@@ -27,6 +22,11 @@
                   : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
           {{ f.label }}
         </button>
+      </div>
+      <button mat-stroked-button (click)="refresh()" [disabled]="loading">
+        <mat-icon [class.animate-spin]="loading">refresh</mat-icon>
+        Refresh
+      </button>
       </div>
 
       <div class="relative">
