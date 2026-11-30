@@ -13,16 +13,13 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { filter } from 'rxjs/operators';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ThemeService } from '../../core/services/theme.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ActivityService, ActivityFilters } from '../../core/services/activity.service';
 import { ToastService } from '../../core/services/toast.service';
 import { User } from '../../core/models/user.model';
 import { ActivityLog } from '../../core/models/activity.model';
-import { Task } from '../../core/models/project.model';
-import { TaskDetailDialogComponent } from '../tasks/task-detail-dialog/task-detail-dialog.component';
 import { ActivityDetailDialogComponent } from '../activity/activity-detail-dialog/activity-detail-dialog.component';
 import { getActivityChanges, FieldChange } from '../../core/utils/activity-utils';
 
@@ -198,21 +195,6 @@ export class SettingsComponent implements OnInit {
     const days = Math.floor(hours / 24);
     if (days < 30) return `${days}d ago`;
     return new Date(isoString).toLocaleDateString();
-  }
-
-  openTask(task: Task): void {
-    const ref: MatDialogRef<TaskDetailDialogComponent> = this.dialog.open(TaskDetailDialogComponent, {
-      position: { right: '0', top: '0' },
-      height: '100vh',
-      maxHeight: '100vh',
-      width: '560px',
-      maxWidth: '100vw',
-      panelClass: 'drawer-panel',
-      data: { task }
-    });
-    ref.afterClosed().pipe(filter(Boolean)).subscribe(() => {
-      this.loadActivities(this.activityPage);
-    });
   }
 
   openActivityDetails(act: ActivityLog): void {

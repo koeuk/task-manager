@@ -9,18 +9,30 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ComponentType } from '@angular/cdk/portal';
 import { Observable } from 'rxjs';
-import { filter } from 'rxjs/operators';
 import { ActivityService, ActivityFilters } from '../../core/services/activity.service';
 import { ActivityLog } from '../../core/models/activity.model';
-import { Task } from '../../core/models/project.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { TaskDetailDialogComponent } from '../tasks/task-detail-dialog/task-detail-dialog.component';
 import { ActivityDetailDialogComponent } from './activity-detail-dialog/activity-detail-dialog.component';
 import { getActivityChanges, FieldChange } from '../../core/utils/activity-utils';
+
+/** One rendered feed row: badge/icon/changes are computed once per load
+ * instead of being re-evaluated by the template on every change detection. */
+interface ActivityRow {
+  act: ActivityLog;
+  icon: string;
+  badge: { bg: string; text: string; label: string };
+  changes: FieldChange[];
+}
+
+interface ActivityDayGroup {
+  key: string;
+  label: string;
+  rows: ActivityRow[];
+}
 
 @Component({
   selector: 'app-activity',
@@ -41,7 +53,24 @@ import { getActivityChanges, FieldChange } from '../../core/utils/activity-utils
 })
 export class ActivityComponent implements OnInit {
   activities: ActivityLog[] = [];
+  groups: ActivityDayGroup[] = [];
   loading = true;
+  readonly skeletonRows = [1, 2, 3, 4, 5];
+
+  readonly actionFilters = [
+    { value: '', label: 'All actions' },
+    { value: 'created', label: 'Created' },
+    { value: 'updated', label: 'Updated' },
+    { value: 'status_changed', label: 'Status' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'comment_added', label: 'Comments' }
+  ];
+
+  readonly entityFilters = [
+    { value: '', label: 'All' },
+    { value: 'Task', label: 'Tasks' },
+    { value: 'Project', label: 'Projects' }
+  ];
   actionFilter = '';
   entityFilter = '';
   currentPage = 1;
@@ -80,6 +109,7 @@ export class ActivityComponent implements OnInit {
     this.activityService.getActivities(filters).subscribe({
       next: (res) => {
         this.activities = res.data;
+        this.groups = this.groupByDay(res.data);
         this.totalActivities = res.total;
         this.totalPages = res.last_page;
         this.loading = false;
@@ -162,23 +192,62 @@ export class ActivityComponent implements OnInit {
     return new Date(isoString).toLocaleDateString();
   }
 
-  openTask(task: Task): void {
-    const ref: MatDialogRef<TaskDetailDialogComponent> = this.dialog.open(TaskDetailDialogComponent, {
-      position: { right: '0', top: '0' },
-      height: '100vh',
-      maxHeight: '100vh',
-      width: '560px',
-      maxWidth: '100vw',
-      panelClass: 'drawer-panel',
-      data: { task }
-    });
-    ref.afterClosed().pipe(filter(Boolean)).subscribe(() => {
-      this.loadActivities(this.currentPage);
-    });
-  }
-
   getChanges(properties?: Record<string, any> | null): FieldChange[] {
     return getActivityChanges(properties);
+  }
+
+  clearFilters(): void {
+    this.actionFilter = '';
+    this.entityFilter = '';
+    this.loadActivities(1);
+  }
+
+  trackGroup(_: number, g: ActivityDayGroup): string {
+    return g.key;
+  }
+
+  trackRow(_: number, r: ActivityRow): number {
+    return r.act.id;
+  }
+
+  /** Bucket the (already newest-first) page into local calendar days. */
+  private groupByDay(list: ActivityLog[]): ActivityDayGroup[] {
+    const groups: ActivityDayGroup[] = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (const act of list) {
+      const d = new Date(act.created_at);
+      const day = new Date(d);
+      day.setHours(0, 0, 0, 0);
+      const key = isNaN(day.getTime()) ? 'unknown' : `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
+
+      let group = groups.find(g => g.key === key);
+      if (!group) {
+        group = { key, label: this.dayLabel(day, today), rows: [] };
+        groups.push(group);
+      }
+      group.rows.push({
+        act,
+        icon: this.getActionIcon(act.action),
+        badge: this.getActionBadge(act.action),
+        changes: getActivityChanges(act.properties)
+      });
+    }
+    return groups;
+  }
+
+  private dayLabel(day: Date, today: Date): string {
+    if (isNaN(day.getTime())) return 'Unknown date';
+    const diffDays = Math.round((today.getTime() - day.getTime()) / 86_400_000);
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return day.toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+      year: day.getFullYear() === today.getFullYear() ? undefined : 'numeric'
+    });
   }
 
   openDetails(act: ActivityLog): void {

@@ -196,20 +196,18 @@
 
               <!-- Tags for Project / Task -->
               <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                <a *ngIf="act.project"
-                   [routerLink]="['/projects', act.project.id]"
-                   class="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 no-underline hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300">
+                <!-- Read-only labels: the activity log is history, not a place to edit. -->
+                <span *ngIf="act.project"
+                      class="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                   <span class="h-1.5 w-1.5 rounded-full" [style.background]="act.project.color || '#3b82f6'"></span>
                   <span>{{ act.project.name }}</span>
-                </a>
+                </span>
 
-                <button *ngIf="act.task"
-                        type="button"
-                        (click)="openTask(act.task)"
-                        class="inline-flex cursor-pointer items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300">
+                <span *ngIf="act.task"
+                      class="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                   <mat-icon class="!h-3 !w-3 !text-[12px]">task_alt</mat-icon>
                   <span>{{ act.task.title }}</span>
-                </button>
+                </span>
 
                 <div *ngIf="getChanges(act.properties).length > 0" class="flex flex-wrap items-center gap-1 text-[10px]">
                   <span *ngFor="let ch of getChanges(act.properties)"

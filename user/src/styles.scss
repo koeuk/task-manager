@@ -164,6 +164,13 @@ body {
     max-height: 100vh;
   }
 
+  // Material caps dialog content at 65vh, sized for a centred popup. In a
+  // full-height drawer that clips the body two-thirds down and leaves a dead
+  // white band below it; let the content fill the drawer and scroll instead.
+  .mat-mdc-dialog-content {
+    max-height: none;
+  }
+
   .mat-mdc-dialog-surface {
     border-radius: 20px 0 0 20px !important;
     box-shadow: -12px 0 48px rgba(15, 23, 42, 0.18), -1px 0 0 rgba(15, 23, 42, 0.06) !important;

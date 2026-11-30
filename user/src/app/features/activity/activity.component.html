@@ -1,231 +1,172 @@
-<div class="mx-auto max-w-5xl pb-12">
-  <!-- Page Header -->
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-3">
-      <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm shadow-blue-500/20">
-        <mat-icon class="!h-6 !w-6 !text-[24px]">history</mat-icon>
-      </div>
-      <div>
-        <h1 class="m-0 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Activity Log</h1>
-        <p class="m-0 text-xs text-slate-500 dark:text-slate-400">
-          Live stream of updates, task completions, and team collaboration across your workspaces
-        </p>
-      </div>
+<div class="w-full pb-12">
+  <!-- Page header (matches My Tasks / Calendar) -->
+  <div class="mb-5 flex items-start justify-between gap-4">
+    <div>
+      <h1 class="m-0 text-[26px] font-bold tracking-[-0.02em] text-[#1e293b] dark:text-[#e5e7eb]">Activity Log</h1>
+      <p class="mt-1 text-[13.5px] text-[#6b7280] dark:text-[#9ca3af]">
+        {{ totalActivities }} event{{ totalActivities === 1 ? '' : 's' }} across your workspaces
+      </p>
     </div>
 
-    <button mat-icon-button (click)="loadActivities(currentPage)" matTooltip="Refresh log" [disabled]="loading">
+    <button mat-stroked-button (click)="loadActivities(currentPage)" [disabled]="loading">
       <mat-icon [class.animate-spin]="loading">refresh</mat-icon>
+      Refresh
     </button>
   </div>
 
-  <!-- Filters Bar -->
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <!-- Action Pills -->
-    <div class="flex flex-wrap items-center gap-1.5">
-      <button type="button"
-              (click)="setFilter('')"
-              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === '' ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-700' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
-        All Actions
-      </button>
-      <button type="button"
-              (click)="setFilter('created')"
-              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'created' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
-        Created
-      </button>
-      <button type="button"
-              (click)="setFilter('updated')"
-              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'updated' ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
-        Updated
-      </button>
-      <button type="button"
-              (click)="setFilter('status_changed')"
-              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'status_changed' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
-        Status
-      </button>
-      <button type="button"
-              (click)="setFilter('completed')"
-              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'completed' ? 'bg-green-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
-        Completed
-      </button>
-      <button type="button"
-              (click)="setFilter('comment_added')"
-              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'comment_added' ? 'bg-purple-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
-        Comments
+  <!-- Filters -->
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-[#262c40] dark:bg-[#171d2e]">
+    <div class="flex flex-wrap items-center gap-1">
+      <button *ngFor="let f of actionFilters"
+              type="button"
+              (click)="setFilter(f.value)"
+              class="cursor-pointer rounded-lg border-0 px-3 py-1.5 text-xs font-semibold outline-none transition-colors"
+              [ngClass]="actionFilter === f.value
+                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+        {{ f.label }}
       </button>
     </div>
 
-    <!-- Entity Filters -->
-    <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-      <button type="button"
-              (click)="setEntityFilter('')"
-              class="cursor-pointer border-0 outline-none rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="entityFilter === '' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
-        All
-      </button>
-      <button type="button"
-              (click)="setEntityFilter('Task')"
-              class="cursor-pointer border-0 outline-none rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="entityFilter === 'Task' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
-        Tasks
-      </button>
-      <button type="button"
-              (click)="setEntityFilter('Project')"
-              class="cursor-pointer border-0 outline-none rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="entityFilter === 'Project' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
-        Projects
+    <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+      <button *ngFor="let f of entityFilters"
+              type="button"
+              (click)="setEntityFilter(f.value)"
+              class="cursor-pointer rounded-md border-0 px-3 py-1 text-xs font-medium outline-none transition-colors"
+              [ngClass]="entityFilter === f.value
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+        {{ f.label }}
       </button>
     </div>
   </div>
 
-  <!-- Loading State -->
-  <div *ngIf="loading" class="flex flex-col items-center justify-center py-20">
-    <mat-progress-spinner diameter="40" mode="indeterminate"></mat-progress-spinner>
-    <span class="mt-3 text-xs text-slate-500 dark:text-slate-400">Loading activities...</span>
+  <!-- Loading skeleton -->
+  <div *ngIf="loading" class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e]">
+    <div *ngFor="let _ of skeletonRows" class="flex animate-pulse items-start gap-4 border-b border-slate-100 px-5 py-4 last:border-0 dark:border-[#262c40]">
+      <div class="h-9 w-9 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700"></div>
+      <div class="flex-1 space-y-2.5">
+        <div class="h-3 w-1/4 rounded bg-slate-200 dark:bg-slate-700"></div>
+        <div class="h-3 w-2/3 rounded bg-slate-100 dark:bg-slate-800"></div>
+      </div>
+      <div class="h-3 w-20 rounded bg-slate-100 dark:bg-slate-800"></div>
+    </div>
   </div>
 
-  <!-- Empty State -->
-  <div *ngIf="!loading && activities.length === 0"
-       class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center dark:border-slate-800 dark:bg-slate-900/60">
+  <!-- Empty state -->
+  <div *ngIf="!loading && groups.length === 0"
+       class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center dark:border-[#262c40] dark:bg-[#171d2e]">
     <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
-      <mat-icon class="!h-8 !w-8 !text-[32px]">history_edu</mat-icon>
+      <mat-icon class="!h-8 !w-8 !text-[32px]">history</mat-icon>
     </div>
-    <h3 class="m-0 text-base font-bold text-slate-900 dark:text-white">No activity records found</h3>
+    <h3 class="m-0 text-base font-bold text-slate-900 dark:text-white">No activity found</h3>
     <p class="mb-4 mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-      There is no activity logged matching your current filter settings.
+      Nothing has been logged that matches these filters yet.
     </p>
-    <button mat-stroked-button (click)="setFilter(''); setEntityFilter('')" *ngIf="actionFilter || entityFilter">
-      Clear all filters
+    <button mat-stroked-button (click)="clearFilters()" *ngIf="actionFilter || entityFilter">
+      Clear filters
     </button>
   </div>
 
-  <!-- Timeline Feed -->
-  <div *ngIf="!loading && activities.length > 0" class="relative pl-6 before:absolute before:bottom-3 before:left-2.5 before:top-3 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
-    <div *ngFor="let act of activities" class="group relative mb-4">
-      <!-- Point icon -->
-      <div class="absolute -left-[27px] top-4 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white shadow-sm dark:border-slate-900"
-           [ngClass]="getActionBadge(act.action).bg">
-        <mat-icon class="!m-0 !p-0 flex items-center justify-center !leading-none"
-                  style="font-size: 16px; width: 16px; height: 16px; line-height: 16px;"
-                  [ngClass]="getActionBadge(act.action).text">
-          {{ getActionIcon(act.action) }}
-        </mat-icon>
+  <!-- Feed, grouped by day -->
+  <ng-container *ngIf="!loading">
+    <section *ngFor="let g of groups; trackBy: trackGroup" class="mb-6">
+      <div class="mb-2 flex items-center gap-3 px-1">
+        <h2 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ g.label }}</h2>
+        <span class="text-[11px] text-slate-400 dark:text-slate-500">{{ g.rows.length }}</span>
+        <div class="h-px flex-1 bg-slate-200 dark:bg-[#262c40]"></div>
       </div>
 
-      <!-- Activity Card -->
-      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800/80">
-          <!-- User (Actor) & Action info -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <!-- User avatar -->
-            <img *ngIf="act.user?.avatar"
-                 [src]="act.user?.avatar"
-                 [alt]="act.user?.name || 'User'"
-                 class="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-sm" />
-            <span *ngIf="!act.user?.avatar"
-                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white shadow-sm dark:bg-slate-700">
-              {{ (act.user?.name || 'S')[0] | uppercase }}
-            </span>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e]">
+        <div *ngFor="let r of g.rows; trackBy: trackRow"
+             class="group flex items-start gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-slate-50/70 dark:border-[#262c40] dark:hover:bg-white/[0.02]">
 
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-slate-900 dark:text-white">
-                  {{ act.user?.name || 'System' }}
-                </span>
-                <span *ngIf="act.user?.role"
-                      class="rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                  {{ act.user?.role }}
-                </span>
-                <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
-                      [ngClass]="[getActionBadge(act.action).bg, getActionBadge(act.action).text]">
-                  {{ getActionBadge(act.action).label }}
-                </span>
-                <span *ngIf="act.entity_type" class="text-[11px] text-slate-400 dark:text-slate-500">
-                  on {{ act.entity_type }}
-                </span>
-              </div>
-              <p *ngIf="act.user?.email" class="mb-0 text-[11px] text-slate-400 dark:text-slate-500">
-                {{ act.user?.email }}
-              </p>
+          <!-- Action icon -->
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
+               [ngClass]="r.badge.bg">
+            <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-none" [ngClass]="r.badge.text">{{ r.icon }}</mat-icon>
+          </div>
+
+          <!-- Body -->
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <img *ngIf="r.act.user?.avatar" [src]="r.act.user?.avatar" [alt]="r.act.user?.name || 'User'"
+                   class="h-5 w-5 rounded-full object-cover" />
+              <span *ngIf="!r.act.user?.avatar"
+                    class="flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-[10px] font-bold text-white">
+                {{ (r.act.user?.name || 'S')[0] | uppercase }}
+              </span>
+              <span class="text-sm font-semibold text-slate-900 dark:text-white">{{ r.act.user?.name || 'System' }}</span>
+              <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                    [ngClass]="[r.badge.bg, r.badge.text]">{{ r.badge.label }}</span>
+              <span *ngIf="r.act.entity_type" class="text-xs text-slate-400 dark:text-slate-500">
+                {{ r.act.entity_type | lowercase }}
+              </span>
+            </div>
+
+            <p class="mb-0 mt-1 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">{{ r.act.description }}</p>
+
+            <!-- Context: project / task links + field changes -->
+            <div *ngIf="r.act.project || r.act.task || r.changes.length"
+                 class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <!-- Read-only labels: the log is a history view, so nothing here
+                   navigates to or opens an editable task/project. -->
+              <span *ngIf="r.act.project"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-300">
+                <span class="h-2 w-2 rounded-full" [style.background]="r.act.project.color || '#3b82f6'"></span>
+                {{ r.act.project.name }}
+              </span>
+
+              <span *ngIf="r.act.task"
+                    class="inline-flex max-w-[280px] items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-300">
+                <mat-icon class="!h-3 !w-3 !text-[12px] text-slate-400">task_alt</mat-icon>
+                <span class="truncate">{{ r.act.task.title }}</span>
+              </span>
+
+              <span *ngFor="let ch of r.changes"
+                    class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                <span class="text-slate-500 dark:text-slate-400">{{ ch.label }}:</span>
+                <ng-container *ngIf="ch.from !== undefined && ch.from !== null">
+                  <span class="line-through opacity-60">{{ ch.from }}</span>
+                  <mat-icon class="!h-3 !w-3 !text-[12px] opacity-50">arrow_forward</mat-icon>
+                </ng-container>
+                <span class="font-semibold text-slate-900 dark:text-slate-100">{{ ch.to || ch.value }}</span>
+              </span>
             </div>
           </div>
 
-          <!-- Date Time & View Details Button -->
-          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <!-- Date & Time of change -->
-            <span class="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <mat-icon class="!h-3.5 !w-3.5 !text-[15px] text-slate-400">schedule</mat-icon>
-              <span>{{ act.created_at | date:'medium' }}</span>
-              <span class="text-[11px] text-slate-400 dark:text-slate-500">({{ relativeTime(act.created_at) }})</span>
+          <!-- Time + details -->
+          <div class="flex shrink-0 items-center gap-1">
+            <span class="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400"
+                  [matTooltip]="(r.act.created_at | date:'medium') || ''">
+              {{ r.act.created_at | date:'shortTime' }}
+              <span class="text-slate-400 dark:text-slate-500">· {{ relativeTime(r.act.created_at) }}</span>
             </span>
-
-            <!-- View Details Button -->
-            <button type="button"
-                    (click)="openDetails(act)"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
-              <mat-icon class="!h-3.5 !w-3.5 !text-[15px]">visibility</mat-icon>
-              <span>View Details</span>
+            <button mat-icon-button (click)="openDetails(r.act)" matTooltip="View details" aria-label="View details"
+                    class="!h-8 !w-8 !p-1 opacity-60 transition-opacity group-hover:opacity-100">
+              <mat-icon class="!text-[18px]">open_in_new</mat-icon>
             </button>
           </div>
         </div>
-
-        <!-- Description -->
-        <p class="mb-0 mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-          {{ act.description }}
-        </p>
-
-        <!-- Linked Project Target -->
-        <div *ngIf="act.project" class="mt-3 flex flex-wrap items-center gap-2">
-          <!-- Project Link -->
-          <a [routerLink]="['/projects', act.project.id]"
-             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 no-underline transition-colors hover:border-slate-300 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800">
-            <span class="h-2 w-2 rounded-full" [style.background]="act.project.color || '#3b82f6'"></span>
-            <span>{{ act.project.name }}</span>
-          </a>
-        </div>
-
-        <!-- Changes / Properties Diff tags (All fields and values) -->
-        <div *ngIf="getChanges(act.properties).length > 0" class="mt-2.5 flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-          <div *ngFor="let ch of getChanges(act.properties)"
-               class="inline-flex items-center gap-1 rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 text-slate-700 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300">
-            <span class="font-medium text-slate-500 dark:text-slate-400">{{ ch.label }}:</span>
-            <ng-container *ngIf="ch.from !== undefined && ch.from !== null">
-              <span class="line-through opacity-70">{{ ch.from }}</span>
-              <mat-icon class="!h-3 !w-3 !text-[12px] opacity-60">arrow_forward</mat-icon>
-            </ng-container>
-            <span class="font-semibold text-slate-800 dark:text-slate-200">{{ ch.to || ch.value }}</span>
-          </div>
-        </div>
       </div>
-    </div>
-  </div>
+    </section>
+  </ng-container>
 
-  <!-- Pagination Controls -->
-  <div *ngIf="totalActivities > 0" class="mt-6 flex items-center justify-between border-t border-slate-200/80 pt-4 dark:border-slate-800">
+  <!-- Pagination -->
+  <div *ngIf="totalActivities > 0 && !loading" class="mt-2 flex flex-wrap items-center justify-between gap-3">
     <span class="text-xs text-slate-500 dark:text-slate-400">
-      Showing {{ activities.length }} of {{ totalActivities }} activities
+      Showing {{ activities.length }} of {{ totalActivities }}
     </span>
 
     <div class="flex items-center gap-2">
-      <button mat-stroked-button
-              [disabled]="currentPage <= 1 || loading"
-              (click)="loadActivities(currentPage - 1)"
-              class="!rounded-lg !text-xs font-semibold">
-        <mat-icon class="!h-4 !w-4 !text-base">chevron_left</mat-icon> Previous
+      <button mat-stroked-button [disabled]="currentPage <= 1 || loading" (click)="loadActivities(currentPage - 1)">
+        <mat-icon>chevron_left</mat-icon> Previous
       </button>
-      <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+      <span class="px-1 text-xs font-medium text-slate-700 dark:text-slate-300">
         Page {{ currentPage }} of {{ totalPages }}
       </span>
-      <button mat-stroked-button
-              [disabled]="currentPage >= totalPages || loading"
-              (click)="loadActivities(currentPage + 1)"
-              class="!rounded-lg !text-xs font-semibold">
-        Next <mat-icon class="!h-4 !w-4 !text-base">chevron_right</mat-icon>
+      <button mat-stroked-button [disabled]="currentPage >= totalPages || loading" (click)="loadActivities(currentPage + 1)">
+        Next <mat-icon iconPositionEnd>chevron_right</mat-icon>
       </button>
     </div>
   </div>
