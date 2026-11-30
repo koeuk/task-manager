@@ -35,7 +35,7 @@ export class NotificationService {
     );
   }
 
-  private statusIcon(status: string): string {
+  statusIcon(status: string): string {
     switch (status) {
       case 'completed': return 'check_circle';
       case 'in_progress': return 'autorenew';
