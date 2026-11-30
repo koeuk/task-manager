@@ -113,8 +113,14 @@
         <div class="flex w-full items-center gap-1" *ngIf="editingListId === col.id && !col.isVirtual">
           <input matInput class="rename-input" [(ngModel)]="editingListName"
                  (keydown.enter)="saveRenameList(col)" (keydown.escape)="cancelRenameList()" autofocus>
-          <button mat-icon-button class="mini" (click)="saveRenameList(col)"><mat-icon>check</mat-icon></button>
-          <button mat-icon-button class="mini" (click)="cancelRenameList()"><mat-icon>close</mat-icon></button>
+          <button type="button" class="mini-action mini-action--save" (click)="saveRenameList(col)"
+                  [disabled]="!editingListName.trim()" matTooltip="Save" aria-label="Save list name">
+            <mat-icon>check</mat-icon>
+          </button>
+          <button type="button" class="mini-action mini-action--cancel" (click)="cancelRenameList()"
+                  matTooltip="Cancel" aria-label="Cancel rename">
+            <mat-icon>close</mat-icon>
+          </button>
         </div>
       </div>
 

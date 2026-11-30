@@ -13,6 +13,8 @@
 
 .rename-input {
   flex: 1;
+  min-width: 0; // let it shrink so the action buttons never overflow the column
+  height: 30px;
   border: 1px solid #2196f3;
   border-radius: 6px;
   padding: 6px 8px;
@@ -20,12 +22,47 @@
   outline: none;
 }
 
+// Small icon button (column "⋯" menu trigger).
 .mini {
   width: 30px;
   height: 30px;
+  padding: 3px;
   line-height: 30px;
+  --mdc-icon-button-state-layer-size: 30px;
 
   mat-icon { font-size: 18px; height: 18px; width: 18px; }
+}
+
+// Compact square icon buttons for inline edit (save / cancel).
+.mini-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; line-height: 18px; }
+
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  &--save {
+    background: #2196f3;
+    color: #fff;
+    &:hover:not(:disabled) { background: #1976d2; }
+  }
+
+  &--cancel {
+    background: #fff;
+    border-color: #e2e8f0;
+    color: #64748b;
+    &:hover { background: #f1f5f9; color: #0f172a; }
+  }
 }
 
 .task-card {
@@ -85,6 +122,10 @@
 
   .empty-col { color: #6b7280; }
   .rename-input { background: transparent; color: #e5e7eb; }
+  .mini-action--cancel {
+    background: #1e2433; border-color: #262c40; color: #94a3b8;
+    &:hover { background: #262c40; color: #e5e7eb; }
+  }
   .new-list-box { background: #161c2b; }
   .add-list-btn { background: rgba(255, 255, 255, 0.06); color: #e5e7eb; }
 }
