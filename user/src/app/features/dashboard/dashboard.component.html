@@ -58,7 +58,7 @@
               <span class="bucket-title inline-flex items-center gap-2 text-[15px] font-semibold"><mat-icon>error_outline</mat-icon> Overdue</span>
               <span class="bucket-count rounded-[10px] px-2 py-px text-xs font-semibold">{{ overdueTasks.length }}</span>
             </div>
-            <ng-container *ngTemplateOutlet="taskRows; context: { $implicit: overdueTasks, late: true }"></ng-container>
+            <ng-container *ngTemplateOutlet="taskRows; context: { $implicit: overdueTasks, late: true, key: 'overdue' }"></ng-container>
           </mat-card-content>
         </mat-card>
 
@@ -69,7 +69,7 @@
               <span class="bucket-title inline-flex items-center gap-2 text-[15px] font-semibold"><mat-icon>today</mat-icon> Today</span>
               <span class="bucket-count rounded-[10px] px-2 py-px text-xs font-semibold">{{ todayTasks.length }}</span>
             </div>
-            <ng-container *ngTemplateOutlet="taskRows; context: { $implicit: todayTasks, late: false }"></ng-container>
+            <ng-container *ngTemplateOutlet="taskRows; context: { $implicit: todayTasks, late: false, key: 'today' }"></ng-container>
           </mat-card-content>
         </mat-card>
 
@@ -80,7 +80,7 @@
               <span class="bucket-title inline-flex items-center gap-2 text-[15px] font-semibold"><mat-icon>event</mat-icon> Next 7 days</span>
               <span class="bucket-count rounded-[10px] px-2 py-px text-xs font-semibold">{{ upcomingTasks.length }}</span>
             </div>
-            <ng-container *ngTemplateOutlet="taskRows; context: { $implicit: upcomingTasks, late: false }"></ng-container>
+            <ng-container *ngTemplateOutlet="taskRows; context: { $implicit: upcomingTasks, late: false, key: 'upcoming' }"></ng-container>
           </mat-card-content>
         </mat-card>
       </ng-container>
@@ -134,8 +134,8 @@
 </div>
 
 <!-- ===== Reusable task rows ===== -->
-<ng-template #taskRows let-tasks let-late="late">
-  <div class="task-row flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-2.5" *ngFor="let t of tasks" (click)="openTask(t)">
+<ng-template #taskRows let-tasks let-late="late" let-key="key">
+  <div class="task-row flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-2.5" *ngFor="let t of (expanded[key] ? tasks : tasks.slice(0, rowLimit))" (click)="openTask(t)">
     <mat-checkbox class="shrink-0"
                   (click)="completeTask(t, $event)"
                   matTooltip="Mark complete"></mat-checkbox>
@@ -153,4 +153,11 @@
 
     <span class="task-date shrink-0 whitespace-nowrap text-xs text-[#94a3b8]" [class.late]="late">{{ t.due_date | date:'MMM d':'UTC' }}</span>
   </div>
+
+  <button *ngIf="tasks.length > rowLimit" type="button"
+          class="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
+          (click)="expanded[key] = !expanded[key]">
+    <mat-icon class="!h-4 !w-4 !text-[16px]">{{ expanded[key] ? 'expand_less' : 'expand_more' }}</mat-icon>
+    {{ expanded[key] ? 'Show less' : 'Show all ' + tasks.length }}
+  </button>
 </ng-template>

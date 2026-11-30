@@ -426,7 +426,7 @@
 
   <!-- ==================== VIEW 3: ACTIVITY LOG ==================== -->
   <div *ngIf="activeTab === 'activity'" class="flex-1 pb-10">
-    <div class="mx-auto max-w-5xl">
+    <div class="w-full">
       <!-- Activity Feed Header & Filters -->
       <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="flex items-center gap-3">
@@ -512,97 +512,92 @@
         </button>
       </div>
 
-      <!-- Timeline Feed -->
-      <div *ngIf="!loadingActivities && activities.length > 0" class="relative pl-6 before:absolute before:bottom-3 before:left-2.5 before:top-3 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
-        <div *ngFor="let act of activities" class="group relative mb-4">
-          <!-- Timeline point icon -->
-          <div class="absolute -left-[27px] top-4 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white shadow-sm dark:border-slate-900"
-               [ngClass]="getActionBadge(act.action).bg">
-            <mat-icon class="!h-3.5 !w-3.5 !text-[15px]" [ngClass]="getActionBadge(act.action).text">
-              {{ getActionIcon(act.action) }}
-            </mat-icon>
-          </div>
+      <!-- Activity table (read-only: the only per-row action is View details) -->
+      <div *ngIf="!loadingActivities && activities.length > 0"
+           class="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e]">
+        <table class="w-full min-w-[900px] border-collapse text-left text-[13px]">
+          <thead>
+            <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-[#262c40] dark:text-slate-400">
+              <th class="whitespace-nowrap px-4 py-3 font-semibold">When</th>
+              <th class="px-4 py-3 font-semibold">User</th>
+              <th class="px-4 py-3 font-semibold">Action</th>
+              <th class="px-4 py-3 font-semibold">Activity</th>
+              <th class="px-4 py-3 font-semibold">Changes</th>
+              <th class="w-px whitespace-nowrap px-4 py-3 text-right font-semibold">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let act of activities"
+                class="border-b border-slate-100 align-top transition-colors last:border-0 hover:bg-slate-50/70 dark:border-[#262c40] dark:hover:bg-white/[0.02]">
+              <!-- When -->
+              <td class="whitespace-nowrap px-4 py-3">
+                <div class="font-medium text-slate-800 dark:text-slate-200" [matTooltip]="(act.created_at | date:'medium') || ''">
+                  {{ act.created_at | date:'MMM d, y' }}
+                </div>
+                <div class="text-xs text-slate-400 dark:text-slate-500">
+                  {{ act.created_at | date:'shortTime' }} · {{ relativeTime(act.created_at) }}
+                </div>
+              </td>
 
-          <!-- Activity Card -->
-          <div class="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800/80">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <!-- User avatar -->
-                <img *ngIf="act.user?.avatar"
-                     [src]="act.user?.avatar"
-                     [alt]="act.user?.name || 'User'"
-                     class="h-7 w-7 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-sm" />
-                <span *ngIf="!act.user?.avatar"
-                      class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white shadow-sm dark:bg-slate-700">
-                  {{ (act.user?.name || 'S')[0] | uppercase }}
+              <!-- User -->
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  <img *ngIf="act.user?.avatar" [src]="act.user?.avatar" [alt]="act.user?.name || 'User'"
+                       class="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  <span *ngIf="!act.user?.avatar"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-bold text-white">
+                    {{ (act.user?.name || 'S')[0] | uppercase }}
+                  </span>
+                  <span class="whitespace-nowrap font-medium text-slate-900 dark:text-white">{{ act.user?.name || 'System' }}</span>
+                </div>
+              </td>
+
+              <!-- Action -->
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                      [ngClass]="[getActionBadge(act.action).bg, getActionBadge(act.action).text]">
+                  <mat-icon class="!h-3.5 !w-3.5 !text-[14px]">{{ getActionIcon(act.action) }}</mat-icon>
+                  {{ getActionBadge(act.action).label }}
                 </span>
+              </td>
 
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-bold text-slate-900 dark:text-white">
-                      {{ act.user?.name || 'System' }}
-                    </span>
-                    <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
-                          [ngClass]="[getActionBadge(act.action).bg, getActionBadge(act.action).text]">
-                      {{ getActionBadge(act.action).label }}
-                    </span>
-                    <span *ngIf="act.entity_type" class="text-[11px] text-slate-400 dark:text-slate-500">
-                      on {{ act.entity_type }}
+              <!-- Activity: description + linked task (plain text) -->
+              <td class="max-w-[420px] px-4 py-3">
+                <div class="text-slate-700 dark:text-slate-300">{{ act.description }}</div>
+                <div *ngIf="act.task || act.task_id" class="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                  <mat-icon class="!h-3 !w-3 !text-[12px]">task_alt</mat-icon>
+                  <span class="truncate">{{ act.task?.title || 'Task #' + act.task_id }}</span>
+                </div>
+              </td>
+
+              <!-- Changes -->
+              <td class="px-4 py-3">
+                <div *ngIf="getChanges(act.properties) as changes">
+                  <div *ngIf="changes.length; else noChanges" class="flex flex-wrap gap-1 text-[11px]">
+                    <span *ngFor="let ch of changes"
+                          class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span class="text-slate-500 dark:text-slate-400">{{ ch.label }}:</span>
+                      <ng-container *ngIf="ch.from !== undefined && ch.from !== null">
+                        <span class="line-through opacity-60">{{ ch.from }}</span>
+                        <mat-icon class="!h-3 !w-3 !text-[12px] opacity-50">arrow_forward</mat-icon>
+                      </ng-container>
+                      <span class="font-semibold">{{ ch.to || ch.value }}</span>
                     </span>
                   </div>
                 </div>
-              </div>
+                <ng-template #noChanges><span class="text-slate-300 dark:text-slate-600">—</span></ng-template>
+              </td>
 
-              <!-- Timestamp & View Details -->
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-400">
-                  <mat-icon class="!h-3.5 !w-3.5 !text-[14px] text-slate-400">schedule</mat-icon>
-                  <span>{{ act.created_at | date:'medium' }}</span>
-                  <span class="text-[11px] text-slate-400 dark:text-slate-500">({{ relativeTime(act.created_at) }})</span>
-                </span>
-
-                <button type="button"
-                        (click)="openActivityDetails(act)"
-                        class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
-                  <mat-icon class="!h-3.5 !w-3.5 !text-[14px]">visibility</mat-icon>
-                  <span>View Details</span>
+              <!-- Details -->
+              <td class="whitespace-nowrap px-4 py-3 text-right">
+                <button mat-stroked-button (click)="openActivityDetails(act)" class="!h-8 !text-xs">
+                  <mat-icon class="!h-4 !w-4 !text-[16px]">visibility</mat-icon>
+                  View details
                 </button>
-              </div>
-            </div>
-
-            <!-- Description -->
-            <p class="mb-0 mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              {{ act.description }}
-            </p>
-
-            <!-- Linked Task or Entity badge -->
-            <div *ngIf="act.task || act.task_id" class="mt-2.5 flex items-center gap-2">
-              <button type="button"
-                      (click)="openActivityTarget(act)"
-                      class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/60">
-                <mat-icon class="!h-3.5 !w-3.5 !text-[15px]">task_alt</mat-icon>
-                <span>Task: {{ act.task?.title || '#' + act.task_id }}</span>
-                <mat-icon class="!h-3 !w-3 !text-[12px] opacity-70">open_in_new</mat-icon>
-              </button>
-            </div>
-
-            <!-- Changes / Properties Diff tags (All fields and values) -->
-            <div *ngIf="getChanges(act.properties).length > 0" class="mt-2.5 flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-              <div *ngFor="let ch of getChanges(act.properties)"
-                   class="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                <span class="font-medium opacity-75">{{ ch.label }}:</span>
-                <ng-container *ngIf="ch.from !== undefined && ch.from !== null">
-                  <span class="line-through opacity-70">{{ ch.from }}</span>
-                  <mat-icon class="!h-3 !w-3 !text-[12px] opacity-70">arrow_forward</mat-icon>
-                </ng-container>
-                <span class="font-semibold">{{ ch.to || ch.value }}</span>
-              </div>
-              <span *ngIf="act.ip_address" class="ml-auto font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                {{ act.ip_address }}
-              </span>
-            </div>
-          </div>
-        </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- Pagination -->

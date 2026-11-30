@@ -67,6 +67,10 @@ export class DashboardComponent implements OnInit {
 
   // Task buckets — what the user actually needs to act on
   overdueTasks: Task[] = [];
+
+  /** Each bucket shows this many rows until the user expands it. */
+  readonly rowLimit = 10;
+  expanded: Record<string, boolean> = {};
   todayTasks: Task[] = [];
   upcomingTasks: Task[] = [];
 

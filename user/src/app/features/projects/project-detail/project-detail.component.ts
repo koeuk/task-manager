@@ -224,15 +224,6 @@ export class ProjectDetailComponent implements OnInit {
     return new Date(isoString).toLocaleDateString();
   }
 
-  openActivityTarget(act: ActivityLog): void {
-    if (act.task) {
-      this.openTask(act.task);
-    } else if (act.task_id && this.project?.tasks) {
-      const match = this.project.tasks.find(t => t.id === act.task_id);
-      if (match) this.openTask(match);
-    }
-  }
-
   openActivityDetails(act: ActivityLog): void {
     this.dialog.open(ActivityDetailDialogComponent, {
       width: '640px',
