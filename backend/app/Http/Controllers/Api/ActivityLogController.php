@@ -46,7 +46,7 @@ class ActivityLogController extends Controller
         }
 
         if ($request->filled('action')) {
-            $query->where('action', $request->action);
+            $query->actionCategory($request->action);
         }
 
         if ($request->filled('search')) {
@@ -80,6 +80,10 @@ class ActivityLogController extends Controller
             ->where('project_id', $projectId)
             ->latest('id');
 
+        if ($request->filled('action')) {
+            $query->actionCategory($request->action);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -101,7 +105,7 @@ class ActivityLogController extends Controller
     public function forTask(Request $request, string $taskId)
     {
         $task = Task::with('project')->findOrFail($taskId);
-        if (!$task->project || !$task->project->isVisibleTo($request->user())) {
+        if (! $task->project || ! $task->project->isVisibleTo($request->user())) {
             abort(404);
         }
 
@@ -131,7 +135,7 @@ class ActivityLogController extends Controller
         }
 
         if ($request->filled('action')) {
-            $query->where('action', $request->action);
+            $query->actionCategory($request->action);
         }
 
         if ($request->filled('entity_type')) {

@@ -98,13 +98,13 @@
 
       <!-- Comments Tab Content -->
       <div *ngIf="activeTab === 'comments'">
-        <div class="mb-4 flex items-start gap-2">
-          <mat-form-field appearance="outline" class="w-full flex-1" subscriptSizing="dynamic">
+        <div class="mb-4 flex flex-col gap-2">
+          <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
             <mat-label>Add a comment</mat-label>
             <textarea matInput [(ngModel)]="newComment" rows="2"
                       (keydown.control.enter)="addComment()"></textarea>
           </mat-form-field>
-          <button mat-flat-button color="primary" (click)="addComment()"
+          <button mat-flat-button color="primary" class="self-end" (click)="addComment()"
                   [disabled]="postingComment || !newComment.trim()">
             <mat-icon>send</mat-icon> Post
           </button>

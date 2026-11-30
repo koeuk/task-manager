@@ -45,6 +45,34 @@ class ActivityLog extends Model
     }
 
     /**
+     * Filter by an action *category* as sent by the frontends' filter pills
+     * (created, updated, completed, status_changed, comment_added, …).
+     *
+     * Stored actions are entity-prefixed (task_created, project_updated,
+     * comment_created, user_login…), so an exact match on the category never
+     * hits. Anything not listed falls through to an exact match, so passing a
+     * raw stored action name still works.
+     */
+    public function scopeActionCategory($query, string $category)
+    {
+        return match ($category) {
+            // Entity lifecycle — comments have their own category.
+            'created' => $query->where('action', 'like', '%\_created')->where('action', 'not like', 'comment\_%'),
+            'updated' => $query->where('action', 'like', '%\_updated')->where('action', 'not like', 'comment\_%'),
+            'deleted' => $query->where('action', 'like', '%\_deleted')->where('action', 'not like', 'comment\_%'),
+            'completed' => $query->where('action', 'like', '%\_completed'),
+            'comment_added' => $query->where('action', 'like', 'comment\_%'),
+            // Status/priority moves are logged as task_updated/task_completed
+            // and carry the from/to pair in properties.
+            'status_changed' => $query->whereNotNull('properties->to_status'),
+            'priority_changed' => $query->whereNotNull('properties->to_priority'),
+            'login' => $query->where('action', 'user_login'),
+            'logout' => $query->where('action', 'user_logout'),
+            default => $query->where('action', $category),
+        };
+    }
+
+    /**
      * Convenient static method to record an audit / activity log entry.
      */
     public static function record(
