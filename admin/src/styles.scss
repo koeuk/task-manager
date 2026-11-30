@@ -34,11 +34,17 @@
 // button as inline-block, so the icon sits on a text line whose height comes
 // from the surrounding line-height. Any non-1 line-height pushes the glyph
 // down and off-centre from the round hover/focus circle.
+// Flex does the centring, so Material's padding (computed from its 48px/24px
+// defaults, which can disagree with a smaller button) is dropped, and the icon
+// must not shrink or it gets clipped to a sliver inside small buttons.
 .mat-mdc-icon-button.mat-mdc-icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
   line-height: 1;
+
+  > .mat-icon { flex-shrink: 0; }
 }
 
 // Compact Material icon buttons. Material derives padding and the hover/ripple
