@@ -7,7 +7,7 @@
   </div>
 
   <!-- Appearance Card -->
-  <mat-card class="!mb-5 !rounded-2xl border border-slate-200/80 !shadow-xs dark:border-slate-800">
+  <mat-card class="!mb-5 !rounded-2xl border border-slate-200/80 !shadow-sm dark:border-slate-800">
     <mat-card-header class="!pb-2">
       <mat-card-title class="!text-base !font-bold">Appearance</mat-card-title>
     </mat-card-header>
@@ -31,7 +31,7 @@
   </mat-card>
 
   <!-- Account Card -->
-  <mat-card class="!mb-5 !rounded-2xl border border-slate-200/80 !shadow-xs dark:border-slate-800">
+  <mat-card class="!mb-5 !rounded-2xl border border-slate-200/80 !shadow-sm dark:border-slate-800">
     <mat-card-header class="!pb-2">
       <mat-card-title class="!text-base !font-bold">Account & Security</mat-card-title>
     </mat-card-header>
@@ -54,7 +54,7 @@
   </mat-card>
 
   <!-- ==================== ACTIVITY & AUDIT LOG SECTION ==================== -->
-  <mat-card class="!mb-5 !rounded-2xl border border-slate-200/80 !shadow-xs dark:border-slate-800">
+  <mat-card class="!mb-5 !rounded-2xl border border-slate-200/80 !shadow-sm dark:border-slate-800">
     <mat-card-header class="!pb-3">
       <mat-card-title class="!m-0 !flex w-full flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -77,13 +77,13 @@
           <button type="button"
                   (click)="setAdminScope('all')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="adminScope === 'all' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
+                  [ngClass]="adminScope === 'all' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
             All Users
           </button>
           <button type="button"
                   (click)="setAdminScope('mine')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="adminScope === 'mine' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
+                  [ngClass]="adminScope === 'mine' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
             My Activity Only
           </button>
         </div>
@@ -98,31 +98,31 @@
           <button type="button"
                   (click)="setActionFilter('')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="actionFilter === '' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  [ngClass]="actionFilter === '' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             All
           </button>
           <button type="button"
                   (click)="setActionFilter('created')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="actionFilter === 'created' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  [ngClass]="actionFilter === 'created' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             Created
           </button>
           <button type="button"
                   (click)="setActionFilter('updated')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="actionFilter === 'updated' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  [ngClass]="actionFilter === 'updated' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             Updated
           </button>
           <button type="button"
                   (click)="setActionFilter('completed')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="actionFilter === 'completed' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  [ngClass]="actionFilter === 'completed' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             Completed
           </button>
           <button type="button"
                   (click)="setActionFilter('comment_added')"
                   class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-                  [ngClass]="actionFilter === 'comment_added' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  [ngClass]="actionFilter === 'comment_added' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             Comments
           </button>
         </div>
@@ -234,7 +234,7 @@
             </span>
             <button type="button"
                     (click)="openActivityDetails(act)"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
               <mat-icon class="!h-3.5 !w-3.5 !text-[13px]">visibility</mat-icon>
               <span>View Details</span>
             </button>
@@ -270,7 +270,7 @@
   </mat-card>
 
   <!-- About Card -->
-  <mat-card class="!rounded-2xl border border-slate-200/80 !shadow-xs dark:border-slate-800">
+  <mat-card class="!rounded-2xl border border-slate-200/80 !shadow-sm dark:border-slate-800">
     <mat-card-header class="!pb-2"><mat-card-title class="!text-base !font-bold">About</mat-card-title></mat-card-header>
     <mat-card-content>
       <div class="flex justify-between border-b border-slate-100 py-2.5 text-xs dark:border-slate-800">

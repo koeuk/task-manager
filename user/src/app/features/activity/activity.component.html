@@ -126,9 +126,9 @@
             <img *ngIf="act.user?.avatar"
                  [src]="act.user?.avatar"
                  [alt]="act.user?.name || 'User'"
-                 class="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-2xs" />
+                 class="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-sm" />
             <span *ngIf="!act.user?.avatar"
-                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white shadow-2xs dark:bg-slate-700">
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white shadow-sm dark:bg-slate-700">
               {{ (act.user?.name || 'S')[0] | uppercase }}
             </span>
 
@@ -167,7 +167,7 @@
             <!-- View Details Button -->
             <button type="button"
                     (click)="openDetails(act)"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
               <mat-icon class="!h-3.5 !w-3.5 !text-[15px]">visibility</mat-icon>
               <span>View Details</span>
             </button>

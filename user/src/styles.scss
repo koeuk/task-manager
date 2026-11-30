@@ -8,6 +8,26 @@
 @tailwind base;
 @tailwind components;
 
+// The two pieces of Tailwind preflight we do need. Without them, `border`,
+// `border-b` etc. only set a width (no style, so nothing renders), and plain
+// <button>s keep the browser's grey outset border and background. Element and
+// `*` selectors have the lowest specificity, so Material's own component
+// styles still win over these.
+*,
+::before,
+::after {
+  border-width: 0;
+  border-style: solid;
+  border-color: theme('colors.gray.200');
+}
+
+button {
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 // ---- Silver theme: neutral blue-gray primary/accent (replaces indigo-pink) ----
 $silver-warn: mat.m2-define-palette(mat.$m2-red-palette);
 
