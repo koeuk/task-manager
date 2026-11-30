@@ -10,7 +10,7 @@
             [matTooltip]="priorityLabel(task.priority) + ' priority'"></span>
       <h2 class="m-0 text-lg font-semibold text-slate-900 dark:text-[#e5e7eb]">{{ task.title }}</h2>
     </div>
-    <button mat-icon-button (click)="close()" class="icon-btn-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Close">
+    <button mat-icon-button (click)="close()" class="icon-btn-sm !text-slate-400 hover:!text-slate-600 dark:hover:!text-slate-200" aria-label="Close">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -91,7 +91,7 @@
                 (click)="loadActivities()"
                 [disabled]="loadingActivities"
                 matTooltip="Refresh activity"
-                class="icon-btn-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                class="icon-btn-xs !text-slate-400 hover:!text-slate-600 dark:hover:!text-slate-200">
           <mat-icon [class.animate-spin]="loadingActivities">refresh</mat-icon>
         </button>
       </div>

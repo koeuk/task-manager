@@ -145,7 +145,15 @@ export class CalendarComponent implements OnInit {
   }
 
   openTask(task: Task): void {
-    this.dialog.open(TaskDetailDialogComponent, { width: '600px', data: { task } })
+    this.dialog.open(TaskDetailDialogComponent, {
+      position: { right: '0', top: '0' },
+      height: '100vh',
+      maxHeight: '100vh',
+      width: '560px',
+      maxWidth: '100vw',
+      panelClass: 'drawer-panel',
+      data: { task }
+    })
       .afterClosed().subscribe(result => { if (result) this.loadTasks(); });
   }
 }

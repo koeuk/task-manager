@@ -202,8 +202,12 @@ export class SettingsComponent implements OnInit {
 
   openTask(task: Task): void {
     const ref: MatDialogRef<TaskDetailDialogComponent> = this.dialog.open(TaskDetailDialogComponent, {
-      width: '600px',
-      maxWidth: '95vw',
+      position: { right: '0', top: '0' },
+      height: '100vh',
+      maxHeight: '100vh',
+      width: '560px',
+      maxWidth: '100vw',
+      panelClass: 'drawer-panel',
       data: { task }
     });
     ref.afterClosed().pipe(filter(Boolean)).subscribe(() => {
