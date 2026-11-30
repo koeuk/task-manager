@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Task management monorepo: a Laravel REST API plus two separate Angular 18 frontends.
+Task management monorepo: a Laravel REST API plus two separate Angular 18 frontends under `frontend/`.
 There is no workspace tooling — each app has its own manifest and is installed/run independently.
 
 ## Layout
@@ -8,17 +8,22 @@ There is no workspace tooling — each app has its own manifest and is installed
 | Path | What | Runs on |
 |---|---|---|
 | `backend/` | Laravel 13.8 API (PHP 8.3, Sanctum, MySQL) | `:8000` |
-| `admin/` | Angular 18 admin panel (chart.js) | `:4201`, calls `:8000` |
-| `user/` | Angular 18 end-user app (chart.js) | `:4200`, calls `:8000` |
+| `frontend/admin/` | Angular 18 admin panel (chart.js) | `:4201`, calls `:8000` |
+| `frontend/user/` | Angular 18 end-user app (chart.js) | `:4200`, calls `:8000` |
 
-Both frontends point at the same API (`:8000`) — see `src/environments/`. One backend
-process serves both.
+In development both frontends point at the same API (`:8000`). One backend process serves both.
 
-Environments follow the Angular convention: `environment.ts` is **production** (placeholder
-`example.com` URLs — set them before `npm run build`), `environment.development.ts` is local and
-is swapped in by `ng serve` via `fileReplacements`. Both carry `apiUrl`, `userAppUrl` and
-`adminAppUrl`; never hard-code `localhost` in app code. The backend's allowed frontends come from
-`CORS_ALLOWED_ORIGINS` in `.env`.
+**Production is a single Laravel deployment.** `npm run build` writes the user app to
+`backend/public/app/` (served at `/`, assets at `/app/` via `deployUrl`) and the admin panel to
+`backend/public/admin/` (`baseHref /admin/`). `routes/web.php` + `SpaController` return the right
+`index.html` for page URLs, excluding `api|docs|sanctum|storage|up`. Both builds are gitignored.
+
+Environments follow the Angular convention: `environment.ts` is **production** and uses
+same-origin relative URLs (`/api`, `/`, `/admin/`); `environment.development.ts` is local and is
+swapped in by `ng serve` via `fileReplacements`. Both carry `apiUrl`, `userAppUrl` and
+`adminAppUrl`; never hard-code `localhost` in app code. Links between the apps go through
+`core/utils/app-link.ts`, which only appends `?token=` across origins (local dev ports).
+`CORS_ALLOWED_ORIGINS` in `.env` only matters for cross-origin setups such as local dev.
 
 ## Commands
 
@@ -31,10 +36,10 @@ composer test                     # clears config, then artisan test
 ./vendor/bin/pint                 # formatter — run before committing PHP
 php artisan scribe:generate       # regenerates API docs at /docs
 
-# frontends (identical scripts in admin/ and user/)
+# frontends (identical scripts in frontend/admin/ and frontend/user/)
 npm start                         # ng serve, defaults to :4200
 npm start -- --port 4201          # admin — no port is set in angular.json
-npm run build
+npm run build                     # writes into backend/public/{app,admin}
 ```
 
 ## Domain model
@@ -101,13 +106,13 @@ and `features/<domain>/<component>/`. No NgRx — state is root-provided service
 `BehaviorSubject`s (`AuthService.currentUser$`, `ThemeService.isDark$`, admin's `AppSettingsService.settings$`).
 Components call the HTTP services directly and keep local state.
 
-Two shared modules in `user/` that exist to prevent recurring bugs — use them, don't hand-roll:
+Two shared modules in `frontend/user/` that exist to prevent recurring bugs — use them, don't hand-roll:
 
-- `user/src/app/shared/date-utils.ts` — `parseApiDate` / `toDateString`. API dates are parsed
-  through these to avoid the UTC day-shift that caused several past fixes.
-- `user/src/app/shared/task-meta.ts` — status/priority labels and colors, centralized.
+- `frontend/user/src/app/core/utils/date-utils.ts` — `parseApiDate` / `toDateString`. API dates are
+  parsed through these to avoid the UTC day-shift that caused several past fixes.
+- `frontend/user/src/app/core/utils/task-meta.ts` — status/priority labels and colors, centralized.
 
-`admin/` has no equivalents; the two frontends duplicate their models and services rather
+`frontend/admin/` has no equivalents; the two frontends duplicate their models and services rather
 than sharing a library. That's the existing state, not a target to refactor toward.
 
 ## Auth — read before touching
@@ -118,7 +123,9 @@ The two apps authenticate very differently.
 
 **User requires authentication.** Routes are protected by `authGuard` which redirects unauthenticated visitors to `/landing`. Users must sign in or register to access the dashboard and their projects/tasks.
 
-Both apps store the Sanctum bearer token in `localStorage` under `auth_token`. The
+Both apps store the Sanctum bearer token in `localStorage` under `auth_token`. In production
+they share one origin, so they share that session: admin must **not** call `logout()` for a valid
+non-admin session (it would revoke the user app's token too) — it just treats it as no access. The
 `AuthInterceptor` injects `Injector` rather than `AuthService` to break a construction cycle,
 and skips 401-logout for `/auth/*` URLs — both intentional.
 

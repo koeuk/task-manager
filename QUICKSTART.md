@@ -22,7 +22,7 @@ The backend home page displays:
 ### 2. User Frontend - Port 4200
 
 ```bash
-cd user
+cd frontend/user
 npm install  # First time only
 npm start
 ```
@@ -40,7 +40,7 @@ npm start
 ### 3. Admin Frontend - Port 4201
 
 ```bash
-cd admin
+cd frontend/admin
 npm install  # First time only
 npm start -- --port 4201
 ```
@@ -162,15 +162,12 @@ DB_USERNAME=root
 DB_PASSWORD=koeuk
 ```
 
-### User App: `user/src/environments/environment.ts`
+### Frontends: `frontend/{user,admin}/src/environments/environment.development.ts`
 ```typescript
-apiUrl: 'http://localhost:8001/api'
+apiUrl: 'http://localhost:8000/api'
 ```
-
-### Admin App: `admin/src/environments/environment.ts`
-```typescript
-apiUrl: 'http://localhost:8001/api'
-```
+(`environment.ts` is the production build, which uses relative `/api` because Laravel
+serves both apps; see Deployment in README.md.)
 
 ---
 

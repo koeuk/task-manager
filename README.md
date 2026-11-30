@@ -6,9 +6,10 @@ A full-stack task management application built with Laravel (Backend) and Angula
 
 ```
 task-management/
-├── backend/   # Laravel 11 REST API
-├── admin/     # Angular 18 Admin Panel
-└── user/      # Angular 18 User Application
+├── backend/       # Laravel REST API (also serves the built frontends)
+└── frontend/
+    ├── user/      # Angular 18 User Application
+    └── admin/     # Angular 18 Admin Panel
 ```
 
 ## Features
@@ -104,7 +105,7 @@ php artisan serve --port=8000
 
 1. Navigate to user frontend directory:
 ```bash
-cd user
+cd frontend/user
 ```
 
 2. Install dependencies:
@@ -123,7 +124,7 @@ ng serve --port=4200
 
 1. Navigate to admin frontend directory:
 ```bash
-cd admin
+cd frontend/admin
 ```
 
 2. Install dependencies:
@@ -230,3 +231,24 @@ For detailed schema information, see `backend/DATABASE_SCHEMA.md`
 ## License
 
 This project is open-source software.
+
+## Deployment
+
+Laravel serves everything from one domain, so only the backend is deployed:
+
+| URL | Served from |
+|---|---|
+| `/api/*`, `/docs`, `/up` | Laravel |
+| `/admin/...` | `backend/public/admin/` (admin build) |
+| everything else | `backend/public/app/` (user build) |
+
+```bash
+cd frontend/user  && npm ci && npm run build   # -> backend/public/app
+cd ../admin       && npm ci && npm run build   # -> backend/public/admin
+cd ../../backend  && composer install --no-dev && php artisan migrate --force
+php artisan storage:link && php artisan config:cache && php artisan route:cache
+```
+
+Point the web server's document root at `backend/public`. Both production builds use
+same-origin relative URLs (`/api`, `/admin/`), so no domains need configuring, and the two
+apps share the login session.
