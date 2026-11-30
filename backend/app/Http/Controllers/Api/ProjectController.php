@@ -252,7 +252,11 @@ class ProjectController extends Controller
      *
      * @group Dashboard
      *
-     * @response 200 {"total_projects": 3, "active_projects": 2, "completed_projects": 1, "total_tasks": 12, "pending_tasks": 4, "in_progress_tasks": 3, "completed_tasks": 5, "overdue_tasks": 1, "recent_projects": [], "upcoming_tasks": [], "recent_tasks": []}
+     * `insights` covers every task in the projects the user can see (the same
+     * scope as the task lists on the dashboard), unlike the `*_tasks` counts,
+     * which only cover tasks the user created or is assigned to.
+     *
+     * @response 200 {"insights": {"totals": {"total": 29, "open": 17, "completed": 12, "overdue": 9, "due_this_week": 3, "unassigned_open": 2, "completed_last_7_days": 4}, "by_status": {"todo": 5, "in_progress": 7, "review": 5, "completed": 12}, "open_by_priority": {"low": 3, "medium": 6, "high": 5, "critical": 3}, "trend": [{"date": "2026-11-17", "created": 2, "completed": 1}], "projects": [{"id": 9, "name": "Search Revamp Rollout", "color": "#14b8a6", "status": "planning", "total": 29, "completed": 12}]}, "total_projects": 3, "active_projects": 2, "completed_projects": 1, "total_tasks": 12, "pending_tasks": 4, "in_progress_tasks": 3, "completed_tasks": 5, "overdue_tasks": 1, "recent_projects": [], "upcoming_tasks": [], "recent_tasks": []}
      */
     public function dashboard(Request $request)
     {
@@ -315,6 +319,7 @@ class ProjectController extends Controller
             ->get(['id', 'title', 'status', 'updated_at']);
 
         return response()->json([
+            'insights' => $this->dashboardInsights($projectIds),
             'total_projects' => $projectStats->total_projects ?? 0,
             'active_projects' => $projectStats->active_projects ?? 0,
             'completed_projects' => $projectStats->completed_projects ?? 0,
@@ -327,5 +332,75 @@ class ProjectController extends Controller
             'upcoming_tasks' => $upcomingTasks,
             'recent_tasks' => $recentTasks,
         ]);
+    }
+
+    /**
+     * Chart data for the user dashboard, scoped to the given (visible) projects.
+     */
+    private function dashboardInsights($projectIds): array
+    {
+        $today = now()->startOfDay();
+        $tasks = fn () => Task::whereIn('project_id', $projectIds);
+
+        $byStatus = array_fill_keys(['todo', 'in_progress', 'review', 'completed'], 0);
+        foreach ($tasks()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status') as $status => $count) {
+            $byStatus[$status] = (int) $count;
+        }
+
+        $openByPriority = array_fill_keys(['low', 'medium', 'high', 'critical'], 0);
+        foreach ($tasks()->where('status', '!=', 'completed')->selectRaw('priority, COUNT(*) as c')->groupBy('priority')->pluck('c', 'priority') as $priority => $count) {
+            $openByPriority[$priority] = (int) $count;
+        }
+
+        // Created vs completed per day over the last 14 days (today inclusive),
+        // with empty days filled in so the chart has a continuous axis.
+        $start = $today->copy()->subDays(13);
+        $created = $tasks()->where('created_at', '>=', $start)
+            ->selectRaw('DATE(created_at) as d, COUNT(*) as c')->groupBy('d')->pluck('c', 'd');
+        $completed = $tasks()->where('completed_at', '>=', $start)
+            ->selectRaw('DATE(completed_at) as d, COUNT(*) as c')->groupBy('d')->pluck('c', 'd');
+        $trend = [];
+        for ($i = 0; $i < 14; $i++) {
+            $d = $start->copy()->addDays($i)->toDateString();
+            $trend[] = ['date' => $d, 'created' => (int) ($created[$d] ?? 0), 'completed' => (int) ($completed[$d] ?? 0)];
+        }
+
+        $todayStr = $today->toDateString();
+        $weekEnd = $today->copy()->addDays(6)->toDateString();
+        $open = fn () => $tasks()->where('status', '!=', 'completed');
+
+        $projects = Project::whereIn('id', $projectIds)
+            ->withCount([
+                'tasks as total',
+                'tasks as completed' => fn ($q) => $q->where('status', 'completed'),
+            ])
+            ->having('total', '>', 0)
+            ->orderByDesc('total')
+            ->limit(6)
+            ->get(['id', 'name', 'color', 'status'])
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'color' => $p->color,
+                'status' => $p->status,
+                'total' => (int) $p->total,
+                'completed' => (int) $p->completed,
+            ]);
+
+        return [
+            'totals' => [
+                'total' => array_sum($byStatus),
+                'open' => array_sum($byStatus) - $byStatus['completed'],
+                'completed' => $byStatus['completed'],
+                'overdue' => $open()->where('due_date', '<', $todayStr)->count(),
+                'due_this_week' => $open()->whereBetween('due_date', [$todayStr, $weekEnd])->count(),
+                'unassigned_open' => $open()->whereNull('assigned_to')->count(),
+                'completed_last_7_days' => $tasks()->where('completed_at', '>=', $today->copy()->subDays(6))->count(),
+            ],
+            'by_status' => $byStatus,
+            'open_by_priority' => $openByPriority,
+            'trend' => $trend,
+            'projects' => $projects,
+        ];
     }
 }

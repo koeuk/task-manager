@@ -26,9 +26,42 @@
       <span class="ft-label text-[12.5px]">Next 7 days</span>
     </div>
     <div class="focus-tile flex flex-col gap-0.5 rounded-xl border px-4 py-3.5">
-      <span class="ft-value text-2xl font-bold leading-[1.1]">{{ stats?.completed_tasks ?? 0 }}</span>
-      <span class="ft-label text-[12.5px]">Completed</span>
+      <span class="ft-value text-2xl font-bold leading-[1.1]">{{ insights?.totals?.completed ?? 0 }}</span>
+      <span class="ft-label text-[12.5px]">Completed · {{ insights?.totals?.completed_last_7_days ?? 0 }} this week</span>
     </div>
+  </div>
+
+  <!-- Insights: trend + priority -->
+  <div class="mb-5 grid grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-5 max-[1000px]:grid-cols-1" *ngIf="insights">
+    <mat-card class="side-card">
+      <mat-card-content>
+        <div class="mb-1 flex items-baseline justify-between gap-3">
+          <div>
+            <div class="side-head text-[14px] font-semibold">Activity</div>
+            <div class="progress-sub text-[12.5px]">Tasks created vs completed, last 14 days</div>
+          </div>
+        </div>
+        <div class="relative h-[220px]" *ngIf="hasTrendData; else noTrend">
+          <canvas #trendCanvas aria-label="Line chart of tasks created and completed per day over the last 14 days" role="img"></canvas>
+        </div>
+        <ng-template #noTrend>
+          <div class="flex h-[220px] items-center justify-center text-[13px] text-[#9ca3af]">No tasks created or completed in the last 14 days</div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="side-card">
+      <mat-card-content>
+        <div class="side-head text-[14px] font-semibold">Open tasks by priority</div>
+        <div class="progress-sub mb-1 text-[12.5px]">{{ insights.totals.open }} open · {{ insights.totals.unassigned_open }} unassigned</div>
+        <div class="relative h-[220px]" *ngIf="hasOpenTasks; else noOpen">
+          <canvas #priorityCanvas aria-label="Bar chart of open tasks by priority" role="img"></canvas>
+        </div>
+        <ng-template #noOpen>
+          <div class="flex h-[220px] items-center justify-center text-[13px] text-[#9ca3af]">No open tasks</div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
   </div>
 
   <div class="grid grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] items-start gap-5 max-[1000px]:grid-cols-1">
@@ -88,19 +121,34 @@
 
     <!-- ===== Side ===== -->
     <div class="flex min-w-0 flex-col gap-4">
-      <!-- Progress -->
-      <mat-card class="side-card" *ngIf="stats">
+      <!-- Status breakdown -->
+      <mat-card class="side-card" *ngIf="insights">
         <mat-card-content>
-          <div class="side-head mb-2 text-[14px] font-semibold">Overall progress</div>
-          <div class="progress-value mb-2 text-[28px] font-bold leading-[1.1]">{{ calculateProgress() }}%</div>
-          <mat-progress-bar mode="determinate" [value]="calculateProgress()"></mat-progress-bar>
-          <p class="progress-sub mt-2 text-[12.5px]">{{ stats.completed_tasks }} of {{ stats.total_tasks }} tasks completed</p>
+          <div class="side-head text-[14px] font-semibold">Task status</div>
+          <div class="progress-sub mb-3 text-[12.5px]">All tasks in your projects</div>
 
-          <div class="mt-3.5 flex flex-col gap-1.5">
-            <div class="mini flex items-center gap-2 text-[13px]"><span class="dot todo"></span> {{ stats.pending_tasks }} To do</div>
-            <div class="mini flex items-center gap-2 text-[13px]"><span class="dot prog"></span> {{ stats.in_progress_tasks }} In progress</div>
-            <div class="mini flex items-center gap-2 text-[13px]"><span class="dot done"></span> {{ stats.completed_tasks }} Done</div>
-          </div>
+          <ng-container *ngIf="insights.totals.total; else noTasksYet">
+            <div class="relative mx-auto h-[170px] w-[170px]">
+              <canvas #statusCanvas aria-label="Doughnut chart of tasks by status" role="img"></canvas>
+              <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span class="progress-value text-[26px] font-bold leading-none">{{ completionRate }}%</span>
+                <span class="progress-sub mt-1 text-[11.5px]">complete</span>
+              </div>
+            </div>
+
+            <!-- Legend doubles as the data table: label, count, share -->
+            <div class="mt-4 flex flex-col gap-1.5">
+              <div class="mini flex items-center gap-2 text-[13px]" *ngFor="let o of statusOptions">
+                <span class="dot" [style.background]="statusColor(o.value)"></span>
+                <span class="flex-1">{{ o.label }}</span>
+                <span class="font-semibold tabular-nums">{{ insights.by_status[o.value] || 0 }}</span>
+                <span class="progress-sub w-10 text-right tabular-nums">{{ statusShare(insights.by_status[o.value] || 0) }}%</span>
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #noTasksYet>
+            <div class="py-6 text-center text-[13px] text-[#9ca3af]">No tasks yet</div>
+          </ng-template>
         </mat-card-content>
       </mat-card>
 
@@ -112,13 +160,30 @@
             <a mat-button color="primary" routerLink="/projects">View all</a>
           </div>
 
-          <div class="flex flex-col" *ngIf="stats && stats.recent_projects.length; else noProjects">
-            <a class="proj-row" *ngFor="let p of stats.recent_projects" [routerLink]="['/projects', p.id]">
-              <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="projectStatusColor(p.status)"></span>
-              <span class="proj-name min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-medium text-[#1e293b] dark:text-[#e5e7eb]">{{ p.name }}</span>
-              <mat-icon class="!h-5 !w-5 !text-xl !text-[#cbd5e1]">chevron_right</mat-icon>
+          <div class="flex flex-col" *ngIf="insights?.projects?.length; else recentOnly">
+            <a class="proj-row !flex-col !items-stretch !gap-1.5" *ngFor="let p of insights!.projects" [routerLink]="['/projects', p.id]">
+              <div class="flex items-center gap-2.5">
+                <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="p.color || projectStatusColor(p.status)"></span>
+                <span class="proj-name min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-medium text-[#1e293b] dark:text-[#e5e7eb]">{{ p.name }}</span>
+                <span class="progress-sub shrink-0 text-xs tabular-nums">{{ p.completed }}/{{ p.total }}</span>
+              </div>
+              <div class="proj-track h-1.5 overflow-hidden rounded-full" [matTooltip]="projectPercent(p) + '% complete'">
+                <div class="h-full rounded-full" [style.width.%]="projectPercent(p)"
+                     [style.background]="p.color || projectStatusColor(p.status)"></div>
+              </div>
             </a>
           </div>
+
+          <!-- Projects without tasks yet: fall back to the plain recent list -->
+          <ng-template #recentOnly>
+            <div class="flex flex-col" *ngIf="stats && stats.recent_projects.length; else noProjects">
+              <a class="proj-row" *ngFor="let p of stats.recent_projects" [routerLink]="['/projects', p.id]">
+                <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="projectStatusColor(p.status)"></span>
+                <span class="proj-name min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-medium text-[#1e293b] dark:text-[#e5e7eb]">{{ p.name }}</span>
+                <mat-icon class="!h-5 !w-5 !text-xl !text-[#cbd5e1]">chevron_right</mat-icon>
+              </a>
+            </div>
+          </ng-template>
 
           <ng-template #noProjects>
             <div class="px-2 py-6 text-center text-[#9ca3af]">
