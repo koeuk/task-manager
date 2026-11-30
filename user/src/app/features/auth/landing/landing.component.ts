@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { LoginDialogComponent } from '../login-dialog/login-dialog.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-landing',
@@ -37,7 +38,7 @@ export class LandingComponent {
         const user = this.authService.currentUserValue;
         if (user?.role === 'admin') {
           const token = this.authService.getToken();
-          window.location.href = `http://localhost:4201?token=${token}`;
+          window.location.href = `${environment.adminAppUrl}?token=${token}`;
         } else {
           this.router.navigate(['/dashboard']);
         }

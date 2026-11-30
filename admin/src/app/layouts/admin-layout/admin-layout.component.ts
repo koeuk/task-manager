@@ -15,6 +15,7 @@ import { ThemeService } from '../../core/services/theme.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AppSettingsService } from '../../core/services/app-settings.service';
 import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
 
 interface NavItem {
   title: string;
@@ -111,7 +112,7 @@ export class AdminLayoutComponent implements OnInit {
 
   get userUrl(): string {
     const token = this.authService.getToken();
-    return token ? `http://localhost:4200?token=${token}` : 'http://localhost:4200';
+    return token ? `${environment.userAppUrl}?token=${token}` : environment.userAppUrl;
   }
 
   logout(): void {

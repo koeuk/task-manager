@@ -7,19 +7,25 @@ There is no workspace tooling — each app has its own manifest and is installed
 
 | Path | What | Runs on |
 |---|---|---|
-| `backend/` | Laravel 13.8 API (PHP 8.3, Sanctum, MySQL) | `:8001` |
-| `admin/` | Angular 18 admin panel (adds chart.js) | `:4201`, calls `:8001` |
-| `user/` | Angular 18 end-user app | `:4200`, calls `:8001` |
+| `backend/` | Laravel 13.8 API (PHP 8.3, Sanctum, MySQL) | `:8000` |
+| `admin/` | Angular 18 admin panel (chart.js) | `:4201`, calls `:8000` |
+| `user/` | Angular 18 end-user app (chart.js) | `:4200`, calls `:8000` |
 
-Both frontends point at the same API (`:8001`) — see `src/environments/`. One backend
+Both frontends point at the same API (`:8000`) — see `src/environments/`. One backend
 process serves both.
+
+Environments follow the Angular convention: `environment.ts` is **production** (placeholder
+`example.com` URLs — set them before `npm run build`), `environment.development.ts` is local and
+is swapped in by `ng serve` via `fileReplacements`. Both carry `apiUrl`, `userAppUrl` and
+`adminAppUrl`; never hard-code `localhost` in app code. The backend's allowed frontends come from
+`CORS_ALLOWED_ORIGINS` in `.env`.
 
 ## Commands
 
 ```bash
 # backend
 cd backend
-php artisan serve --port=8001     # what both frontends expect
+php artisan serve --port=8000     # what both frontends expect
 php artisan migrate
 composer test                     # clears config, then artisan test
 ./vendor/bin/pint                 # formatter — run before committing PHP
@@ -120,7 +126,6 @@ and skips 401-logout for `/auth/*` URLs — both intentional.
 
 Worth knowing before you trust something, and fair game to fix if asked:
 
-- **Prod env files are byte-identical to dev** in both frontends — a production build still calls localhost.
 - **Pre-existing projects are shared with everyone.** The ownership migration backfilled every
   old project as `editor` for every existing user, to avoid yanking access at migration time.
   Only projects created after `2026_07_19` get the tighter default.

@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { environment } from '../../../../environments/environment';
 
 export interface LoginDialogData {
   initialMode?: 'login' | 'register';
@@ -94,7 +95,7 @@ export class LoginDialogComponent {
         this.dialogRef.close(true);
 
         if (response.user?.role === 'admin') {
-          window.location.href = `http://localhost:4201?token=${response.token}`;
+          window.location.href = `${environment.adminAppUrl}?token=${response.token}`;
         }
       },
       error: (error) => {

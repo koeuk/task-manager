@@ -19,11 +19,18 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:4200', 'http://127.0.0.1:4200', 'http://localhost:4201', 'http://127.0.0.1:4201'],
+    // The user app and the admin panel, comma-separated, e.g.
+    // CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', env(
+        'CORS_ALLOWED_ORIGINS',
+        'http://localhost:4200,http://127.0.0.1:4200,http://localhost:4201,http://127.0.0.1:4201'
+    ))))),
 
-    // Allow any localhost / 127.0.0.1 port during development (Angular dev server
-    // picks a random port when the default is taken). Tighten this for production.
-    'allowed_origins_patterns' => ['#^http://(localhost|127\.0\.0\.1):\d+$#'],
+    // Any localhost / 127.0.0.1 port, but only in local development (the Angular
+    // dev server picks another port when the default is taken).
+    'allowed_origins_patterns' => env('APP_ENV') === 'local'
+        ? ['#^http://(localhost|127\.0\.0\.1):\d+$#']
+        : [],
 
     'allowed_headers' => ['*'],
 

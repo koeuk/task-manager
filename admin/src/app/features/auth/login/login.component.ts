@@ -13,6 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { AppSettingsService } from '../../../core/services/app-settings.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -33,6 +34,7 @@ import { AppSettingsService } from '../../../core/services/app-settings.service'
   styleUrls: ['./login.component.scss']
 })
 export class LoginComponent implements OnInit {
+  readonly userAppUrl = environment.userAppUrl;
   loginForm!: FormGroup;
   loading = false;
   returnUrl: string = '/dashboard';

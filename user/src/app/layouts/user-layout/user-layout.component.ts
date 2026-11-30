@@ -17,6 +17,7 @@ import { NotificationService, AppNotification } from '../../core/services/notifi
 import { LoginDialogComponent } from '../../features/auth/login-dialog/login-dialog.component';
 import { Observable } from 'rxjs';
 import { User } from '../../core/models/user.model';
+import { environment } from '../../../environments/environment';
 
 interface MenuItem {
   icon: string;
@@ -109,7 +110,7 @@ export class UserLayoutComponent implements OnInit {
 
   get adminUrl(): string {
     const token = this.authService.getToken();
-    return token ? `http://localhost:4201?token=${token}` : 'http://localhost:4201';
+    return token ? `${environment.adminAppUrl}?token=${token}` : environment.adminAppUrl;
   }
 
   logout(): void {
