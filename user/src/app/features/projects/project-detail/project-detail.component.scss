@@ -24,13 +24,11 @@
 
 // Small icon button (column "⋯" menu trigger).
 .mini {
-  width: 30px;
-  height: 30px;
-  padding: 3px;
-  line-height: 30px;
+  // Material derives size, padding and the hover circle from these tokens.
   --mdc-icon-button-state-layer-size: 30px;
+  --mdc-icon-button-icon-size: 18px;
 
-  mat-icon { font-size: 18px; height: 18px; width: 18px; }
+  mat-icon { font-size: 18px; height: 18px; width: 18px; line-height: 18px; }
 }
 
 // Compact square icon buttons for inline edit (save / cancel).

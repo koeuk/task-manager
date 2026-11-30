@@ -30,6 +30,36 @@
   cursor: pointer;
 }
 
+// Centre the icon inside every Material icon button. Material renders the
+// button as inline-block, so the icon sits on a text line whose height comes
+// from the surrounding line-height. Any non-1 line-height pushes the glyph
+// down and off-centre from the round hover/focus circle.
+.mat-mdc-icon-button.mat-mdc-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+// Compact Material icon buttons. Material derives padding and the hover/ripple
+// circle from these two tokens, so set them instead of forcing width/height
+// (which leaves the 48px padding in place and puts the hover off-centre).
+.icon-btn-sm.mat-mdc-icon-button {
+  --mdc-icon-button-state-layer-size: 32px;
+  --mdc-icon-button-icon-size: 18px;
+}
+.icon-btn-xs.mat-mdc-icon-button {
+  --mdc-icon-button-state-layer-size: 28px;
+  --mdc-icon-button-icon-size: 16px;
+}
+.icon-btn-sm.mat-mdc-icon-button .mat-icon,
+.icon-btn-xs.mat-mdc-icon-button .mat-icon {
+  width: var(--mdc-icon-button-icon-size);
+  height: var(--mdc-icon-button-icon-size);
+  font-size: var(--mdc-icon-button-icon-size);
+  line-height: var(--mdc-icon-button-icon-size);
+}
+
 // ---- Silver theme: neutral blue-gray primary/accent (replaces indigo-pink) ----
 $silver-warn: mat.m2-define-palette(mat.$m2-red-palette);
 

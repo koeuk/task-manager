@@ -113,6 +113,7 @@ export class ProjectListComponent implements OnInit {
   deleteProject(project: Project): void {
     this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
+      autoFocus: 'first-tabbable', // honour cdkFocusInitial on Confirm
       data: {
         title: 'Delete project?',
         message: `"${project.name}" and all of its tasks will be permanently removed. This cannot be undone.`,

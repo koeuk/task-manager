@@ -172,6 +172,7 @@ export class UserListComponent implements OnInit {
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
+      autoFocus: 'first-tabbable', // honour cdkFocusInitial on Confirm
       data: {
         title: `Change role to ${roleLabel}?`,
         message: `${user.name} will be given "${roleLabel}" permissions. Are you sure you want to change this user's role?`,
@@ -219,6 +220,7 @@ export class UserListComponent implements OnInit {
   deleteUser(user: User): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
+      autoFocus: 'first-tabbable', // honour cdkFocusInitial on Confirm
       data: {
         title: 'Delete user?',
         message: `${user.name} (${user.email}) will be permanently removed. This cannot be undone.`,

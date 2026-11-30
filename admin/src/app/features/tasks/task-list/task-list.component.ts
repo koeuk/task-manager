@@ -172,6 +172,7 @@ export class TaskListComponent implements OnInit {
   deleteTask(task: Task): void {
     this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
+      autoFocus: 'first-tabbable', // honour cdkFocusInitial on Confirm
       data: {
         title: 'Delete task?',
         message: `"${task.title}" will be permanently removed. This cannot be undone.`,
