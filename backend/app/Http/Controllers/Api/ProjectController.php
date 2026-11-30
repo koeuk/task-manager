@@ -253,8 +253,10 @@ class ProjectController extends Controller
      *
      * @group Dashboard
      *
-     * `from` / `to` (Y-m-d, optional) set the window for the activity trend and
-     * the `*_in_range` totals; they default to the last 14 days.
+     * `from` / `to` (Y-m-d, optional) set the reporting window, defaulting to
+     * the last 14 days. Status, priority and project figures cover tasks created
+     * in the window; the trend counts creations and completions per day in it.
+     * `overdue`, `due_this_week` and `completed_last_7_days` are relative to today.
      *
      * `insights` covers every task in the projects the user can see (the same
      * scope as the task lists on the dashboard), unlike the `*_tasks` counts,
@@ -362,22 +364,27 @@ class ProjectController extends Controller
     private function dashboardInsights($projectIds, Carbon $from, Carbon $to): array
     {
         $today = now()->startOfDay();
+        $windowEnd = $to->copy()->endOfDay();
         $tasks = fn () => Task::whereIn('project_id', $projectIds);
 
+        // Status, priority and project cards cover tasks *created* inside the
+        // window, shown with their current status.
+        $inRange = fn () => $tasks()->whereBetween('created_at', [$from, $windowEnd]);
+        $openInRange = fn () => $inRange()->where('status', '!=', 'completed');
+
         $byStatus = array_fill_keys(['todo', 'in_progress', 'review', 'completed'], 0);
-        foreach ($tasks()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status') as $status => $count) {
+        foreach ($inRange()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status') as $status => $count) {
             $byStatus[$status] = (int) $count;
         }
 
         $openByPriority = array_fill_keys(['low', 'medium', 'high', 'critical'], 0);
-        foreach ($tasks()->where('status', '!=', 'completed')->selectRaw('priority, COUNT(*) as c')->groupBy('priority')->pluck('c', 'priority') as $priority => $count) {
+        foreach ($openInRange()->selectRaw('priority, COUNT(*) as c')->groupBy('priority')->pluck('c', 'priority') as $priority => $count) {
             $openByPriority[$priority] = (int) $count;
         }
 
-        // Created vs completed per day across the requested window (both ends
-        // inclusive), with empty days filled in so the chart has a continuous axis.
-        $windowEnd = $to->copy()->endOfDay();
-        $created = $tasks()->whereBetween('created_at', [$from, $windowEnd])
+        // Created vs completed per day across the window (both ends inclusive),
+        // with empty days filled in so the chart has a continuous axis.
+        $created = $inRange()
             ->selectRaw('DATE(created_at) as d, COUNT(*) as c')->groupBy('d')->pluck('c', 'd');
         $completed = $tasks()->whereBetween('completed_at', [$from, $windowEnd])
             ->selectRaw('DATE(completed_at) as d, COUNT(*) as c')->groupBy('d')->pluck('c', 'd');
@@ -391,10 +398,11 @@ class ProjectController extends Controller
         $weekEnd = $today->copy()->addDays(6)->toDateString();
         $open = fn () => $tasks()->where('status', '!=', 'completed');
 
+        $createdInWindow = fn ($q) => $q->whereBetween('created_at', [$from, $windowEnd]);
         $projects = Project::whereIn('id', $projectIds)
             ->withCount([
-                'tasks as total',
-                'tasks as completed' => fn ($q) => $q->where('status', 'completed'),
+                'tasks as total' => $createdInWindow,
+                'tasks as completed' => fn ($q) => $createdInWindow($q)->where('status', 'completed'),
             ])
             ->having('total', '>', 0)
             ->orderByDesc('total')
@@ -411,15 +419,17 @@ class ProjectController extends Controller
 
         return [
             'totals' => [
+                // In-window (tasks created between from and to)
                 'total' => array_sum($byStatus),
                 'open' => array_sum($byStatus) - $byStatus['completed'],
                 'completed' => $byStatus['completed'],
-                'overdue' => $open()->where('due_date', '<', $todayStr)->count(),
-                'due_this_week' => $open()->whereBetween('due_date', [$todayStr, $weekEnd])->count(),
-                'unassigned_open' => $open()->whereNull('assigned_to')->count(),
-                'completed_last_7_days' => $tasks()->where('completed_at', '>=', $today->copy()->subDays(6))->count(),
+                'unassigned_open' => $openInRange()->whereNull('assigned_to')->count(),
                 'created_in_range' => array_sum(array_column($trend, 'created')),
                 'completed_in_range' => array_sum(array_column($trend, 'completed')),
+                // Relative to today, independent of the window
+                'overdue' => $open()->where('due_date', '<', $todayStr)->count(),
+                'due_this_week' => $open()->whereBetween('due_date', [$todayStr, $weekEnd])->count(),
+                'completed_last_7_days' => $tasks()->where('completed_at', '>=', $today->copy()->subDays(6))->count(),
             ],
             'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'by_status' => $byStatus,

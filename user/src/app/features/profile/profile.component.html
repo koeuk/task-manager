@@ -1,7 +1,7 @@
-<div class="max-w-[1000px]">
-  <h1 class="mb-5 mt-0 text-[26px] font-bold tracking-[-0.02em] text-[#1e293b] dark:text-[#e5e7eb]">Profile</h1>
+<div [ngClass]="{ 'max-w-[1000px]': view === 'page' }">
+  <h1 *ngIf="view === 'page'" class="mb-5 mt-0 text-[26px] font-bold tracking-[-0.02em] text-[#1e293b] dark:text-[#e5e7eb]">Profile</h1>
 
-  <div class="mb-6 flex items-center gap-5 rounded-2xl bg-[linear-gradient(135deg,#94a3b8_0%,#64748b_100%)] p-6 text-white max-[600px]:flex-col max-[600px]:text-center" *ngIf="user">
+  <div class="mb-6 flex items-center gap-5 rounded-2xl bg-[linear-gradient(135deg,#94a3b8_0%,#64748b_100%)] p-6 text-white max-[600px]:flex-col max-[600px]:text-center" *ngIf="user && view !== 'security'">
     <div class="relative shrink-0">
       <div class="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/25 text-[30px] font-bold">
         <img *ngIf="user.avatar && !avatarBroken" [src]="user.avatar"
@@ -22,8 +22,8 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
-    <mat-card class="p-6">
+  <div class="grid gap-5" [ngClass]="view === 'page' ? 'grid-cols-[repeat(auto-fit,minmax(320px,1fr))]' : 'grid-cols-1'">
+    <mat-card class="p-6" *ngIf="view !== 'security'">
       <h3 class="mb-4 mt-0 text-[17px] font-semibold dark:text-[#e5e7eb]">Profile Information</h3>
       <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="flex flex-col">
         <mat-form-field appearance="outline" class="w-full">
@@ -53,7 +53,7 @@
       </form>
     </mat-card>
 
-    <mat-card class="p-6">
+    <mat-card class="p-6" *ngIf="view !== 'account'">
       <h3 class="mb-4 mt-0 text-[17px] font-semibold dark:text-[#e5e7eb]">Change Password</h3>
       <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="flex flex-col">
         <mat-form-field appearance="outline" class="w-full">

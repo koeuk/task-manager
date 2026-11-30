@@ -206,6 +206,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return `${fmt(this.rangeStart)} – ${fmt(this.rangeEnd)}`;
   }
 
+  /** Dates shown on the range button, e.g. "Sep 2 – Nov 30, 2026". */
+  get rangeButtonLabel(): string {
+    const s = this.rangeStart;
+    const e = this.rangeEnd;
+    if (!s || !e) return 'Custom range';
+    const short: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
+    const long: Intl.DateTimeFormatOptions = { ...short, year: 'numeric' };
+    // Year once at the end, unless the range straddles two years.
+    const startFmt = s.getFullYear() === e.getFullYear() ? short : long;
+    return `${s.toLocaleDateString(undefined, startFmt)} – ${e.toLocaleDateString(undefined, long)}`;
+  }
+
   ngOnDestroy(): void {
     this.themeSub?.unsubscribe();
     this.destroyCharts();

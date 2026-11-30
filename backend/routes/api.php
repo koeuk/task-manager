@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommentController;
+use App\Http\Controllers\Api\KpiController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TaskListController;
@@ -56,6 +57,9 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
 
     // User Dashboard
     Route::get('/dashboard', [ProjectController::class, 'dashboard']);
+
+    // Team performance (KPI)
+    Route::get('/kpi', [KpiController::class, 'index']);
 
     // Activity Logs
     Route::get('/activities', [ActivityLogController::class, 'index']);

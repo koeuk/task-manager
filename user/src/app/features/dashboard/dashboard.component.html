@@ -6,25 +6,37 @@
       <p class="mt-1 text-[13.5px] text-[#6b7280] dark:text-[#9ca3af]">{{ today | date:'EEEE, MMMM d' }}</p>
     </div>
     <div class="flex flex-wrap items-center justify-end gap-3 max-[640px]:justify-start">
-      <!-- Date filter: presets + custom range -->
-      <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900/80"
+      <!-- Date filter: one segmented control — presets, then the custom range.
+           Same 36px height as the New Task button. -->
+      <div class="relative flex h-9 items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-[3px] dark:border-slate-800 dark:bg-slate-900/80"
            role="group" aria-label="Date range">
         <button type="button" *ngFor="let d of rangePresets"
-                class="rounded-lg border-0 px-3 py-1.5 text-xs font-semibold outline-none transition-all"
-                [ngClass]="preset === d ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
+                class="h-full cursor-pointer rounded-lg border-0 px-3 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-400"
+                [ngClass]="preset === d ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                 [attr.aria-pressed]="preset === d"
                 (click)="applyPreset(d)">{{ d }}D</button>
-      </div>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="range-field w-[250px]">
-        <mat-label>Date range</mat-label>
-        <mat-date-range-input [rangePicker]="rangePicker" [max]="maxDate">
-          <input matStartDate placeholder="Start" [(ngModel)]="rangeStart">
-          <input matEndDate placeholder="End" [(ngModel)]="rangeEnd" (dateChange)="onCustomRange()">
+        <span class="mx-1 h-4 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true"></span>
+
+        <!-- Custom range: shows the active dates; highlighted when not a preset -->
+        <button type="button"
+                class="inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-400"
+                [ngClass]="preset === null ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'"
+                [attr.aria-pressed]="preset === null"
+                aria-label="Choose a custom date range"
+                (click)="rangePicker.open()">
+          <mat-icon class="!h-4 !w-4 !text-[16px]">calendar_today</mat-icon>
+          <span class="whitespace-nowrap tabular-nums">{{ rangeButtonLabel }}</span>
+          <mat-icon class="!h-4 !w-4 !text-[16px] opacity-60">expand_more</mat-icon>
+        </button>
+
+        <!-- Invisible input the picker binds to and anchors under -->
+        <mat-date-range-input class="range-anchor" [rangePicker]="rangePicker" [max]="maxDate" aria-hidden="true">
+          <input matStartDate tabindex="-1" [(ngModel)]="rangeStart">
+          <input matEndDate tabindex="-1" [(ngModel)]="rangeEnd" (dateChange)="onCustomRange()">
         </mat-date-range-input>
-        <mat-datepicker-toggle matIconSuffix [for]="rangePicker"></mat-datepicker-toggle>
-        <mat-date-range-picker #rangePicker></mat-date-range-picker>
-      </mat-form-field>
+        <mat-date-range-picker #rangePicker xPosition="end"></mat-date-range-picker>
+      </div>
 
       <button mat-flat-button color="primary" (click)="quickAddTask()">
         <mat-icon>add</mat-icon>
@@ -85,12 +97,12 @@
     <mat-card class="side-card">
       <mat-card-content>
         <div class="side-head text-[14px] font-semibold">Open tasks by priority</div>
-        <div class="progress-sub mb-1 text-[12.5px]">Current · {{ insights.totals.open }} open · {{ insights.totals.unassigned_open }} unassigned</div>
+        <div class="progress-sub mb-1 text-[12.5px]">Created {{ rangeLabel }} · {{ insights.totals.open }} open · {{ insights.totals.unassigned_open }} unassigned</div>
         <div class="relative h-[220px]" *ngIf="hasOpenTasks; else noOpen">
           <canvas #priorityCanvas aria-label="Bar chart of open tasks by priority" role="img"></canvas>
         </div>
         <ng-template #noOpen>
-          <div class="flex h-[220px] items-center justify-center text-[13px] text-[#9ca3af]">No open tasks</div>
+          <div class="flex h-[220px] items-center justify-center text-[13px] text-[#9ca3af]">No open tasks created in this period</div>
         </ng-template>
       </mat-card-content>
     </mat-card>
@@ -157,7 +169,7 @@
       <mat-card class="side-card" *ngIf="insights">
         <mat-card-content>
           <div class="side-head text-[14px] font-semibold">Task status</div>
-          <div class="progress-sub mb-3 text-[12.5px]">Current · all tasks in your projects</div>
+          <div class="progress-sub mb-3 text-[12.5px]">Tasks created {{ rangeLabel }}, by current status</div>
 
           <ng-container *ngIf="insights.totals.total; else noTasksYet">
             <div class="relative mx-auto h-[170px] w-[170px]">
@@ -179,7 +191,7 @@
             </div>
           </ng-container>
           <ng-template #noTasksYet>
-            <div class="py-6 text-center text-[13px] text-[#9ca3af]">No tasks yet</div>
+            <div class="py-6 text-center text-[13px] text-[#9ca3af]">No tasks created in this period</div>
           </ng-template>
         </mat-card-content>
       </mat-card>
@@ -191,6 +203,7 @@
             <span>Projects</span>
             <a mat-button color="primary" routerLink="/projects">View all</a>
           </div>
+          <p class="progress-sub -mt-1 mb-2 text-[12.5px]" *ngIf="insights?.projects?.length">Progress on tasks created {{ rangeLabel }}</p>
 
           <div class="flex flex-col" *ngIf="insights?.projects?.length; else recentOnly">
             <a class="proj-row !flex-col !items-stretch !gap-1.5" *ngFor="let p of insights!.projects" [routerLink]="['/projects', p.id]">
@@ -206,8 +219,9 @@
             </a>
           </div>
 
-          <!-- Projects without tasks yet: fall back to the plain recent list -->
+          <!-- No tasks created in the window: say so, but still link the projects -->
           <ng-template #recentOnly>
+            <p class="progress-sub mb-1 mt-0 text-[12.5px]" *ngIf="stats?.recent_projects?.length">No tasks created {{ rangeLabel }}</p>
             <div class="flex flex-col" *ngIf="stats && stats.recent_projects.length; else noProjects">
               <a class="proj-row" *ngFor="let p of stats.recent_projects" [routerLink]="['/projects', p.id]">
                 <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="projectStatusColor(p.status)"></span>

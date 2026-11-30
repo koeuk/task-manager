@@ -6,11 +6,19 @@
 //   * the dark-mode counterparts of all of the above
 
 // Compact date-range field to sit on one line with the header buttons.
-.range-field {
-  --mat-form-field-container-height: 40px;
-  --mat-form-field-container-vertical-padding: 8px;
-  --mdc-outlined-text-field-label-text-size: 13px;
-  font-size: 13px;
+// The range picker needs a bound input to read/write dates and to anchor its
+// popup. The visible control is the button beside it, so keep the input as a
+// zero-height strip along the bottom of the filter group: the calendar opens
+// right under the control, and the input itself is never seen or focused.
+.range-anchor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 // ---- Focus strip ----

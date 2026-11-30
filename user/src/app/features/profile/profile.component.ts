@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, AbstractControl, ValidationErrors } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -27,6 +27,13 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   templateUrl: './profile.component.html'
 })
 export class ProfileComponent implements OnInit {
+  /**
+   * 'page' is the standalone /profile route. Settings embeds the same forms
+   * per section: 'account' (identity card + profile form) or 'security'
+   * (password form), without the page title.
+   */
+  @Input() view: 'page' | 'account' | 'security' = 'page';
+
   user: User | null = null;
   profileForm!: FormGroup;
   passwordForm!: FormGroup;
