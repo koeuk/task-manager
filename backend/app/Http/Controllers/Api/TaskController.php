@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskList;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +23,7 @@ class TaskController extends Controller
     /**
      * List tasks
      *
-     * Returns a paginated list of tasks (with project, list, creator, assignee, comments).
+     * Returns a paginated list of tasks (with project, list, creator, assignee, comments_count).
      *
      * @queryParam project_id integer Filter by project. Example: 1
      * @queryParam task_list_id integer Filter by task list. Example: 2
@@ -30,12 +31,17 @@ class TaskController extends Controller
      * @queryParam priority string Filter by priority: low, medium, high, critical. Example: high
      * @queryParam assigned_to integer Filter by assignee user ID. Example: 3
      * @queryParam search string Search title/description. Example: homepage
-     * @queryParam per_page integer Results per page (default 15). Example: 15
+     * @queryParam sort string Sort column: title, status, priority, due_date, created_at. Defaults to list position. Example: due_date
+     * @queryParam direction string asc or desc (default asc). Example: asc
+     * @queryParam per_page integer Results per page (default 15, max 500). Example: 15
      */
     public function index(Request $request)
     {
+        // Comments are only needed on the detail view (show); the list just
+        // carries a count.
         $query = Task::visibleTo($request->user())
-            ->with(['project', 'taskList', 'creator', 'assignee', 'comments']);
+            ->with(['project', 'taskList', 'creator', 'assignee'])
+            ->withCount('comments');
 
         // Filter by project
         if ($request->has('project_id')) {
@@ -70,10 +76,41 @@ class TaskController extends Controller
             });
         }
 
-        // Order by position
-        $query->orderBy('position');
+        // Sorting. Without `sort`, fall back to `position` — the drag order the
+        // user app's per-list views rely on. `position` is only meaningful within
+        // one list, so cross-project views (admin) should pass an explicit sort.
+        $validated = $request->validate([
+            'sort' => 'nullable|in:title,status,priority,due_date,created_at',
+            'direction' => 'nullable|in:asc,desc',
+            'per_page' => 'nullable|integer|min:1|max:500',
+        ]);
 
-        $tasks = $query->paginate($request->per_page ?? 15);
+        $sort = $validated['sort'] ?? null;
+        $direction = $validated['direction'] ?? 'asc';
+
+        if ($sort === 'priority') {
+            // Severity order, not alphabetical.
+            $query->orderByRaw(
+                "CASE priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 WHEN 'critical' THEN 4 END {$direction}"
+            );
+        } elseif ($sort === 'status') {
+            // Workflow order, not alphabetical.
+            $query->orderByRaw(
+                "CASE status WHEN 'todo' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'review' THEN 3 WHEN 'completed' THEN 4 END {$direction}"
+            );
+        } elseif ($sort === 'due_date') {
+            // Tasks without a due date always go last, whichever direction.
+            $query->orderByRaw('due_date IS NULL')->orderBy('due_date', $direction);
+        } elseif ($sort) {
+            $query->orderBy($sort, $direction);
+        } else {
+            $query->orderBy('position');
+        }
+
+        // Stable tie-breaker so paging never repeats or skips rows.
+        $query->orderBy('id');
+
+        $tasks = $query->paginate($validated['per_page'] ?? 15);
 
         return response()->json($tasks);
     }
@@ -223,13 +260,13 @@ class TaskController extends Controller
         }
 
         if (isset($diff['assigned_to'])) {
-            $diff['assigned_to']['from_name'] = $diff['assigned_to']['from'] ? \App\Models\User::find($diff['assigned_to']['from'])?->name : null;
-            $diff['assigned_to']['to_name'] = $diff['assigned_to']['to'] ? \App\Models\User::find($diff['assigned_to']['to'])?->name : null;
+            $diff['assigned_to']['from_name'] = $diff['assigned_to']['from'] ? User::find($diff['assigned_to']['from'])?->name : null;
+            $diff['assigned_to']['to_name'] = $diff['assigned_to']['to'] ? User::find($diff['assigned_to']['to'])?->name : null;
         }
 
         if (isset($diff['task_list_id'])) {
-            $diff['task_list_id']['from_name'] = $diff['task_list_id']['from'] ? \App\Models\TaskList::find($diff['task_list_id']['from'])?->name : null;
-            $diff['task_list_id']['to_name'] = $diff['task_list_id']['to'] ? \App\Models\TaskList::find($diff['task_list_id']['to'])?->name : null;
+            $diff['task_list_id']['from_name'] = $diff['task_list_id']['from'] ? TaskList::find($diff['task_list_id']['from'])?->name : null;
+            $diff['task_list_id']['to_name'] = $diff['task_list_id']['to'] ? TaskList::find($diff['task_list_id']['to'])?->name : null;
         }
 
         $action = 'task_updated';

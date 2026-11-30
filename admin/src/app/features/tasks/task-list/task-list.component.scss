@@ -5,6 +5,7 @@
 //   * a Sass mixin (form-field density)
 //   * a ::ng-deep reach into a Material-rendered internal element
 //   * chip colours chosen at runtime by [ngClass]
+//   * dark-mode variants via :host-context
 
 // Material wraps the title in an internal .mat-mdc-card-header-text div that
 // shrinks to its content; make it fill the header so the buttons sit far right.
@@ -20,18 +21,62 @@ mat-card-header {
   @include mat.form-field-density(-4);
 }
 
-// Chip colours, selected at runtime by [ngClass]
+// MDC chips ignore `color` / `background` on the host; they read these tokens.
+@mixin chip($bg, $fg) {
+  --mdc-chip-elevated-container-color: #{$bg};
+  --mdc-chip-label-text-color: #{$fg};
+  background: $bg;
+}
+
 mat-chip {
   font-size: 12px;
-  color: #fff;
+  font-weight: 500;
 
-  &.status-todo { background: #64748b; }
-  &.status-in_progress { background: #94a3b8; }
-  &.status-review { background: #f59e0b; }
-  &.status-completed { background: #10b981; }
+  // Status = solid fill, white label. Four distinct hues, none reused below.
+  &.status-todo        { @include chip(#64748b, #fff); }
+  &.status-in_progress { @include chip(#2563eb, #fff); }
+  &.status-review      { @include chip(#7c3aed, #fff); }
+  &.status-completed   { @include chip(#059669, #fff); }
 
-  &.priority-low { background: #10b981; }
-  &.priority-medium { background: #f59e0b; }
-  &.priority-high { background: #f97316; }
-  &.priority-critical { background: #ef4444; }
+  // Priority = soft tint, coloured label — visually a different kind of tag
+  // from status, so the two columns never read as the same scale.
+  &.priority-low      { @include chip(#f1f5f9, #475569); }
+  &.priority-medium   { @include chip(#fef3c7, #b45309); }
+  &.priority-high     { @include chip(#ffedd5, #c2410c); }
+  &.priority-critical { @include chip(#fee2e2, #b91c1c); }
+}
+
+.project-cell {
+  color: #64748b;
+}
+
+.overdue {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.overdue-badge {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+:host-context(.dark-theme) {
+  mat-chip {
+    &.priority-low      { @include chip(rgba(148, 163, 184, 0.18), #cbd5e1); }
+    &.priority-medium   { @include chip(rgba(245, 158, 11, 0.18), #fcd34d); }
+    &.priority-high     { @include chip(rgba(249, 115, 22, 0.18), #fdba74); }
+    &.priority-critical { @include chip(rgba(239, 68, 68, 0.2), #fca5a5); }
+  }
+
+  .project-cell { color: #94a3b8; }
+  .overdue { color: #f87171; }
+  .overdue-badge {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+  }
 }

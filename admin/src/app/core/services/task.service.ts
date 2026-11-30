@@ -12,6 +12,8 @@ export interface TaskFilters {
   priority?: string;
   assigned_to?: number;
   search?: string;
+  sort?: 'title' | 'status' | 'priority' | 'due_date' | 'created_at';
+  direction?: 'asc' | 'desc';
   page?: number;
   per_page?: number;
 }

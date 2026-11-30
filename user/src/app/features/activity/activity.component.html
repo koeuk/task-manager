@@ -19,43 +19,43 @@
   </div>
 
   <!-- Filters Bar -->
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <!-- Action Pills -->
     <div class="flex flex-wrap items-center gap-1.5">
       <button type="button"
               (click)="setFilter('')"
-              class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === '' ? 'bg-slate-900 text-white shadow-xs dark:bg-slate-700' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+              [ngClass]="actionFilter === '' ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-700' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         All Actions
       </button>
       <button type="button"
               (click)="setFilter('created')"
-              class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'created' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+              [ngClass]="actionFilter === 'created' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         Created
       </button>
       <button type="button"
               (click)="setFilter('updated')"
-              class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'updated' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+              [ngClass]="actionFilter === 'updated' ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         Updated
       </button>
       <button type="button"
               (click)="setFilter('status_changed')"
-              class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'status_changed' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+              [ngClass]="actionFilter === 'status_changed' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         Status
       </button>
       <button type="button"
               (click)="setFilter('completed')"
-              class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'completed' ? 'bg-green-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+              [ngClass]="actionFilter === 'completed' ? 'bg-green-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         Completed
       </button>
       <button type="button"
               (click)="setFilter('comment_added')"
-              class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
-              [ngClass]="actionFilter === 'comment_added' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
+              class="cursor-pointer border-0 outline-none rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+              [ngClass]="actionFilter === 'comment_added' ? 'bg-purple-600 text-white shadow-sm' : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         Comments
       </button>
     </div>
@@ -64,20 +64,20 @@
     <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
       <button type="button"
               (click)="setEntityFilter('')"
-              class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="entityFilter === '' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+              class="cursor-pointer border-0 outline-none rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
+              [ngClass]="entityFilter === '' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
         All
       </button>
       <button type="button"
               (click)="setEntityFilter('Task')"
-              class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="entityFilter === 'Task' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+              class="cursor-pointer border-0 outline-none rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
+              [ngClass]="entityFilter === 'Task' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
         Tasks
       </button>
       <button type="button"
               (click)="setEntityFilter('Project')"
-              class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="entityFilter === 'Project' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+              class="cursor-pointer border-0 outline-none rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
+              [ngClass]="entityFilter === 'Project' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
         Projects
       </button>
     </div>
@@ -118,7 +118,7 @@
       </div>
 
       <!-- Activity Card -->
-      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800/80">
           <!-- User (Actor) & Action info -->
           <div class="flex flex-wrap items-center gap-2.5">

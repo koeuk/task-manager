@@ -4,7 +4,7 @@
       <mat-card-title class="!m-0 !flex w-full flex-1 items-center justify-between">
         <span>Tasks</span>
         <span class="ml-auto flex gap-2.5">
-          <button mat-stroked-button (click)="exportCsv()" [disabled]="exporting">
+          <button mat-stroked-button (click)="exportCsv()" [disabled]="exporting || !total">
             <mat-icon>download</mat-icon>
             Export CSV
           </button>
@@ -17,7 +17,7 @@
     </mat-card-header>
 
     <mat-card-content>
-      <form [formGroup]="filterForm" class="filter-form mb-5 flex flex-wrap gap-3 text-[13px]">
+      <form [formGroup]="filterForm" class="filter-form mb-2 flex flex-wrap gap-3 text-[13px]">
         <mat-form-field appearance="outline" class="min-w-[150px] max-w-[240px] flex-1">
           <mat-label>Search</mat-label>
           <input matInput formControlName="search" placeholder="Search title or description">
@@ -28,10 +28,7 @@
           <mat-label>Status</mat-label>
           <mat-select formControlName="status">
             <mat-option value="">All</mat-option>
-            <mat-option value="todo">To Do</mat-option>
-            <mat-option value="in_progress">In Progress</mat-option>
-            <mat-option value="review">Review</mat-option>
-            <mat-option value="completed">Completed</mat-option>
+            <mat-option *ngFor="let s of statusOptions" [value]="s[0]">{{ s[1] }}</mat-option>
           </mat-select>
         </mat-form-field>
 
@@ -39,81 +36,94 @@
           <mat-label>Priority</mat-label>
           <mat-select formControlName="priority">
             <mat-option value="">All</mat-option>
-            <mat-option value="low">Low</mat-option>
-            <mat-option value="medium">Medium</mat-option>
-            <mat-option value="high">High</mat-option>
-            <mat-option value="critical">Critical</mat-option>
+            <mat-option *ngFor="let p of priorityOptions" [value]="p[0]">{{ p[1] }}</mat-option>
           </mat-select>
         </mat-form-field>
       </form>
 
-      <div *ngIf="loading" class="flex justify-center p-10">
-        <mat-progress-spinner mode="indeterminate" diameter="40"></mat-progress-spinner>
-      </div>
+      <!-- The table stays mounted while loading so the page never collapses;
+           a thin bar + dimming signals the refresh instead. -->
+      <div class="relative">
+        <mat-progress-bar *ngIf="loading" mode="indeterminate"
+                          class="!absolute left-0 right-0 top-0 z-10"></mat-progress-bar>
 
-      <div class="overflow-auto" *ngIf="!loading">
-        <table mat-table [dataSource]="dataSource" class="w-full">
-          <ng-container matColumnDef="title">
-            <th mat-header-cell *matHeaderCellDef>Title</th>
-            <td mat-cell *matCellDef="let task">{{ task.title }}</td>
-          </ng-container>
+        <div class="overflow-auto transition-opacity" [class.opacity-50]="loading && loaded">
+          <table mat-table [dataSource]="dataSource" class="w-full"
+                 matSort [matSortActive]="sortActive" [matSortDirection]="sortDirection"
+                 (matSortChange)="onSortChange($event)">
+            <ng-container matColumnDef="title">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Title</th>
+              <td mat-cell *matCellDef="let task">{{ task.title }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let task">
-              <mat-chip [ngClass]="'status-' + task.status">{{ statusLabel(task.status) | titlecase }}</mat-chip>
-            </td>
-          </ng-container>
+            <ng-container matColumnDef="project">
+              <th mat-header-cell *matHeaderCellDef>Project</th>
+              <td mat-cell *matCellDef="let task" class="project-cell">{{ task.project?.name || '-' }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="priority">
-            <th mat-header-cell *matHeaderCellDef>Priority</th>
-            <td mat-cell *matCellDef="let task">
-              <mat-chip [ngClass]="'priority-' + task.priority">{{ task.priority | titlecase }}</mat-chip>
-            </td>
-          </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+              <td mat-cell *matCellDef="let task">
+                <mat-chip [ngClass]="'status-' + task.status">{{ statusLabel(task.status) }}</mat-chip>
+              </td>
+            </ng-container>
 
-          <ng-container matColumnDef="assignee">
-            <th mat-header-cell *matHeaderCellDef>Assignee</th>
-            <td mat-cell *matCellDef="let task">{{ task.assignee?.name || 'Unassigned' }}</td>
-          </ng-container>
+            <ng-container matColumnDef="priority">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Priority</th>
+              <td mat-cell *matCellDef="let task">
+                <mat-chip [ngClass]="'priority-' + task.priority">{{ priorityLabel(task.priority) }}</mat-chip>
+              </td>
+            </ng-container>
 
-          <ng-container matColumnDef="due_date">
-            <th mat-header-cell *matHeaderCellDef>Due</th>
-            <td mat-cell *matCellDef="let task">{{ task.due_date ? (task.due_date | date:'mediumDate':'UTC') : '-' }}</td>
-          </ng-container>
+            <ng-container matColumnDef="assignee">
+              <th mat-header-cell *matHeaderCellDef>Assignee</th>
+              <td mat-cell *matCellDef="let task">{{ task.assignee?.name || 'Unassigned' }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let task">
-              <button mat-icon-button [matMenuTriggerFor]="menu">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-              <mat-menu #menu="matMenu">
-                <button mat-menu-item (click)="openDialog(task)">
-                  <mat-icon>edit</mat-icon>
-                  <span>Edit</span>
+            <ng-container matColumnDef="due_date">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Due</th>
+              <td mat-cell *matCellDef="let task">
+                <span [class.overdue]="isOverdue(task)" class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  {{ task.due_date ? (task.due_date | date:'mediumDate':'UTC') : '-' }}
+                  <span *ngIf="isOverdue(task)" class="overdue-badge">Overdue</span>
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let task">
+                <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Task actions">
+                  <mat-icon>more_vert</mat-icon>
                 </button>
-                <mat-divider></mat-divider>
-                <button mat-menu-item (click)="deleteTask(task)" class="!text-[#f44336]">
-                  <mat-icon color="warn">delete</mat-icon>
-                  <span>Delete</span>
-                </button>
-              </mat-menu>
-            </td>
-          </ng-container>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="openDialog(task)">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item (click)="deleteTask(task)" class="!text-[#f44336]">
+                    <mat-icon color="warn">delete</mat-icon>
+                    <span>Delete</span>
+                  </button>
+                </mat-menu>
+              </td>
+            </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
 
-          <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell" [attr.colspan]="displayedColumns.length">
-              <div class="p-10 text-center text-[#999]">
-                <mat-icon class="!mx-auto !h-12 !w-12 !text-5xl opacity-30">assignment</mat-icon>
-                <p class="mt-4">No tasks found</p>
-              </div>
-            </td>
-          </tr>
-        </table>
+            <tr class="mat-row" *matNoDataRow>
+              <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+                <div *ngIf="loaded" class="p-10 text-center text-[#999]">
+                  <mat-icon class="!mx-auto !h-12 !w-12 !text-5xl opacity-30">assignment</mat-icon>
+                  <p class="mt-4">No tasks found</p>
+                </div>
+                <div *ngIf="!loaded" class="h-40"></div>
+              </td>
+            </tr>
+          </table>
+        </div>
 
         <mat-paginator
           [length]="total"

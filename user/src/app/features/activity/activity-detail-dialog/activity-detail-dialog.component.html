@@ -37,14 +37,14 @@
     <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
       <button type="button"
               (click)="jsonView = false"
-              class="rounded-md px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="!jsonView ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
+              class="cursor-pointer border-0 outline-none rounded-md px-2.5 py-1 text-xs font-medium transition-all"
+              [ngClass]="!jsonView ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 dark:text-slate-400'">
         Overview
       </button>
       <button type="button"
               (click)="jsonView = true"
-              class="rounded-md px-2.5 py-1 text-xs font-medium transition-all"
-              [ngClass]="jsonView ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
+              class="cursor-pointer border-0 outline-none rounded-md px-2.5 py-1 text-xs font-medium transition-all"
+              [ngClass]="jsonView ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'bg-transparent text-slate-500 dark:text-slate-400'">
         JSON & Diff
       </button>
     </div>
@@ -69,9 +69,9 @@
           <img *ngIf="activity.user?.avatar"
                [src]="activity.user?.avatar"
                [alt]="activity.user?.name || 'User'"
-               class="h-10 w-10 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs" />
+               class="h-10 w-10 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-sm" />
           <span *ngIf="!activity.user?.avatar"
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold text-white shadow-xs dark:bg-slate-700">
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold text-white shadow-sm dark:bg-slate-700">
             {{ (activity.user?.name || 'S')[0] | uppercase }}
           </span>
           <div class="min-w-0 flex-1">
