@@ -1,57 +1,45 @@
 # 🚀 Quick Start Guide
 
+Two processes: the Laravel API and one Angular app. Regular users and admins use the same
+app; the admin area lives at `/admin` and only opens for accounts with the `admin` role.
+
 ## Starting the Application
 
-### 1. Backend (Laravel API) - Port 8001
+### 1. Backend (Laravel API) - Port 8000
 
 ```bash
 cd backend
-php artisan serve --port=8001
+php artisan serve --port=8000
 ```
 
-**Access:** http://localhost:8001
-
-The backend home page displays:
-- ✅ API status and version information
-- 📋 Complete list of available endpoints
-- 🔗 Quick links to frontends
-- ℹ️ Authentication instructions
+**Access:** http://localhost:8000 · API docs at http://localhost:8000/docs
 
 ---
 
-### 2. User Frontend - Port 4200
+### 2. Frontend (Angular) - Port 4200
 
 ```bash
-cd frontend/user
+cd frontend
 npm install  # First time only
 npm start
 ```
 
+Or from the repo root: `npm --prefix frontend start`
+
 **Access:** http://localhost:4200
 
-**Features:**
-- User registration and authentication
-- Project and task management
-- Dashboard with statistics
-- Light/dark mode toggle
+**For everyone:**
+- Registration and sign-in
+- Dashboard, projects, tasks, calendar, activity log
+- Settings (account, security, appearance) and light/dark mode
 
----
-
-### 3. Admin Frontend - Port 4201
-
-```bash
-cd frontend/admin
-npm install  # First time only
-npm start -- --port 4201
-```
-
-**Access:** http://localhost:4201
-
-**Features:**
+**Admins only** (http://localhost:4200/admin, or **Admin Panel** in the user menu):
 - Admin dashboard with charts
 - User management
-- Reports and analytics
-- System administration
+- Projects, tasks, reports, audit logs, notifications
+
+Admins are taken to `/admin` after signing in. Regular users who open an `/admin` URL are sent
+back to their dashboard.
 
 ---
 
@@ -67,18 +55,20 @@ php artisan migrate
 php artisan db:seed
 ```
 
+To make an account an admin:
+
+```bash
+php artisan tinker
+>>> App\Models\User::where('email', 'you@example.com')->update(['role' => 'admin'])
+```
+
 ---
 
 ## Testing the API
 
-### Quick Health Check
-```bash
-curl http://localhost:8001/api
-```
-
 ### Register a User
 ```bash
-curl -X POST http://localhost:8001/api/auth/register \
+curl -X POST http://localhost:8000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "name": "John Doe",
@@ -90,7 +80,7 @@ curl -X POST http://localhost:8001/api/auth/register \
 
 ### Login
 ```bash
-curl -X POST http://localhost:8001/api/auth/login \
+curl -X POST http://localhost:8000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "john@example.com",
@@ -104,20 +94,18 @@ curl -X POST http://localhost:8001/api/auth/login \
 
 | Service | Port | URL |
 |---------|------|-----|
-| **Backend API** | 8001 | http://localhost:8001 |
-| **User App** | 4200 | http://localhost:4200 |
-| **Admin Panel** | 4201 | http://localhost:4201 |
+| **Backend API** | 8000 | http://localhost:8000 |
+| **Frontend** | 4200 | http://localhost:4200 (admin area: `/admin`) |
 | **MySQL** | 3306 | localhost:3306 |
 
 ---
 
 ## System Requirements
 
-- ✅ PHP 8.2+ (You have: 8.4.20)
-- ✅ Composer (You have: 2.7.1)
-- ✅ Node.js 18+ (You have: 22.22.2)
-- ✅ npm (You have: 10.9.7)
-- ✅ MySQL (Running on port 3306)
+- PHP 8.3+
+- Composer
+- Node.js 18+ and npm
+- MySQL
 
 ---
 
@@ -125,27 +113,16 @@ curl -X POST http://localhost:8001/api/auth/login \
 
 ### Backend
 ```bash
-# Format code
-./vendor/bin/pint
-
-# Run tests
-composer test
-
-# Generate API docs
-php artisan scribe:generate
-
-# Clear cache
-php artisan cache:clear
-php artisan config:clear
+./vendor/bin/pint             # Format code
+composer test                 # Run tests
+php artisan scribe:generate   # Generate API docs
+php artisan config:clear      # Clear config cache
 ```
 
 ### Frontend
 ```bash
-# Build for production
-npm run build
-
-# Run linting
-npm run lint
+npm run build   # Production build → backend/public/app
+npm test        # Unit tests (Karma)
 ```
 
 ---
@@ -159,29 +136,33 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=task_manager
 DB_USERNAME=root
-DB_PASSWORD=koeuk
+DB_PASSWORD=your_password
 ```
 
-### Frontends: `frontend/{user,admin}/src/environments/environment.development.ts`
+### Frontend: `frontend/src/environments/environment.development.ts`
 ```typescript
 apiUrl: 'http://localhost:8000/api'
 ```
 (`environment.ts` is the production build, which uses relative `/api` because Laravel
-serves both apps; see Deployment in README.md.)
+serves the app; see Deployment in README.md.)
 
 ---
 
 ## Troubleshooting
 
 ### Backend won't start
-- Check if port 8001 is available: `lsof -i :8001`
+- Check if port 8000 is available: `lsof -i :8000`
 - Verify database connection in `.env`
 - Run `php artisan key:generate`
 
 ### Frontend won't start
 - Delete `node_modules` and run `npm install` again
-- Check if ports 4200/4201 are available
+- Check if port 4200 is available
 - Clear npm cache: `npm cache clean --force`
+
+### Can't open /admin
+- Your account needs the `admin` role (see Database Setup)
+- Sign out and back in after changing the role
 
 ### Database connection error
 - Make sure MySQL is running
@@ -192,13 +173,9 @@ serves both apps; see Deployment in README.md.)
 
 ## Next Steps
 
-1. ✅ Start all three services
-2. 📱 Open http://localhost:4200 for the user app
-3. 👑 Open http://localhost:4201 for admin panel
-4. 📚 View API docs at http://localhost:8001
+1. ✅ Start the backend and the frontend
+2. 📱 Open http://localhost:4200 and sign in
+3. 👑 Admins: open http://localhost:4200/admin
+4. 📚 View API docs at http://localhost:8000/docs
 
-**Need help?** Check the detailed plans:
-- `API_PLAN.md` - Complete API documentation
-- `USER_PLAN.md` - User frontend details
-- `ADMIN_PLAN.md` - Admin panel details
-- `CLAUDE.md` - Technical reference
+**Need help?** See `README.md` and `CLAUDE.md` (technical reference).
