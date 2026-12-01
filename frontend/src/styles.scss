@@ -1,0 +1,602 @@
+@use '@angular/material' as mat;
+@import '@angular/material/prebuilt-themes/indigo-pink.css';
+
+// Tailwind. `base` sits here (after Sass's @use, which must come first) so the
+// Material theme below can override it; `utilities` is emitted at the very
+// bottom of this file so single-class utilities win over equal-specificity
+// rules declared above them. Preflight is off — see tailwind.config.js.
+@tailwind base;
+@tailwind components;
+
+// The two pieces of Tailwind preflight we do need. Without them, `border`,
+// `border-b` etc. only set a width (no style, so nothing renders), and plain
+// <button>s keep the browser's grey outset border and background.
+//
+// Deliberately NOT a global `*` reset: Material's internals (e.g. the outlined
+// form-field notch) set border widths on all sides and rely on the browser's
+// default `border-style: none` to hide some of them. Scoping to elements that
+// carry Tailwind border/divide classes, plus non-Material buttons, keeps
+// Material untouched. `:where()` keeps specificity at 0 so utilities still win.
+:where([class*="border"], [class*="divide-"] > *, button:not([class*="mat-"])) {
+  border-width: 0;
+  border-style: solid;
+  border-color: theme('colors.gray.200');
+}
+
+:where(button:not([class*="mat-"])) {
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+// Centre the icon inside every Material icon button. Material renders the
+// button as inline-block, so the icon sits on a text line whose height comes
+// from the surrounding line-height. Any non-1 line-height pushes the glyph
+// down and off-centre from the round hover/focus circle.
+// Flex does the centring, so Material's padding (computed from its 48px/24px
+// defaults, which can disagree with a smaller button) is dropped, and the icon
+// must not shrink or it gets clipped to a sliver inside small buttons.
+.mat-mdc-icon-button.mat-mdc-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+
+  > .mat-icon { flex-shrink: 0; }
+}
+
+// Compact Material icon buttons. Material derives padding and the hover/ripple
+// circle from these two tokens, so set them instead of forcing width/height
+// (which leaves the 48px padding in place and puts the hover off-centre).
+.icon-btn-sm.mat-mdc-icon-button {
+  --mdc-icon-button-state-layer-size: 32px;
+  --mdc-icon-button-icon-size: 18px;
+}
+.icon-btn-xs.mat-mdc-icon-button {
+  --mdc-icon-button-state-layer-size: 28px;
+  --mdc-icon-button-icon-size: 16px;
+}
+.icon-btn-sm.mat-mdc-icon-button .mat-icon,
+.icon-btn-xs.mat-mdc-icon-button .mat-icon {
+  width: var(--mdc-icon-button-icon-size);
+  height: var(--mdc-icon-button-icon-size);
+  font-size: var(--mdc-icon-button-icon-size);
+  line-height: var(--mdc-icon-button-icon-size);
+}
+
+// ---- Silver theme: neutral blue-gray primary/accent (replaces indigo-pink) ----
+$silver-warn: mat.m2-define-palette(mat.$m2-red-palette);
+
+// Light (base) silver — layered on top of the prebuilt light theme
+$light-primary: mat.m2-define-palette(mat.$m2-blue-gray-palette, 400, 200, 700);
+$light-accent: mat.m2-define-palette(mat.$m2-blue-gray-palette, 300, 100, 500);
+$light-theme: mat.m2-define-light-theme((
+  color: (
+    primary: $light-primary,
+    accent: $light-accent,
+    warn: $silver-warn,
+  ),
+));
+
+body {
+  @include mat.all-component-colors($light-theme);
+}
+
+// Compact, smaller form fields inside dialogs (matches the admin app's density)
+.mat-mdc-dialog-container {
+  @include mat.form-field-density(-4);
+}
+
+// Redesigned modern popup card surface: rounded corners, smooth elevation shadow, zero outer padding
+// so the card header, content, and footer flow edge-to-edge seamlessly.
+.mat-mdc-dialog-surface {
+  padding: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: #ffffff;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+
+  // Ensure any dialog component hosted inside stretches 100% width edge-to-edge
+  > * {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+.popup-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.mat-mdc-dialog-title {
+  padding: 0;
+
+  &::before {
+    display: none;
+  }
+}
+
+.mat-mdc-dialog-content {
+  padding: 0;
+  margin: 0;
+}
+
+.mat-mdc-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 14px 24px;
+  margin: 0;
+  min-height: auto;
+}
+
+// Dialog backdrop styling with gentle glassmorphism blur
+.cdk-overlay-dark-backdrop {
+  background: rgba(15, 23, 42, 0.5) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+// ── Right-side Drawer Panel ─────────────────────────────────────────────────
+// Forms (Project, Task, Task Detail) slide in from the right edge instead of
+// appearing as a centred popup. The `drawer-panel` panelClass is applied to
+// the CDK overlay pane.
+.drawer-panel {
+  animation: drawer-slide-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+
+  .mat-mdc-dialog-container {
+    height: 100vh;
+    max-height: 100vh;
+  }
+
+  // Material caps dialog content at 65vh, sized for a centred popup. In a
+  // full-height drawer that clips the body two-thirds down and leaves a dead
+  // white band below it; let the content fill the drawer and scroll instead.
+  .mat-mdc-dialog-content {
+    max-height: none;
+  }
+
+  .mat-mdc-dialog-surface {
+    border-radius: 20px 0 0 20px !important;
+    box-shadow: -12px 0 48px rgba(15, 23, 42, 0.18), -1px 0 0 rgba(15, 23, 42, 0.06) !important;
+    border: none !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+
+    // Hosted component stretches to fill the drawer
+    > * {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+// Dark silver
+$dark-primary: mat.m2-define-palette(mat.$m2-blue-gray-palette, 300, 100, 500);
+$dark-accent: mat.m2-define-palette(mat.$m2-blue-gray-palette, 200, 50, 400);
+$dark-theme: mat.m2-define-dark-theme((
+  color: (
+    primary: $dark-primary,
+    accent: $dark-accent,
+    warn: $silver-warn,
+  ),
+));
+
+.dark-theme {
+  @include mat.all-component-colors($dark-theme);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+// Custom scrollbar
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+// Utility classes
+.full-width {
+  width: 100%;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+// Material overrides
+.mat-mdc-snack-bar-container {
+  &.error-snackbar {
+    --mdc-snackbar-container-color: #f44336;
+    --mat-snack-bar-button-color: white;
+  }
+}
+
+// Rounded buttons app-wide (icon buttons stay round; excluded).
+// Set the MDC shape tokens too so the ripple/overlay match the 8px corner.
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button,
+.mat-mdc-outlined-button,
+.mat-mdc-stroked-button,
+.mat-mdc-button {
+  --mdc-filled-button-container-shape: 8px;
+  --mdc-protected-button-container-shape: 8px;
+  --mdc-outlined-button-container-shape: 8px;
+  --mdc-text-button-container-shape: 8px;
+  border-radius: 8px;
+}
+
+// Notification dropdown (menu renders in an overlay, so style it globally)
+.notif-menu {
+  min-width: 320px;
+
+  .notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .notif-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    background: #ef4444;
+    border-radius: 10px;
+    padding: 1px 7px;
+  }
+
+  .notif-empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: #94a3b8;
+
+    mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
+    p { margin: 8px 0 0; font-size: 13px; }
+  }
+
+  .notif-item-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+    min-width: 0;
+  }
+
+  .notif-item-title {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .notif-item-sub {
+    font-size: 12px;
+    color: #94a3b8;
+
+    &.overdue { color: #ef4444; font-weight: 500; }
+  }
+
+  .notif-item mat-icon.overdue { color: #ef4444; }
+}
+
+body.dark-theme .notif-menu {
+  --mat-menu-container-color: #171d2e;
+  border: 1px solid #262c40;
+
+  .notif-header { color: #e5e7eb; }
+  .notif-empty { color: #94a3b8; }
+  .notif-empty mat-icon { color: #94a3b8; }
+}
+
+// Auth dialog: modern card surface with seamless edges
+.auth-dialog {
+  .mat-mdc-dialog-surface {
+    padding: 0 !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(226, 232, 240, 0.8) !important;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
+  }
+  .mat-mdc-dialog-content {
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover, 
+  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    caret-color: #0f172a !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+}
+
+.dark-theme .auth-dialog {
+  .mat-mdc-dialog-surface {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover, 
+  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #f8fafc !important;
+  }
+}
+
+// Soft, rounded white cards with a whisper-soft shadow (Bankio-style layout)
+mat-card.mat-mdc-card {
+  --mdc-elevated-card-container-elevation: none;
+  background: #ffffff;
+  border: 1px solid #edeff2;
+  border-radius: 16px;
+  box-shadow: none !important;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  // `backwards` holds the start frame during any delay but releases after, so
+  // the entrance transform never blocks the :hover lift.
+  animation: card-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  &:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+// Respect users who prefer no motion
+@media (prefers-reduced-motion: reduce) {
+  mat-card.mat-mdc-card {
+    animation: none;
+    transition: none;
+
+    &:hover { transform: none; }
+  }
+}
+
+// Clean, airy tables (Bankio-style): muted header labels, soft row separators,
+// subtle row hover.
+.mat-mdc-table {
+  background: transparent;
+
+  .mat-mdc-header-row { background: transparent; }
+
+  .mat-mdc-header-cell {
+    color: #64748b;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid #e6e9ee;
+  }
+
+  .mat-mdc-cell {
+    color: #334155;
+    border-bottom: 1px solid #f1f3f6;
+  }
+
+  .mat-mdc-row {
+    transition: background 0.15s ease;
+
+    &:hover { background: #f7f9fb; }
+  }
+}
+
+// ---- Dark-mode overrides for custom (non-Material) surfaces ----
+// `body.dark-theme` raises specificity above component-encapsulated styles.
+body.dark-theme {
+  background: #0f1420;
+  color-scheme: dark;
+
+  // Layout shell
+  .content {
+    background: #0f1420;
+  }
+
+  .sidenav {
+    background: #171d2e;
+    border-right-color: #262c40;
+  }
+
+  .toolbar {
+    background: #171d2e;
+    color: #e5e7eb;
+  }
+
+  // Cards inside the app shell only (auth pages stay light)
+  .content mat-card.mat-mdc-card {
+    background: #171d2e;
+    border-color: #262c40;
+  }
+
+  // Dialog surfaces in dark mode
+  .mat-mdc-dialog-surface {
+    background: #171d2e !important;
+    border: 1px solid #262c40 !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  }
+
+  // Calendar cells follow the dark card surface
+  .cal-cell {
+    --cal-cell-bg: #171d2e;
+  }
+
+  // Tables & paginator inherit the dark card surface
+  .mat-mdc-table {
+    background: transparent;
+    --mat-table-background-color: transparent;
+  }
+
+  .mat-mdc-paginator {
+    background: transparent;
+    --mat-paginator-container-background-color: transparent;
+  }
+
+  .mat-mdc-header-row,
+  .mat-mdc-row {
+    background: transparent;
+  }
+
+  .mat-mdc-header-cell {
+    color: #94a3b8;
+    border-bottom-color: #262c40;
+  }
+
+  .mat-mdc-cell {
+    color: #cbd5e1;
+    border-bottom-color: #1f2540;
+  }
+
+  .mat-mdc-row:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  // Hardcoded dark headings/values flip to light
+  .page-title,
+  .stat-value,
+  .summary-value {
+    color: #e5e7eb;
+  }
+
+  .stat-title,
+  .summary-title,
+  .setting-desc {
+    color: #9ca3af;
+  }
+
+  .info-row {
+    color: #cbd5e1;
+    border-bottom-color: #262c40;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #12182a;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #3a415c;
+  }
+}
+
+// Emitted last so utilities beat equal-specificity rules declared above.
+// ==== Admin area (/admin/*) ====
+// Moved from the former standalone admin app.
+
+// Configurable brand accent (Settings → Appearance) drives all primary buttons.
+// The `body` prefix matches Material's own `body`-scoped color rules (from
+// `body { @include all-component-colors }`) so this override actually wins.
+body .mat-mdc-unelevated-button.mat-primary,
+body .mat-mdc-raised-button.mat-primary {
+  --mdc-filled-button-container-color: var(--app-accent, #64748b);
+  --mdc-protected-button-container-color: var(--app-accent, #64748b);
+  --mdc-filled-button-label-text-color: #fff;
+  --mdc-protected-button-label-text-color: #fff;
+}
+
+// Text / stroked / icon primary buttons take the accent as their foreground
+body .mat-mdc-button.mat-primary,
+body .mat-mdc-outlined-button.mat-primary,
+body .mat-mdc-icon-button.mat-primary {
+  --mdc-text-button-label-text-color: var(--app-accent, #64748b);
+  --mdc-outlined-button-label-text-color: var(--app-accent, #64748b);
+  --mdc-outlined-button-outline-color: color-mix(in srgb, var(--app-accent, #64748b) 45%, transparent);
+  --mdc-icon-button-icon-color: var(--app-accent, #64748b);
+  --mat-icon-button-state-layer-color: var(--app-accent, #64748b);
+  color: var(--app-accent, #64748b);
+}
+
+body.dark-theme {
+  .content-wrapper {
+    background: #0f1420;
+  }
+
+  .page-title,
+  .stat-value,
+  .summary-value {
+    color: #e5e7eb !important;
+  }
+
+  .stat-title,
+  .summary-title {
+    color: #9ca3af !important;
+  }
+
+  .info-row {
+    color: #cbd5e1;
+    border-bottom-color: #262c40;
+  }
+}
+
+@tailwind utilities;

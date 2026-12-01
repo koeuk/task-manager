@@ -20,10 +20,10 @@ return [
     'allowed_methods' => ['*'],
 
     // The user app and the admin panel, comma-separated, e.g.
-    // CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
+    // CORS_ALLOWED_ORIGINS=https://app.example.com
     'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', env(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:4200,http://127.0.0.1:4200,http://localhost:4201,http://127.0.0.1:4201'
+        'http://localhost:4200,http://127.0.0.1:4200'
     ))))),
 
     // Any localhost / 127.0.0.1 port, but only in local development (the Angular

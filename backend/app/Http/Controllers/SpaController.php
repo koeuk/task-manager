@@ -5,32 +5,23 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Response;
 
 /**
- * Serves the two Angular builds from public/:
- *
- *   public/app/    user app     (npm run build in frontend/user/)   -> every path not claimed below
- *   public/admin/  admin panel  (npm run build in frontend/admin/)  -> /admin/...
+ * Serves the Angular build from public/app/ (`npm run build` in frontend/).
  *
  * The web server hands out the hashed JS/CSS files directly; only "page" URLs
  * (deep links such as /projects/9 or /admin/users) reach Laravel, which answers
- * with the app's index.html so the Angular router can take over.
+ * with index.html so the Angular router can take over. The admin area is part
+ * of the same app and is protected by role on the client and by the IsAdmin
+ * middleware on /api/admin/*.
  */
 class SpaController extends Controller
 {
-    public function user(): Response
+    public function __invoke(): Response
     {
-        return $this->index(public_path('app/index.html'), 'frontend/user/');
-    }
+        $path = public_path('app/index.html');
 
-    public function admin(): Response
-    {
-        return $this->index(public_path('admin/index.html'), 'frontend/admin/');
-    }
-
-    private function index(string $path, string $sourceDir): Response
-    {
         if (! is_file($path)) {
             return response(
-                "Frontend not built yet. Run `npm run build` in {$sourceDir}.",
+                'Frontend not built yet. Run `npm run build` in frontend/.',
                 503,
                 ['Content-Type' => 'text/plain']
             );
