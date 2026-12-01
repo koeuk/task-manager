@@ -6,10 +6,8 @@ A full-stack task management application built with Laravel (Backend) and Angula
 
 ```
 task-management/
-├── backend/       # Laravel REST API (also serves the built frontends)
-└── frontend/
-    ├── user/      # Angular 18 User Application
-    └── admin/     # Angular 18 Admin Panel
+├── backend/       # Laravel REST API (also serves the built frontend)
+└── frontend/      # Angular 18 app — user pages + admin area (/admin, admins only)
 ```
 
 ## Features
@@ -34,15 +32,14 @@ task-management/
 ## Technology Stack
 
 ### Backend (Laravel)
-- **Framework**: Laravel 11
+- **Framework**: Laravel 13
 - **Database**: MySQL
 - **Authentication**: Laravel Sanctum
 - **API**: RESTful JSON API
 
 ### Frontend (Angular)
 - **Framework**: Angular 18
-- **Admin Panel**: Separate Angular app for administrators
-- **User App**: Dedicated Angular app for regular users
+- **One app, two roles**: regular users get the task app; admins also get the admin area at `/admin`
 - **UI Library**: Angular Material
 - **HTTP Client**: Angular HttpClient
 - **CSS Framework**: SCSS
@@ -101,43 +98,14 @@ php artisan serve --port=8000
 
 ### Frontend Setup
 
-#### User Application
-
-1. Navigate to user frontend directory:
 ```bash
-cd frontend/user
-```
-
-2. Install dependencies:
-```bash
+cd frontend
 npm install
+npm start        # http://localhost:4200
 ```
 
-3. Start development server:
-```bash
-ng serve --port=4200
-```
-
-4. Access the user application at `http://localhost:4200`
-
-#### Admin Panel
-
-1. Navigate to admin frontend directory:
-```bash
-cd frontend/admin
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Start development server:
-```bash
-ng serve --port=4201
-```
-
-4. Access the admin panel at `http://localhost:4201`
+Sign in as an admin to reach the admin area at `http://localhost:4200/admin`; regular users are
+redirected away from it. From the repo root you can also run `npm --prefix frontend start`.
 
 ## API Endpoints
 
@@ -218,14 +186,10 @@ For detailed schema information, see `backend/DATABASE_SCHEMA.md`
 - Admin middleware
 - CORS configuration
 
-✅ Admin Panel (Angular)
-- Login, dashboard (with charts), users, projects, tasks, reports, profile, settings
-- CRUD with search/filter/pagination and API integration
-- Light/dark mode
-
-✅ User App (Angular)
-- Login/register, dashboard, projects (list + detail), tasks, profile, settings
-- Refresh-safe authentication and API integration
+✅ Frontend (Angular, one app)
+- Login/register, dashboard, projects (list + detail), tasks, calendar, activity log, settings
+- Admin area (`/admin`, admin role only): dashboard with charts, users, projects, tasks, reports,
+  audit logs, notifications, settings
 - Light/dark mode
 
 ## License
@@ -239,16 +203,13 @@ Laravel serves everything from one domain, so only the backend is deployed:
 | URL | Served from |
 |---|---|
 | `/api/*`, `/docs`, `/up` | Laravel |
-| `/admin/...` | `backend/public/admin/` (admin build) |
-| everything else | `backend/public/app/` (user build) |
+| every other page, including `/admin/...` | `backend/public/app/` (Angular build) |
 
 ```bash
-cd frontend/user  && npm ci && npm run build   # -> backend/public/app
-cd ../admin       && npm ci && npm run build   # -> backend/public/admin
-cd ../../backend  && composer install --no-dev && php artisan migrate --force
+cd frontend && npm ci && npm run build          # -> backend/public/app
+cd ../backend && composer install --no-dev && php artisan migrate --force
 php artisan storage:link && php artisan config:cache && php artisan route:cache
 ```
 
-Point the web server's document root at `backend/public`. Both production builds use
-same-origin relative URLs (`/api`, `/admin/`), so no domains need configuring, and the two
-apps share the login session.
+Point the web server's document root at `backend/public`. The production build uses the
+same-origin relative API URL `/api`, so no domains need configuring.

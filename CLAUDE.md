@@ -1,45 +1,43 @@
 # CLAUDE.md
 
-Task management monorepo: a Laravel REST API plus two separate Angular 18 frontends under `frontend/`.
-There is no workspace tooling — each app has its own manifest and is installed/run independently.
+Task management monorepo: a Laravel REST API plus one Angular 18 app in `frontend/`. The app
+serves both regular users and admins; the admin area lives inside it, separated by role.
+There is no workspace tooling — backend and frontend are installed and run independently.
 
 ## Layout
 
 | Path | What | Runs on |
 |---|---|---|
 | `backend/` | Laravel 13.8 API (PHP 8.3, Sanctum, MySQL) | `:8000` |
-| `frontend/admin/` | Angular 18 admin panel (chart.js) | `:4201`, calls `:8000` |
-| `frontend/user/` | Angular 18 end-user app (chart.js) | `:4200`, calls `:8000` |
+| `frontend/` | Angular 18 app (Material, Tailwind, chart.js) | `:4200`, calls `:8000` |
+| `frontend/src/app/admin/` | Admin area, routed at `/admin/*` | same app |
 
-In development both frontends point at the same API (`:8000`). One backend process serves both.
+**Production is a single Laravel deployment.** `npm run build` writes the app to
+`backend/public/app/` (served at `/`, assets at `/app/` via `deployUrl`). `routes/web.php` +
+the invokable `SpaController` return its `index.html` for every page URL (including `/admin/...`),
+excluding `api|docs|sanctum|storage|up`. The build is gitignored.
 
-**Production is a single Laravel deployment.** `npm run build` writes the user app to
-`backend/public/app/` (served at `/`, assets at `/app/` via `deployUrl`) and the admin panel to
-`backend/public/admin/` (`baseHref /admin/`). `routes/web.php` + `SpaController` return the right
-`index.html` for page URLs, excluding `api|docs|sanctum|storage|up`. Both builds are gitignored.
-
-Environments follow the Angular convention: `environment.ts` is **production** and uses
-same-origin relative URLs (`/api`, `/`, `/admin/`); `environment.development.ts` is local and is
-swapped in by `ng serve` via `fileReplacements`. Both carry `apiUrl`, `userAppUrl` and
-`adminAppUrl`; never hard-code `localhost` in app code. Links between the apps go through
-`core/utils/app-link.ts`, which only appends `?token=` across origins (local dev ports).
-`CORS_ALLOWED_ORIGINS` in `.env` only matters for cross-origin setups such as local dev.
+Environments follow the Angular convention: `environment.ts` is **production** and uses the
+same-origin relative `apiUrl` `/api`; `environment.development.ts` is local and is swapped in by
+`ng serve` via `fileReplacements`. Never hard-code `localhost` in app code.
+`CORS_ALLOWED_ORIGINS` in `.env` only matters for cross-origin setups such as local dev (`:4200`).
 
 ## Commands
 
 ```bash
 # backend
 cd backend
-php artisan serve --port=8000     # what both frontends expect
+php artisan serve --port=8000     # what the frontend expects
 php artisan migrate
 composer test                     # clears config, then artisan test
 ./vendor/bin/pint                 # formatter — run before committing PHP
 php artisan scribe:generate       # regenerates API docs at /docs
 
-# frontends (identical scripts in frontend/admin/ and frontend/user/)
-npm start                         # ng serve, defaults to :4200
-npm start -- --port 4201          # admin — no port is set in angular.json
-npm run build                     # writes into backend/public/{app,admin}
+# frontend (or from the repo root: npm --prefix frontend <script>)
+cd frontend
+npm start                         # ng serve on :4200; admin area at /admin
+npm run build                     # writes into backend/public/app
+npm test                          # Karma (ChromeHeadless needs CHROME_BIN)
 ```
 
 ## Domain model
@@ -101,33 +99,38 @@ Mail driver is `log`, so password-reset tokens land in `storage/logs`, not an in
 
 ## Frontend conventions
 
-Both apps: standalone components, lazy `loadComponent` routes, `core/{services,guards,interceptors,models,utils}`
-and `features/<domain>/<component>/`. No NgRx — state is root-provided services holding RxJS
-`BehaviorSubject`s (`AuthService.currentUser$`, `ThemeService.isDark$`, admin's `AppSettingsService.settings$`).
-Components call the HTTP services directly and keep local state.
+Standalone components, lazy `loadComponent` routes, `core/{services,guards,interceptors,models,utils}`,
+`features/<domain>/<component>/`, `layouts/`, `shared/`. No NgRx — state is root-provided services
+holding RxJS `BehaviorSubject`s (`AuthService.currentUser$`, `ThemeService.isDark$`, admin's
+`AppSettingsService.settings$`). Components call the HTTP services directly and keep local state.
 
-Two shared modules in `frontend/user/` that exist to prevent recurring bugs — use them, don't hand-roll:
+The admin area (`src/app/admin/`) was a separate app and keeps its own
+`core/ features/ layouts/ shared/` tree, routes in `admin/admin.routes.ts`, and its own
+`AdminLayoutComponent`. Its `core/services/{auth,theme,toast}.service.ts` are **re-exports** of the
+main services — one session, one theme. Its other services (project, task, user, dashboard,
+audit-log, notification, app-settings) are admin-specific. Absolute links inside it must start with
+`/admin/`.
 
-- `frontend/user/src/app/core/utils/date-utils.ts` — `parseApiDate` / `toDateString`. API dates are
-  parsed through these to avoid the UTC day-shift that caused several past fixes.
-- `frontend/user/src/app/core/utils/task-meta.ts` — status/priority labels and colors, centralized.
+Shared helpers — use them, don't hand-roll:
 
-`frontend/admin/` has no equivalents; the two frontends duplicate their models and services rather
-than sharing a library. That's the existing state, not a target to refactor toward.
+- `core/utils/date-utils.ts` — `parseApiDate` / `toDateString`. API dates are parsed through these
+  to avoid the UTC day-shift that caused several past fixes.
+- `core/utils/task-meta.ts` — status/priority labels and colors (admin: `admin/core/utils/task-meta.ts`).
+- `core/utils/time-utils.ts` — `relativeTime()` ("5m ago"); admin has its own copy.
 
 ## Auth — read before touching
 
-The two apps authenticate very differently.
+One sign-in for everyone (landing page / login dialog). Admins land on `/admin` after login.
 
-**Admin** has a real login and rejects non-`admin` roles client-side in `auth.service.ts`.
+- `authGuard` protects signed-in routes; unauthenticated visitors go to `/landing`.
+- `adminGuard` (`core/guards/admin.guard.ts`) protects `/admin/*`: non-admins are sent to
+  `/dashboard`. On a hard refresh it fetches the profile before deciding. This is UX only — the
+  real boundary is the `IsAdmin` middleware on `/api/admin/*`.
 
-**User requires authentication.** Routes are protected by `authGuard` which redirects unauthenticated visitors to `/landing`. Users must sign in or register to access the dashboard and their projects/tasks.
-
-Both apps store the Sanctum bearer token in `localStorage` under `auth_token`. In production
-they share one origin, so they share that session: admin must **not** call `logout()` for a valid
-non-admin session (it would revoke the user app's token too) — it just treats it as no access. The
-`AuthInterceptor` injects `Injector` rather than `AuthService` to break a construction cycle,
-and skips 401-logout for `/auth/*` URLs — both intentional.
+The Sanctum bearer token is stored in `localStorage` under `auth_token`. The `AuthInterceptor`
+injects `Injector` rather than `AuthService` to break a construction cycle, and skips 401-logout
+for `/auth/*` URLs — both intentional. Changing a password does not ask for the current password
+(product decision); it signs out every other session.
 
 ## Known gaps
 
