@@ -68,19 +68,19 @@
 
     <div class="mt-4">
       <!-- Tab switcher: Comments vs Activity -->
-      <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#262c40]">
-        <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900/80">
+      <div class="mb-4 flex items-end justify-between border-b border-slate-100 dark:border-[#262c40]">
+        <div class="flex items-center gap-4">
           <button type="button"
                   (click)="setTab('comments')"
-                  class="flex cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-xs font-semibold outline-none transition-all"
-                  [ngClass]="activeTab === 'comments' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  class="-mb-px flex cursor-pointer items-center gap-1.5 border-0 border-b-2 border-solid bg-transparent px-1 pb-2.5 pt-1 text-[13px] font-semibold outline-none transition-colors"
+                  [ngClass]="activeTab === 'comments' ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             <mat-icon class="!h-4 !w-4 !text-[16px]">chat_bubble_outline</mat-icon>
             <span>Comments ({{ comments.length }})</span>
           </button>
           <button type="button"
                   (click)="setTab('activity')"
-                  class="flex cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-xs font-semibold outline-none transition-all"
-                  [ngClass]="activeTab === 'activity' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
+                  class="-mb-px flex cursor-pointer items-center gap-1.5 border-0 border-b-2 border-solid bg-transparent px-1 pb-2.5 pt-1 text-[13px] font-semibold outline-none transition-colors"
+                  [ngClass]="activeTab === 'activity' ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
             <mat-icon class="!h-4 !w-4 !text-[16px]">history</mat-icon>
             <span>Activity ({{ activities.length }})</span>
           </button>
