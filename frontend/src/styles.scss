@@ -232,6 +232,7 @@ html, body {
 
 body {
   margin: 0;
+  color-scheme: light;
 }
 
 // Custom scrollbar
@@ -475,9 +476,11 @@ body.dark-theme {
     color: #e5e7eb;
   }
 
-  // Cards inside the app shell only (auth pages stay light)
-  .content mat-card.mat-mdc-card {
+  // Both layouts host cards. Keep their surfaces in sync with Material's
+  // dark text, including admin pages hosted under .content-wrapper.
+  :is(.content, .content-wrapper) mat-card.mat-mdc-card {
     background: #171d2e;
+    color: #e5e7eb;
     border-color: #262c40;
   }
 

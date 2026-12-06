@@ -82,6 +82,7 @@
       <span class="flex-[1_1_auto]"></span>
 
       <button mat-icon-button (click)="toggleTheme()"
+              [attr.aria-label]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'"
               [matTooltip]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'">
         <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>

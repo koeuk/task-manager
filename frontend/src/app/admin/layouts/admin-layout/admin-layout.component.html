@@ -70,6 +70,7 @@
 
       <!-- Theme toggle -->
       <button mat-icon-button (click)="toggleTheme()"
+              [attr.aria-label]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'"
               [matTooltip]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'">
         <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>
@@ -114,9 +115,9 @@
 
       <!-- User Menu -->
       <mat-menu #userMenu="matMenu" yPosition="above" xPosition="after">
-        <div class="min-w-[200px] bg-[#f5f5f5] p-4" *ngIf="currentUser$ | async as user">
+        <div class="min-w-[200px] bg-slate-100 p-4 text-slate-900 dark:bg-slate-800 dark:text-slate-100" *ngIf="currentUser$ | async as user">
           <p class="m-0 mb-2 text-sm font-medium">{{user.email}}</p>
-          <p class="m-0 text-xs font-medium uppercase text-[#3f51b5]">Admin</p>
+          <p class="m-0 text-xs font-medium uppercase text-indigo-700 dark:text-indigo-300">Admin</p>
         </div>
         <mat-divider></mat-divider>
         <button mat-menu-item routerLink="/admin/settings" [queryParams]="{ section: 'profile' }">
