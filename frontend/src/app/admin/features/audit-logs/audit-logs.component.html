@@ -159,7 +159,8 @@
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef class="w-16 text-right"></th>
             <td mat-cell *matCellDef="let log" class="text-right">
-              <button mat-icon-button (click)="viewDetails(log)" matTooltip="View details & payload">
+              <button mat-icon-button (click)="$event.stopPropagation(); viewDetails(log)"
+                      aria-label="View details & payload" matTooltip="View details & payload">
                 <mat-icon class="!text-slate-500 dark:!text-slate-400">visibility</mat-icon>
               </button>
             </td>
@@ -176,7 +177,7 @@
               <div class="py-14 text-center text-slate-500 dark:text-slate-400">
                 <mat-icon class="!mx-auto !h-12 !w-12 !text-5xl opacity-40">history</mat-icon>
                 <p class="mt-2 text-sm font-medium">No audit logs found matching criteria</p>
-                <p class="text-xs text-slate-400">Try adjusting your search or filters.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Try adjusting your search or filters.</p>
               </div>
             </td>
           </tr>
