@@ -1,37 +1,42 @@
 import { hasProjectPermission } from '../../../core/utils/project-permissions';
 import { TaskToolsComponent } from '../../../shared/components/task-tools/task-tools.component';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, ElementRef, Inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, FormControl, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { MatDialog, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastService } from '../../../core/services/toast.service';
-import { Task, Comment, TaskStatus } from '../../../core/models/project.model';
-import { TaskService } from '../../../core/services/task.service';
+import { Task, Comment } from '../../../core/models/project.model';
+import { TaskService, TaskPayload } from '../../../core/services/task.service';
 import { CommentService } from '../../../core/services/comment.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { TaskFormDialogComponent } from '../task-form-dialog/task-form-dialog.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { STATUS_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor } from '../../../core/utils/task-meta';
+import { STATUS_OPTIONS, PRIORITY_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor } from '../../../core/utils/task-meta';
 import { ActivityService } from '../../../core/services/activity.service';
 import { ActivityLog } from '../../../core/models/activity.model';
 import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
 import { getActivityChanges, FieldChange } from '../../../core/utils/activity-utils';
 import { relativeTime } from '../../../core/utils/time-utils';
+import { CollaborationService } from '../../../core/services/collaboration.service';
+import { User } from '../../../core/models/user.model';
+import { parseApiDate } from '../../../core/utils/date-utils';
+
+type EditableTaskField = 'title' | 'description' | 'priority' | 'status' | 'assigned_to' | 'due_date' | 'estimated_hours';
+interface TaskField { key: EditableTaskField; label: string; type: 'text' | 'textarea' | 'select' | 'date' | 'number'; }
 
 @Component({
   selector: 'app-task-detail-dialog',
   standalone: true,
   imports: [
-    TaskToolsComponent, CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
+    TaskToolsComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatChipsModule,
     MatDividerModule, MatProgressSpinnerModule, MatTooltipModule
   ],
@@ -50,7 +55,28 @@ export class TaskDetailDialogComponent implements OnInit {
   editingCommentId: number | null = null;
   editingText = '';
   changed = false;
-  updatingStatus = false;
+  editingField: EditableTaskField | null = null;
+  savingField = false;
+  fieldError = '';
+  fieldControl = new FormControl<string | number | null>(null);
+  assignees: User[] = [];
+  loadingAssignees = false;
+  assigneesError = false;
+  @ViewChild('inlineInput') set inlineInput(input: ElementRef<HTMLInputElement | HTMLTextAreaElement> | undefined) {
+    if (input) queueMicrotask(() => input.nativeElement.focus());
+  }
+  @ViewChild('inlineSelect') set inlineSelect(select: MatSelect | undefined) {
+    if (select) queueMicrotask(() => { if (this.editingField) select.open(); });
+  }
+  fields: TaskField[] = [
+    { key: 'title', label: 'Task title', type: 'text' },
+    { key: 'description', label: 'Description', type: 'textarea' },
+    { key: 'status', label: 'Status', type: 'select' },
+    { key: 'priority', label: 'Priority', type: 'select' },
+    { key: 'assigned_to', label: 'Assignee', type: 'select' },
+    { key: 'due_date', label: 'Due date', type: 'date' },
+    { key: 'estimated_hours', label: 'Estimated hours', type: 'number' }
+  ];
 
   /** Current authenticated user ID. */
   get currentUserId(): number | null {
@@ -66,6 +92,7 @@ export class TaskDetailDialogComponent implements OnInit {
   }
 
   statusOptions = STATUS_OPTIONS;
+  priorityOptions = PRIORITY_OPTIONS;
   statusLabel = statusLabel;
   priorityLabel = priorityLabel;
   statusColor = statusColor;
@@ -73,6 +100,7 @@ export class TaskDetailDialogComponent implements OnInit {
 
   constructor(
     private taskService: TaskService,
+    private collaboration: CollaborationService,
     private commentService: CommentService,
     private activityService: ActivityService,
     private authService: AuthService,
@@ -93,6 +121,7 @@ export class TaskDetailDialogComponent implements OnInit {
         this.task = task;
         this.comments = task.comments ?? [];
         this.loading = false;
+        if (this.canWrite) this.loadAssignees();
         this.loadActivities();
       },
       error: () => {
@@ -130,37 +159,89 @@ export class TaskDetailDialogComponent implements OnInit {
     });
   }
 
-  changeStatus(status: TaskStatus): void {
-    if (!this.canWrite || this.updatingStatus) return;
-    const previous = this.task.status;
-    this.task.status = status;
-    this.updatingStatus = true;
-    this.taskService.updateStatus(this.task.id, status).subscribe({
-      next: (res) => {
-        this.updatingStatus = false;
-        this.task = { ...this.task, ...res.task };
-        this.changed = true;
-        this.loadActivities();
+  loadAssignees(): void {
+    this.loadingAssignees = true;
+    this.assigneesError = false;
+    this.collaboration.members(this.task.project_id).subscribe({
+      next: result => {
+        this.assignees = [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(user => [user.id, user])).values()];
+        this.loadingAssignees = false;
       },
-      error: err => { this.updatingStatus = false; this.task.status = previous; this.toast.error(err); }
+      error: () => { this.assigneesError = true; this.loadingAssignees = false; }
     });
   }
 
-  editTask(): void {
-    const ref = this.dialog.open(TaskFormDialogComponent, {
-      width: '540px',
-      maxWidth: '95vw',
-      data: { task: this.task }
+  fieldValue(field: TaskField): string {
+    const value = this.task[field.key];
+    switch (field.key) {
+      case 'status': return statusLabel(this.task.status);
+      case 'priority': return priorityLabel(this.task.priority);
+      case 'assigned_to': return this.task.assignee?.name || this.assignees.find(user => user.id === value)?.name || 'Unassigned';
+      case 'due_date': return value ? parseApiDate(String(value))?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) || 'Not set' : 'Not set';
+      case 'estimated_hours': return value !== null && value !== undefined && value !== '' ? `${Number(value)} hours` : 'Not set';
+      default: return value == null || value === '' ? (field.key === 'description' ? 'Add a description' : 'Not set') : String(value);
+    }
+  }
+
+  beginEdit(field: TaskField): void {
+    if (!this.canWrite || this.savingField || this.editingField) return;
+    this.editingField = field.key;
+    this.fieldError = '';
+    let value = this.task[field.key] ?? null;
+    if (field.key === 'due_date') value = typeof value === 'string' ? value.substring(0, 10) : null;
+    if (field.key === 'estimated_hours') value = value === null || value === '' ? null : Number(value);
+    const validators: ValidatorFn[] = [];
+    if (field.key === 'title') validators.push(Validators.required, Validators.maxLength(255), control => String(control.value ?? '').trim() ? null : { required: true });
+    if (field.key === 'priority' || field.key === 'status') validators.push(Validators.required);
+    if (field.key === 'estimated_hours') validators.push(Validators.min(0));
+    if (field.key === 'due_date') validators.push(control => {
+      if (!control.value) return null;
+      const date = String(control.value);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { date: true };
+      return this.task.start_date && date < this.task.start_date.substring(0, 10) ? { startDate: true } : null;
     });
-    ref.afterClosed().subscribe((result) => {
-      if (result) {
+    this.fieldControl.setValidators(validators);
+    this.fieldControl.reset(value);
+  }
+
+  cancelField(): void {
+    if (this.savingField) return;
+    this.editingField = null;
+    this.fieldError = '';
+  }
+
+  saveField(): void {
+    const field = this.editingField;
+    if (!field || !this.canWrite || this.savingField || this.fieldControl.invalid) return;
+    if (field === 'assigned_to' && (this.loadingAssignees || this.assigneesError)) return;
+    let value = this.fieldControl.value;
+    if (field === 'title') value = String(value).trim();
+    if (field === 'description' || field === 'due_date') value = value === '' ? null : value;
+    if (field === 'estimated_hours') value = value === '' || value === null ? null : Number(value);
+    if (value === (this.task[field] ?? null)) { this.cancelField(); return; }
+    const patch = { [field]: value } as Partial<TaskPayload>;
+    this.savingField = true;
+    this.fieldError = '';
+    this.fieldControl.disable();
+    this.taskService.updateTask(this.task.id, patch).subscribe({
+      next: response => {
+        this.task = { ...this.task, ...response.task };
         this.changed = true;
-        this.loadTask();
+        this.savingField = false;
+        this.fieldControl.enable();
+        this.cancelField();
+        this.loadActivities();
+      },
+      error: error => {
+        this.savingField = false;
+        this.fieldControl.enable();
+        this.fieldError = error.error?.errors?.[field]?.[0] || error.error?.message || 'Could not save this field. Please try again.';
       }
     });
   }
 
   deleteTask(): void {
+    if (!this.canDelete || this.savingField) return;
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
       data: {
@@ -307,6 +388,7 @@ export class TaskDetailDialogComponent implements OnInit {
   }
 
   close(): void {
+    if (this.savingField) return;
     this.dialogRef.close(this.changed ? { changed: true } : null);
   }
 }
