@@ -1,3 +1,5 @@
+import { hasProjectPermission } from '../../../core/utils/project-permissions';
+import { ProjectPermission } from '../../../core/services/collaboration.service';
 import { ProjectMembersComponent } from '../../../shared/components/project-members/project-members.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -63,6 +65,7 @@ export class ProjectDetailComponent implements OnInit {
   project: Project | null = null;
   columns: BoardColumn[] = [];
   loading = true;
+  loadError = false;
   projectId!: number;
 
   activeTab: 'board' | 'overview' | 'activity' = 'board';
@@ -101,10 +104,11 @@ export class ProjectDetailComponent implements OnInit {
     private writeGuard: WriteGuardService
   ) {}
 
-  get canWriteProject(): boolean {
-    const user = this.authService.currentUserValue;
-    return !!user && !!this.project && (user.role === 'admin' || this.project.owner_id === user.id || !!this.project.members?.some(m => m.id === user.id && m.pivot?.role === 'editor'));
+  can(permission: ProjectPermission): boolean {
+    return hasProjectPermission(this.project ?? undefined, this.authService.currentUserValue, permission);
   }
+
+  get canWriteProject(): boolean { return this.can('edit_tasks'); }
 
   get canDeleteProject(): boolean {
     const user = this.authService.currentUserValue;
@@ -113,7 +117,7 @@ export class ProjectDetailComponent implements OnInit {
 
   manageMembers(): void {
     if (!this.project) return;
-    this.dialog.open(ProjectMembersComponent, { width: '680px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } });
+    this.dialog.open(ProjectMembersComponent, { width: '680px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } }).afterClosed().subscribe(() => this.loadProject());
   }
 
   ngOnInit(): void {
@@ -323,6 +327,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   loadProject(): void {
+    this.loadError = false;
     if (!this.authService.isAuthenticated()) {
       this.project = null;
       this.loading = false;
@@ -336,8 +341,10 @@ export class ProjectDetailComponent implements OnInit {
         this.buildColumns(project);
         this.loading = false;
       },
-      error: () => {
-        this.toast.error('Failed to load project');
+      error: (error) => {
+        this.project = null;
+        this.columns = [];
+        this.loadError = error.status !== 404 && error.status !== 403 && error.status !== 401;
         this.loading = false;
       }
     });
@@ -432,6 +439,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   addTask(column: BoardColumn): void {
+    if (!this.can('create_tasks')) return;
     this.ifWritable(() => {
       this.openDialog(TaskFormDialogComponent, {
         position: { right: '0', top: '0' },
@@ -447,6 +455,7 @@ export class ProjectDetailComponent implements OnInit {
 
   // ---- Task lists ----
   startAddList(): void {
+    if (!this.can('manage_columns')) return;
     this.writeGuard.requireWrite().subscribe(ok => {
       if (!ok) return;
       this.addingList = true;
@@ -460,6 +469,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   saveNewList(): void {
+    if (!this.can('manage_columns')) return;
     const name = this.newListName.trim();
     if (!name) return;
     this.taskListService.createTaskList({ project_id: this.projectId, name }).subscribe({
@@ -472,6 +482,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   startRenameList(column: BoardColumn): void {
+    if (!this.can('manage_columns')) return;
     this.editingListId = column.id;
     this.editingListName = column.name;
   }
@@ -482,6 +493,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   saveRenameList(column: BoardColumn): void {
+    if (!this.can('manage_columns')) return;
     const name = this.editingListName.trim();
     if (!name || column.id == null) { this.cancelRenameList(); return; }
     this.taskListService.updateTaskList(column.id, { name }).subscribe({
@@ -494,6 +506,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   deleteList(column: BoardColumn): void {
+    if (!this.can('manage_columns')) return;
     if (column.id == null) return;
     this.openDialog(ConfirmDialogComponent, {
       width: '420px',
@@ -514,6 +527,7 @@ export class ProjectDetailComponent implements OnInit {
 
   // ---- Project ----
   editProject(): void {
+    if (!this.can('edit_project')) return;
     if (!this.project) return;
     this.openDialog(ProjectFormDialogComponent, { width: '520px', maxWidth: '95vw', data: { project: this.project } })
       .subscribe(() => this.loadProject());

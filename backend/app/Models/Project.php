@@ -43,7 +43,7 @@ class Project extends Model
 
     public function members()
     {
-        return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(User::class)->using(ProjectMember::class)->withPivot('role', 'permissions')->withTimestamps();
     }
 
     /**
@@ -72,16 +72,26 @@ class Project extends Model
             || $this->members()->where('users.id', $user->id)->exists();
     }
 
-    /**
-     * Whether the user may modify this project or anything inside it.
-     *
-     * Plain members get read-only access; writing requires ownership, an
-     * 'editor' pivot role, or admin.
-     */
-    public function isWritableBy(User $user): bool
+    public const PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project', 'manage_members'];
+
+    public const EDITOR_PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project'];
+
+    public function permissionsFor(User $user): array
     {
-        return $user->isAdmin()
-            || $this->owner_id === $user->id
-            || $this->members()->where('users.id', $user->id)->wherePivot('role', 'editor')->exists();
+        if ($user->isAdmin() || $this->owner_id === $user->id) {
+            return self::PERMISSIONS;
+        }
+
+        $member = $this->members()->where('users.id', $user->id)->first();
+        if (! $member) {
+            return [];
+        }
+
+        return $member->pivot->permissions ?? ($member->pivot->role === 'editor' ? self::EDITOR_PERMISSIONS : []);
+    }
+
+    public function isWritableBy(User $user, string $permission = 'edit_tasks'): bool
+    {
+        return in_array($permission, $this->permissionsFor($user), true);
     }
 }

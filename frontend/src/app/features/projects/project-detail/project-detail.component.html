@@ -37,17 +37,17 @@
     <!-- Actions -->
     <div class="flex flex-wrap items-center gap-2">
       <button mat-stroked-button (click)="manageMembers()"><mat-icon>group</mat-icon> Members</button>
-      <button *ngIf="canWriteProject" mat-stroked-button (click)="editProject()" class="!rounded-xl !text-xs font-semibold">
+      <button *ngIf="can('edit_project')" mat-stroked-button (click)="editProject()" class="!rounded-xl !text-xs font-semibold">
         <mat-icon class="!h-4 !w-4 !text-base">edit</mat-icon> Edit
       </button>
-      <button *ngIf="canWriteProject" mat-flat-button color="primary" (click)="addTask(columns[0])" class="!rounded-xl !text-xs font-semibold">
+      <button *ngIf="can('create_tasks')" mat-flat-button color="primary" (click)="addTask(columns[0])" class="!rounded-xl !text-xs font-semibold">
         <mat-icon class="!h-4 !w-4 !text-base">add</mat-icon> New Task
       </button>
-      <button *ngIf="canWriteProject" mat-icon-button [matMenuTriggerFor]="projMenu" aria-label="More actions">
+      <button *ngIf="can('edit_project') || canDeleteProject" mat-icon-button [matMenuTriggerFor]="projMenu" aria-label="More actions">
         <mat-icon>more_vert</mat-icon>
       </button>
       <mat-menu #projMenu="matMenu">
-        <button mat-menu-item (click)="editProject()"><mat-icon>edit</mat-icon><span>Edit project</span></button>
+        <button *ngIf="can('edit_project')" mat-menu-item (click)="editProject()"><mat-icon>edit</mat-icon><span>Edit project</span></button>
         <button *ngIf="canDeleteProject" mat-menu-item (click)="deleteProject()"><mat-icon color="warn">delete</mat-icon><span>Delete project</span></button>
       </mat-menu>
     </div>
@@ -96,7 +96,7 @@
           <span class="col-name text-sm font-semibold dark:text-[#e5e7eb]">{{ col.name }}</span>
           <span class="col-count rounded-[10px] bg-black/10 px-2 text-xs text-black/60">{{ col.tasks.length }}</span>
           <span class="flex-1"></span>
-          <button *ngIf="!col.isVirtual && canWriteProject" mat-icon-button class="mini" [matMenuTriggerFor]="listMenu" aria-label="List actions">
+          <button *ngIf="!col.isVirtual && can('manage_columns')" mat-icon-button class="mini" [matMenuTriggerFor]="listMenu" aria-label="List actions">
             <mat-icon>more_horiz</mat-icon>
           </button>
           <mat-menu #listMenu="matMenu">
@@ -149,13 +149,13 @@
         <div class="empty-col py-4 text-center text-[13px] text-black/35" *ngIf="col.tasks.length === 0">No tasks</div>
       </div>
 
-      <button *ngIf="!col.isVirtual && canWriteProject" mat-button class="add-task-btn !mx-2 !mb-2 !justify-start" (click)="addTask(col)">
+      <button *ngIf="!col.isVirtual && can('create_tasks')" mat-button class="add-task-btn !mx-2 !mb-2 !justify-start" (click)="addTask(col)">
         <mat-icon>add</mat-icon> Add task
       </button>
     </div>
 
     <div class="w-72 min-w-[288px]">
-      <button *ngIf="!addingList && canWriteProject" mat-stroked-button class="add-list-btn !w-full" (click)="startAddList()">
+      <button *ngIf="!addingList && can('manage_columns')" mat-stroked-button class="add-list-btn !w-full" (click)="startAddList()">
         <mat-icon>add</mat-icon> Add list
       </button>
       <div class="new-list-box rounded-xl p-3" *ngIf="addingList">
@@ -609,8 +609,11 @@
 
 <div class="rounded-xl border border-[#edeff2] bg-white px-5 py-14 text-center text-[#9ca3af] dark:border-[#262c40] dark:bg-[#171d2e]" *ngIf="!loading && !project">
   <mat-icon class="!h-11 !w-11 !text-[44px] opacity-45">folder_open</mat-icon>
-  <h3 class="mb-1 mt-3 text-[17px] text-[#1e293b] dark:text-[#e5e7eb]">Project not found</h3>
-  <p class="mb-4 mt-0 text-[13.5px]">This project does not exist or you must sign in to view it.</p>
+  <h3 class="mb-1 mt-3 text-[17px] text-[#1e293b] dark:text-[#e5e7eb]">{{ loadError ? 'Unable to load project' : 'Project not found' }}</h3>
+  <p class="mb-4 mt-0 text-[13.5px]">{{ loadError ? 'We could not load this project. Please try again.' : 'This project does not exist or you do not have access to view it.' }}</p>
+  <button *ngIf="loadError" mat-flat-button color="primary" class="!mr-2" (click)="loadProject()">
+    <mat-icon>refresh</mat-icon> Try again
+  </button>
   <button mat-stroked-button color="primary" (click)="goBack()">
     <mat-icon>arrow_back</mat-icon> Back to Projects
   </button>

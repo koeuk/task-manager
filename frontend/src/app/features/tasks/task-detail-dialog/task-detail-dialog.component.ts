@@ -1,3 +1,4 @@
+import { hasProjectPermission } from '../../../core/utils/project-permissions';
 import { TaskToolsComponent } from '../../../shared/components/task-tools/task-tools.component';
 import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -57,9 +58,11 @@ export class TaskDetailDialogComponent implements OnInit {
   }
 
   get canWrite(): boolean {
-    const user = this.authService.currentUserValue;
-    const project = this.task?.project;
-    return !!user && (user.role === 'admin' || project?.owner_id === user.id || !!project?.members?.some(m => m.id === user.id && m.pivot?.role === 'editor'));
+    return hasProjectPermission(this.task?.project, this.authService.currentUserValue, 'edit_tasks');
+  }
+
+  get canDelete(): boolean {
+    return hasProjectPermission(this.task?.project, this.authService.currentUserValue, 'delete_tasks');
   }
 
   statusOptions = STATUS_OPTIONS;

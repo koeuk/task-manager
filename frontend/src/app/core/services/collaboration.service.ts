@@ -4,12 +4,23 @@ import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
 import { Task } from '../models/project.model';
 
-export interface ProjectMember extends User { pivot?: { role: 'member' | 'editor' }; }
+export type ProjectPermission = 'create_tasks' | 'edit_tasks' | 'delete_tasks' | 'manage_columns' | 'edit_project' | 'manage_members';
+export const PROJECT_PERMISSIONS: { key: ProjectPermission; label: string }[] = [
+  { key: 'create_tasks', label: 'Create tasks' },
+  { key: 'edit_tasks', label: 'Edit tasks and change status' },
+  { key: 'delete_tasks', label: 'Delete tasks' },
+  { key: 'manage_columns', label: 'Create, rename, and delete board columns' },
+  { key: 'edit_project', label: 'Edit project details' },
+  { key: 'manage_members', label: 'Invite and manage members' }
+];
+export const EDITOR_PERMISSIONS: ProjectPermission[] = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project'];
+export interface ProjectMember extends User { pivot?: { role: 'member' | 'editor'; permissions?: ProjectPermission[] | null }; }
 export interface MembersResponse {
   owner: User | null;
   members: ProjectMember[];
   can_manage: boolean;
-  invitations: { id: number; email: string; role: string; expires_at: string }[];
+  grantable_permissions: ProjectPermission[];
+  invitations: { id: number; email: string; role: string; permissions?: ProjectPermission[] | null; expires_at: string }[];
 }
 export interface ChecklistItem { id: number; title: string; completed: boolean; }
 export interface Attachment { id: number; name: string; size: number; mime_type: string; }
@@ -25,8 +36,8 @@ export class CollaborationService {
   private api = environment.apiUrl;
   constructor(private http: HttpClient) {}
   members(project: number) { return this.http.get<MembersResponse>(`${this.api}/projects/${project}/members`); }
-  invite(project: number, email: string, role: string) { return this.http.post(`${this.api}/projects/${project}/invitations`, { email, role }); }
-  changeRole(project: number, user: number, role: string) { return this.http.put(`${this.api}/projects/${project}/members/${user}`, { role }); }
+  invite(project: number, email: string, role: string, permissions?: ProjectPermission[]) { return this.http.post(`${this.api}/projects/${project}/invitations`, { email, role, permissions }); }
+  changeRole(project: number, user: number, role: string, permissions?: ProjectPermission[]) { return this.http.put(`${this.api}/projects/${project}/members/${user}`, { role, permissions }); }
   removeMember(project: number, user: number) { return this.http.delete(`${this.api}/projects/${project}/members/${user}`); }
   cancelInvite(project: number, invitation: number) { return this.http.delete(`${this.api}/projects/${project}/invitations/${invitation}`); }
   respond(invitation: number, accept: boolean) { return this.http.post<{ project_id: number }>(`${this.api}/invitations/${invitation}/respond`, { accept }); }

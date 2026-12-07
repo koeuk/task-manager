@@ -241,7 +241,7 @@ class ProjectController extends Controller
             abort(404);
         }
 
-        if (! $project->isWritableBy($user)) {
+        if (! $project->isWritableBy($user, 'edit_project')) {
             abort(403, 'You do not have permission to modify this project.');
         }
     }

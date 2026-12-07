@@ -155,7 +155,7 @@ class TaskListController extends Controller
             abort(404);
         }
 
-        if (! $project->isWritableBy($user)) {
+        if (! $project->isWritableBy($user, 'manage_columns')) {
             abort(403, 'You do not have permission to modify this project.');
         }
     }

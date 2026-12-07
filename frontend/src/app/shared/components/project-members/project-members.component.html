@@ -12,17 +12,25 @@
         <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Use their registered email. They can accept in Notifications within seven days.</p>
         <form (ngSubmit)="invite()" class="flex flex-wrap items-start gap-2">
           <mat-form-field appearance="outline" class="min-w-[180px] flex-1" subscriptSizing="dynamic"><mat-label>Email address</mat-label><input matInput type="email" name="email" [(ngModel)]="email" required maxlength="255" [disabled]="busy"></mat-form-field>
-          <mat-form-field appearance="outline" class="w-32" subscriptSizing="dynamic"><mat-label>Access</mat-label><mat-select name="role" [(ngModel)]="role" [disabled]="busy"><mat-option value="member">Viewer</mat-option><mat-option value="editor">Editor</mat-option></mat-select></mat-form-field>
+          <div class="grid w-full gap-1 sm:grid-cols-2">
+            <mat-checkbox *ngFor="let option of permissionOptions" [checked]="permissions.includes(option.key)" (change)="toggle(permissions, option.key, $event.checked)" [disabled]="busy || !result.grantable_permissions.includes(option.key)">{{ option.label }}</mat-checkbox>
+          </div>
           <button mat-flat-button color="primary" type="submit" [disabled]="busy || !email.trim()">Invite</button>
         </form>
-        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Viewers can read and comment. Editors can also manage tasks and project details. Only the owner and admins manage membership.</p>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Every invited teammate can view and comment. Choose their additional permissions above. You can only grant permissions you have. Project deletion stays with the owner and admins.</p>
       </div>
       <div *ngIf="result.owner as owner" class="flex items-center justify-between border-b border-slate-200 py-3 dark:border-slate-700"><div><p class="font-semibold">{{ owner.name }}</p><p class="text-xs text-slate-500 dark:text-slate-400">{{ owner.email }}</p></div><span class="rounded-full bg-slate-100 px-3 py-1 text-xs dark:bg-slate-800">Owner</span></div>
       <div *ngFor="let member of result.members" class="flex flex-wrap items-center gap-3 border-b border-slate-200 py-3 dark:border-slate-700" [class.hidden]="member.id === result.owner?.id">
         <div class="min-w-0 flex-1"><p class="truncate font-medium">{{ member.name }}</p><p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ member.email }}</p></div>
-        <mat-form-field *ngIf="result.can_manage; else accessLabel" appearance="outline" class="w-32" subscriptSizing="dynamic"><mat-label>Access for {{ member.name }}</mat-label><mat-select [value]="member.pivot?.role" (selectionChange)="change(member.id, $event.value)" [disabled]="busy"><mat-option value="member">Viewer</mat-option><mat-option value="editor">Editor</mat-option></mat-select></mat-form-field>
-        <ng-template #accessLabel><span class="text-xs">{{ member.pivot?.role === 'editor' ? 'Editor' : 'Viewer' }}</span></ng-template>
+        <span class="text-xs text-slate-500">{{ (memberPermissions[member.id] || []).length }} permissions</span>
         <button *ngIf="result.can_manage" mat-icon-button color="warn" [disabled]="busy" (click)="remove(member.id)" [attr.aria-label]="'Remove ' + member.name"><mat-icon>person_remove</mat-icon></button>
+        <div *ngIf="result.can_manage" class="w-full rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+          <div class="grid gap-1 sm:grid-cols-2">
+            <mat-checkbox *ngFor="let option of permissionOptions" [checked]="(memberPermissions[member.id] || []).includes(option.key)" (change)="toggle(memberPermissions[member.id], option.key, $event.checked)" [disabled]="busy || !result.grantable_permissions.includes(option.key)">{{ option.label }}</mat-checkbox>
+          </div>
+          <p *ngIf="!canChangeMember(member.id)" class="mt-2 text-xs text-slate-500">This teammate has permissions beyond yours. Ask the owner to update their access.</p>
+          <button mat-stroked-button class="!mt-2" [disabled]="busy || !canChangeMember(member.id)" (click)="save(member.id)">Save permissions</button>
+        </div>
       </div>
       <div *ngIf="result.invitations.length" class="mt-5"><h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending invitations</h3>
         <div *ngFor="let invite of result.invitations" class="flex items-center justify-between gap-3 py-3"><div><p class="text-sm">{{ invite.email }}</p><p class="text-xs text-slate-500 dark:text-slate-400">{{ invite.role === 'editor' ? 'Editor' : 'Viewer' }} · expires {{ invite.expires_at | date:'mediumDate' }}</p></div><button mat-button [disabled]="busy" (click)="cancel(invite.id)">Cancel invite</button></div>

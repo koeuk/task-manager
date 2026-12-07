@@ -27,7 +27,7 @@
       <button *ngIf="canWrite" mat-stroked-button (click)="editTask()">
         <mat-icon>edit</mat-icon> Edit
       </button>
-      <button *ngIf="canWrite" mat-stroked-button color="warn" (click)="deleteTask()">
+      <button *ngIf="canDelete" mat-stroked-button color="warn" (click)="deleteTask()">
         <mat-icon>delete</mat-icon> Delete
       </button>
     </div>

@@ -157,7 +157,7 @@ class TaskController extends Controller
         // exists:projects,id only proves the project exists, not that this user
         // may add to it — without this check anyone could plant tasks in any project.
         return DB::transaction(function () use ($validated, $request) {
-            $project = $this->authorizeProject($validated['project_id'], $request);
+            $project = $this->authorizeProject($validated['project_id'], $request, 'create_tasks');
             $this->validateRelations($project, $validated);
             if (($validated['status'] ?? 'todo') === 'completed') {
                 $validated['completed_at'] = now();
@@ -346,7 +346,7 @@ class TaskController extends Controller
     {
         $task = Task::findOrFail($id);
 
-        $this->authorizeTask($task, $request);
+        $this->authorizeTask($task, $request, 'delete_tasks');
 
         ActivityLog::record(
             'task_deleted',
@@ -369,13 +369,13 @@ class TaskController extends Controller
      *
      * Invisible projects yield a 404 rather than a 403 so task IDs cannot be probed.
      */
-    private function authorizeTask(Task $task, Request $request): void
+    private function authorizeTask(Task $task, Request $request, string $permission = 'edit_tasks'): void
     {
-        $this->authorizeProject($task->project_id, $request);
+        $this->authorizeProject($task->project_id, $request, $permission);
     }
 
     /** Same check, for when only the project ID is known (create, reorder). */
-    private function authorizeProject(?int $projectId, Request $request): Project
+    private function authorizeProject(?int $projectId, Request $request, string $permission = 'edit_tasks'): Project
     {
         $user = $request->user();
         $project = Project::whereKey($projectId)->lockForUpdate()->first();
@@ -384,7 +384,7 @@ class TaskController extends Controller
             abort(404);
         }
 
-        if (! $project->isWritableBy($user)) {
+        if (! $project->isWritableBy($user, $permission)) {
             abort(403, 'You do not have permission to modify this project.');
         }
 

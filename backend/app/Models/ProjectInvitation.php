@@ -8,7 +8,7 @@ class ProjectInvitation extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['expires_at' => 'datetime'];
+    protected $casts = ['expires_at' => 'datetime', 'permissions' => 'array'];
 
     public function project()
     {

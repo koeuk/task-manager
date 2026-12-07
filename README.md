@@ -229,9 +229,13 @@ project memberships or task data.
 
 - Open **Project → Members** to invite a registered email, change access, remove a
   member, or cancel a pending invitation. The recipient accepts or declines in
-  **Notifications**. Invitations expire after seven days. Viewers can read and
-  comment; editors can also modify tasks and project details. Membership and project
-  deletion remain restricted to the owner and admins. Removing a member unassigns
+  **Notifications**. Invitations expire after seven days. All members can view and
+  comment. Invitations and existing members have separate permission checkboxes for
+  creating, editing, and deleting tasks; managing board columns; editing project
+  details; and inviting/managing members. Inviters can only grant permissions they
+  currently hold. Pending invitations are rechecked against the inviter's current
+  access when accepted. Existing viewer/editor access is preserved by the permissions
+  migration; project deletion remains restricted to the owner and admins. Removing a member unassigns
   their project tasks. Invitations are in-app; this release does not send email.
 - Both notification bells show the persisted unread count and refresh every minute.
   The inbox supports individual and bulk read actions. Assignment and comment
