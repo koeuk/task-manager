@@ -97,6 +97,7 @@
                   <mat-icon>more_vert</mat-icon>
                 </button>
                 <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="viewTask(task)"><mat-icon>visibility</mat-icon><span>View task details</span></button>
                   <button mat-menu-item (click)="openDialog(task)">
                     <mat-icon>edit</mat-icon>
                     <span>Edit</span>

@@ -1,3 +1,4 @@
+import { ProjectMembersComponent } from '../../../shared/components/project-members/project-members.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -99,6 +100,21 @@ export class ProjectDetailComponent implements OnInit {
     private toast: ToastService,
     private writeGuard: WriteGuardService
   ) {}
+
+  get canWriteProject(): boolean {
+    const user = this.authService.currentUserValue;
+    return !!user && !!this.project && (user.role === 'admin' || this.project.owner_id === user.id || !!this.project.members?.some(m => m.id === user.id && m.pivot?.role === 'editor'));
+  }
+
+  get canDeleteProject(): boolean {
+    const user = this.authService.currentUserValue;
+    return !!user && (user.role === 'admin' || this.project?.owner_id === user.id);
+  }
+
+  manageMembers(): void {
+    if (!this.project) return;
+    this.dialog.open(ProjectMembersComponent, { width: '680px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } });
+  }
 
   ngOnInit(): void {
     this.projectId = Number(this.route.snapshot.paramMap.get('id'));

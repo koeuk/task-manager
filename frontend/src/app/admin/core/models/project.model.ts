@@ -25,6 +25,7 @@ export interface TaskList {
 }
 
 export interface Task {
+  recurrence?: 'daily' | 'weekly' | 'monthly' | null;
   id: number;
   project_id: number;
   task_list_id?: number;

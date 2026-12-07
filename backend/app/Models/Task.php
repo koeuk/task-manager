@@ -23,12 +23,16 @@ class Task extends Model
         'completed_at',
         'position',
         'estimated_hours',
+        'recurrence',
+        'recurrence_parent_id',
+        'recurrence_generated_at',
     ];
 
     protected $casts = [
         'start_date' => 'datetime',
         'due_date' => 'datetime',
         'completed_at' => 'datetime',
+        'recurrence_generated_at' => 'datetime',
         'estimated_hours' => 'decimal:2',
     ];
 
@@ -55,6 +59,21 @@ class Task extends Model
     public function comments()
     {
         return $this->hasMany(Comment::class);
+    }
+
+    public function checklistItems()
+    {
+        return $this->hasMany(TaskChecklistItem::class)->orderBy('id');
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(TaskAttachment::class)->orderBy('id');
+    }
+
+    public function dependencies()
+    {
+        return $this->belongsToMany(self::class, 'task_dependencies', 'task_id', 'depends_on_id');
     }
 
     /**

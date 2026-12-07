@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -58,7 +59,8 @@ export class UserLayoutComponent implements OnInit {
     { icon: 'task_alt', label: 'My Tasks', route: '/tasks' },
     { icon: 'calendar_month', label: 'Calendar', route: '/calendar' },
     { icon: 'insights', label: 'Performance', route: '/performance' },
-    { icon: 'history', label: 'Activity Log', route: '/activity' }
+    { icon: 'history', label: 'Activity Log', route: '/activity' },
+    { icon: 'notifications', label: 'Notifications', route: '/notifications' }
   ];
 
   notifications: AppNotification[] = [];
@@ -66,20 +68,15 @@ export class UserLayoutComponent implements OnInit {
   constructor(
     private authService: AuthService,
     public themeService: ThemeService,
-    private notificationService: NotificationService,
+    public notificationService: NotificationService,
+    private destroyRef: DestroyRef,
     private dialog: MatDialog
   ) {
     this.currentUser$ = this.authService.currentUser$;
   }
 
   ngOnInit(): void {
-    this.currentUser$.subscribe(user => {
-      if (user) {
-        this.loadNotifications();
-      } else {
-        this.notifications = [];
-      }
-    });
+    this.notificationService.items$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items => this.notifications = items);
   }
 
   openAuthDialog(mode: 'login' | 'register' = 'login'): void {
@@ -92,11 +89,6 @@ export class UserLayoutComponent implements OnInit {
     });
   }
 
-  loadNotifications(): void {
-    this.notificationService.loadNotifications().subscribe(items => {
-      this.notifications = items;
-    });
-  }
 
   toggleSidenav(): void {
     // Collapse to an icon-only rail instead of hiding the sidebar entirely

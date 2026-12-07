@@ -30,7 +30,8 @@
          [routerLinkActiveOptions]="{exact: item.route === '/admin/dashboard'}"
          [matTooltip]="collapsed ? item.title : ''"
          matTooltipPosition="right">
-        <mat-icon matListItemIcon [matBadge]="item.badge"
+        <mat-icon matListItemIcon aria-hidden="false" [attr.aria-label]="item.title"
+                  [matBadgeDescription]="(item.badge || 0) + ' unread items'" [matBadge]="item.badge"
                   [matBadgeHidden]="!item.badge"
                   matBadgeColor="warn"
                   matBadgeSize="small">
@@ -78,8 +79,10 @@
       <!-- Notifications -->
       <button mat-icon-button matTooltip="Notifications"
               [matMenuTriggerFor]="notifMenu">
-        <mat-icon [matBadge]="notifications.length"
-                  [matBadgeHidden]="!notifications.length"
+        <mat-icon aria-hidden="false" aria-label="Notifications"
+                  [matBadgeDescription]="((notificationService.unreadCount$ | async) || 0) + ' unread notifications'"
+                  [matBadge]="(notificationService.unreadCount$ | async) || 0"
+                  [matBadgeHidden]="!(notificationService.unreadCount$ | async)"
                   matBadgeColor="warn" matBadgeSize="small">
           notifications
         </mat-icon>
@@ -88,7 +91,7 @@
       <mat-menu #notifMenu="matMenu" class="notif-menu">
         <div class="notif-header">
           <span class="notif-title">Notifications</span>
-          <span class="notif-count" *ngIf="notifications.length">{{ notifications.length }} new</span>
+          <span class="notif-count" *ngIf="notifications.length">{{ notificationService.unreadCount$ | async }} new</span>
         </div>
         <mat-divider></mat-divider>
 
@@ -98,7 +101,7 @@
         </div>
 
         <button mat-menu-item *ngFor="let n of notifications" class="notif-item"
-                routerLink="/admin/tasks" [queryParams]="{ search: n.title }">
+                routerLink="/admin/notifications">
           <mat-icon>{{ n.icon }}</mat-icon>
           <div class="notif-item-text">
             <span class="notif-item-title">{{ n.title }}</span>

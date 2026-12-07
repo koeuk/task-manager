@@ -19,15 +19,15 @@
     <div class="my-2 mb-4 flex items-center gap-2">
       <mat-form-field appearance="outline" class="w-[180px]" subscriptSizing="dynamic">
         <mat-label>Status</mat-label>
-        <mat-select [value]="task.status" (selectionChange)="changeStatus($event.value)">
+        <mat-select [disabled]="!canWrite || updatingStatus" [value]="task.status" (selectionChange)="changeStatus($event.value)">
           <mat-option *ngFor="let s of statusOptions" [value]="s.value">{{ s.label }}</mat-option>
         </mat-select>
       </mat-form-field>
       <span class="flex-1"></span>
-      <button mat-stroked-button (click)="editTask()">
+      <button *ngIf="canWrite" mat-stroked-button (click)="editTask()">
         <mat-icon>edit</mat-icon> Edit
       </button>
-      <button mat-stroked-button color="warn" (click)="deleteTask()">
+      <button *ngIf="canWrite" mat-stroked-button color="warn" (click)="deleteTask()">
         <mat-icon>delete</mat-icon> Delete
       </button>
     </div>
@@ -63,6 +63,8 @@
       <span class="text-[11px] font-semibold uppercase tracking-[0.5px] text-black/50 dark:text-[#9ca3af]">Description</span>
       <p class="mt-1 whitespace-pre-wrap leading-normal text-black/80 dark:text-[#cbd0da]">{{ task.description }}</p>
     </div>
+
+    <app-task-tools [task]="task" [canWrite]="canWrite" (changed)="changed = true"></app-task-tools>
 
     <mat-divider></mat-divider>
 

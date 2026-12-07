@@ -88,8 +88,10 @@
       </button>
 
       <button *ngIf="currentUser$ | async" mat-icon-button matTooltip="Notifications" [matMenuTriggerFor]="notifMenu">
-        <mat-icon [matBadge]="notifications.length"
-                  [matBadgeHidden]="!notifications.length"
+        <mat-icon aria-hidden="false" aria-label="Notifications"
+                  [matBadgeDescription]="((notificationService.unreadCount$ | async) || 0) + ' unread notifications'"
+                  [matBadge]="(notificationService.unreadCount$ | async) || 0"
+                  [matBadgeHidden]="!(notificationService.unreadCount$ | async)"
                   matBadgeColor="warn" matBadgeSize="small">
           notifications
         </mat-icon>
@@ -103,7 +105,7 @@
       <mat-menu #notifMenu="matMenu" class="notif-menu">
         <div class="notif-header">
           <span class="notif-title">Notifications</span>
-          <span class="notif-count" *ngIf="notifications.length">{{ notifications.length }}</span>
+          <span class="notif-count" *ngIf="notifications.length">{{ notificationService.unreadCount$ | async }}</span>
         </div>
         <mat-divider></mat-divider>
 
@@ -112,7 +114,7 @@
           <p>You're all caught up</p>
         </div>
 
-        <button mat-menu-item *ngFor="let n of notifications" class="notif-item" routerLink="/tasks">
+        <button mat-menu-item *ngFor="let n of notifications" class="notif-item" routerLink="/notifications">
           <mat-icon [class.overdue]="n.overdue">{{ n.icon }}</mat-icon>
           <div class="notif-item-text">
             <span class="notif-item-title">{{ n.title }}</span>
@@ -123,9 +125,9 @@
         </button>
 
         <mat-divider *ngIf="notifications.length"></mat-divider>
-        <button mat-menu-item *ngIf="notifications.length" routerLink="/tasks">
+        <button mat-menu-item routerLink="/notifications">
           <mat-icon>open_in_new</mat-icon>
-          <span>View all tasks</span>
+          <span>View all notifications</span>
         </button>
       </mat-menu>
     </mat-toolbar>

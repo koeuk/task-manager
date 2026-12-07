@@ -1,3 +1,8 @@
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { of, startWith, distinctUntilChanged, switchMap, catchError } from 'rxjs';
+import { CollaborationService } from '../../../../core/services/collaboration.service';
+import { User as ProjectUser } from '../../../../core/models/user.model';
 import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -12,9 +17,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TaskService } from '../../../core/services/task.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ProjectService } from '../../../core/services/project.service';
-import { UserService } from '../../../core/services/user.service';
 import { Task, Project } from '../../../core/models/project.model';
-import { User } from '../../../core/models/user.model';
 import { toDateString } from '../../../core/utils/date-utils';
 
 @Component({
@@ -39,13 +42,14 @@ export class TaskDialogComponent implements OnInit {
   loading = false;
   isEditMode = false;
   projects: Project[] = [];
-  users: User[] = [];
+  users: ProjectUser[] = [];
 
   constructor(
     private fb: FormBuilder,
     private taskService: TaskService,
     private projectService: ProjectService,
-    private userService: UserService,
+    private collaboration: CollaborationService,
+    private destroy: DestroyRef,
     private toast: ToastService,
     public dialogRef: MatDialogRef<TaskDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: Task | null
@@ -60,6 +64,7 @@ export class TaskDialogComponent implements OnInit {
       status: [this.data?.status || 'todo'],
       priority: [this.data?.priority || 'medium'],
       assigned_to: [this.data?.assigned_to ?? null],
+      recurrence: [this.data?.recurrence ?? null],
       due_date: [this.data?.due_date || null]
     });
 
@@ -74,8 +79,13 @@ export class TaskDialogComponent implements OnInit {
       });
     }
 
-    this.userService.getUsers({ per_page: 100 }).subscribe({
-      next: (res) => (this.users = res.data)
+    const projectControl = this.form.get('project_id');
+    (projectControl ? projectControl.valueChanges.pipe(startWith(projectControl.value)) : of(this.data!.project_id)).pipe(
+      distinctUntilChanged(), switchMap(id => id ? this.collaboration.members(id).pipe(catchError(() => of(null))) : of(null)),
+      takeUntilDestroyed(this.destroy)
+    ).subscribe(result => {
+      this.users = result ? [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(u => [u.id, u])).values()] : [];
+      if (result && !this.users.some(u => u.id === this.form.value.assigned_to)) this.form.patchValue({ assigned_to: null });
     });
   }
 

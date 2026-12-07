@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @group Projects
@@ -219,7 +220,7 @@ class ProjectController extends Controller
             $project->id
         );
 
-        $project->delete();
+        DB::transaction(fn () => $project->delete());
 
         return response()->json([
             'message' => 'Project deleted successfully',

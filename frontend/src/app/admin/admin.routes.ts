@@ -36,7 +36,7 @@ export const adminRoutes: Routes = [
   },
   {
     path: 'notifications',
-    loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent)
+    loadComponent: () => import('../shared/components/notification-inbox/notification-inbox.component').then(m => m.NotificationInboxComponent)
   },
   {
     path: 'settings',

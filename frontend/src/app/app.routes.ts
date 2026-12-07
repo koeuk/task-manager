@@ -51,6 +51,11 @@ export const routes: Routes = [
         canActivate: [authGuard]
       },
       {
+        path: 'notifications',
+        loadComponent: () => import('./shared/components/notification-inbox/notification-inbox.component').then(m => m.NotificationInboxComponent),
+        canActivate: [authGuard]
+      },
+      {
         path: 'settings',
         loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent),
         canActivate: [authGuard]

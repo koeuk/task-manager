@@ -44,11 +44,8 @@
   <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 max-[600px]:grid-cols-1" *ngIf="!loading && projects.length > 0">
     <mat-card class="project-card flex cursor-pointer flex-col gap-3.5 p-4" *ngFor="let p of projects" (click)="openProject(p)">
       <div class="flex items-start gap-3">
-        <span class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] [&>mat-icon]:!h-5 [&>mat-icon]:!w-5 [&>mat-icon]:!text-xl"
-              [style.color]="p.color || '#64748b'"
-              [style.background]="'color-mix(in srgb, ' + (p.color || '#64748b') + ' 14%, transparent)'">
-          <mat-icon>folder</mat-icon>
-        </span>
+        <mat-icon class="!h-5 !w-5 shrink-0 !text-xl"
+                  [style.color]="p.color || '#64748b'">folder</mat-icon>
 
         <div class="flex min-w-0 flex-1 flex-col items-start gap-[5px]">
           <h3 class="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15.5px] font-semibold text-[#1e293b] dark:text-[#e5e7eb]" [matTooltip]="p.name">{{ p.name }}</h3>

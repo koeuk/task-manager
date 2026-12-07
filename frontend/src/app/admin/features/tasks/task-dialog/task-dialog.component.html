@@ -20,6 +20,8 @@
       <textarea matInput formControlName="description" rows="2"></textarea>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="w-full"><mat-label>Repeat</mat-label><mat-select formControlName="recurrence"><mat-option [value]="null">Does not repeat</mat-option><mat-option value="daily">Daily</mat-option><mat-option value="weekly">Weekly</mat-option><mat-option value="monthly">Monthly</mat-option></mat-select></mat-form-field>
+
     <div class="flex gap-3">
       <mat-form-field appearance="outline">
         <mat-label>Status</mat-label>

@@ -1,64 +1,61 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
-import { TaskService } from './task.service';
+import { DestroyRef, Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BehaviorSubject, Subject, catchError, distinctUntilChanged, merge, of, switchMap, tap, timer } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
-import { Task } from '../models/project.model';
-import { daysFromToday } from '../utils/date-utils';
 
-export interface AppNotification {
+export interface InboxNotification {
   id: number;
-  icon: string;
+  kind: string;
   title: string;
-  subtitle: string;
-  dueDate?: string;
-  overdue: boolean;
+  body: string;
+  project_id: number | null;
+  task_id: number | null;
+  invitation_id: number | null;
+  read_at: string | null;
+  created_at: string;
+  invitation?: { status: string; expires_at: string } | null;
 }
-
-/** How many days ahead counts as "due soon". */
-const DUE_SOON_DAYS = 3;
+export interface InboxPage { data: InboxNotification[]; total: number; unread_count: number; }
+export interface AppNotification extends InboxNotification {
+  icon: string;
+  subtitle: string;
+  overdue: boolean;
+  dueDate?: string;
+  time: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
-  constructor(
-    private taskService: TaskService,
-    private authService: AuthService
-  ) {}
-
-  /**
-   * Builds a real notification feed from the user's own tasks: anything not yet
-   * completed that is overdue or due within the next few days. No fake entries —
-   * an empty feed means there's genuinely nothing needing attention.
-   */
-  loadNotifications(): Observable<AppNotification[]> {
-    if (!this.authService.isAuthenticated()) {
-      return of([]);
-    }
-    return this.taskService.getTasks({ per_page: 100 }).pipe(
-      map(res => this.buildFeed(res?.data ?? [])),
-      catchError(() => of([]))
-    );
+  private api = `${environment.apiUrl}/notifications`;
+  private refresh$ = new Subject<void>();
+  private items = new BehaviorSubject<AppNotification[]>([]);
+  private unread = new BehaviorSubject<number>(0);
+  items$ = this.items.asObservable();
+  unreadCount$ = this.unread.asObservable();
+  constructor(private http: HttpClient, auth: AuthService, destroy: DestroyRef) {
+    auth.currentUser$.pipe(
+      distinctUntilChanged((a, b) => a?.id === b?.id),
+      switchMap(user => {
+        if (!user) return of<InboxPage>({ data: [], total: 0, unread_count: 0 });
+        return merge(timer(0, 60000), this.refresh$).pipe(
+          switchMap(() => this.page(1, 8, true).pipe(
+            catchError(() => of<InboxPage>({ data: [], total: 0, unread_count: 0 }))
+          ))
+        );
+      }),
+      takeUntilDestroyed(destroy)
+    ).subscribe(page => { this.items.next(page.data.map(n => this.toMenuItem(n))); this.unread.next(page.unread_count); });
   }
-
-  private buildFeed(tasks: Task[]): AppNotification[] {
-    // Compare whole days: a task due *today* is "due soon" (days === 0), not overdue.
-    return tasks
-      .filter(t => t.status !== 'completed' && !!t.due_date)
-      .map(t => ({ task: t, days: daysFromToday(t.due_date) }))
-      .filter((x): x is { task: Task; days: number } => x.days !== null && x.days <= DUE_SOON_DAYS)
-      .sort((a, b) => a.days - b.days)
-      .slice(0, 8)
-      .map(({ task, days }) => {
-        const overdue = days < 0;
-        const project = task.project?.name ? ` · ${task.project.name}` : '';
-        return {
-          id: task.id,
-          icon: overdue ? 'error_outline' : 'schedule',
-          title: task.title,
-          subtitle: `${overdue ? 'Overdue' : 'Due soon'}${project}`,
-          dueDate: task.due_date ?? undefined,
-          overdue
-        };
-      });
+  page(page = 1, perPage = 25, unread = false) {
+    const params = new HttpParams().set('page', page).set('per_page', perPage).set('unread', unread ? '1' : '0');
+    return this.http.get<InboxPage>(this.api, { params });
   }
+  refresh() { this.refresh$.next(); }
+  read(id: number) { return this.http.post(`${this.api}/${id}/read`, {}).pipe(tap(() => this.refresh())); }
+  readAll() { return this.http.post(`${this.api}/read-all`, {}).pipe(tap(() => this.refresh())); }
+  loadNotifications() { return this.items$; }
+  icon(kind: string) { return ({ project_invitation: 'group_add', assignment: 'assignment_ind', comment: 'chat_bubble_outline', deadline: 'schedule' } as Record<string, string>)[kind] ?? 'notifications'; }
+  private toMenuItem(n: InboxNotification): AppNotification { return { ...n, icon: this.icon(n.kind), subtitle: n.body, time: n.created_at, overdue: n.kind === 'deadline' && n.title === 'Task overdue' }; }
 }

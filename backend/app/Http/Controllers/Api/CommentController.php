@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Comment;
 use App\Models\Task;
+use App\Services\CollaborationNotifications;
 use Illuminate\Http\Request;
 
 /**
@@ -77,6 +78,10 @@ class CommentController extends Controller
                 $task->project_id,
                 $task->id
             );
+        }
+
+        if ($task) {
+            CollaborationNotifications::task($task, 'comment', 'New task comment', $request->user()->name.': '.mb_substr($comment->comment, 0, 200), $request->user()->id);
         }
 
         return response()->json([

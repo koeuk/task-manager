@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -12,10 +13,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { NotificationService } from '../../core/services/notification.service';
+import { NotificationService, AppNotification } from '../../core/services/notification.service';
 import { AppSettingsService } from '../../core/services/app-settings.service';
 import { Router } from '@angular/router';
-import { relativeTime } from '../../core/utils/time-utils';
 
 interface NavItem {
   title: string;
@@ -24,11 +24,6 @@ interface NavItem {
   badge?: number;
 }
 
-interface AppNotification {
-  icon: string;
-  title: string;
-  time: string;
-}
 
 @Component({
   selector: 'app-admin-layout',
@@ -54,8 +49,6 @@ export class AdminLayoutComponent implements OnInit {
   collapsed = false;
   currentUser$;
 
-  // No notification backend yet — start empty so the badge reflects reality
-  // instead of a hardcoded count. Push items here (or wire a service) as needed.
   notifications: AppNotification[] = [];
   
   navItems: NavItem[] = [
@@ -71,21 +64,15 @@ export class AdminLayoutComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     public themeService: ThemeService,
-    private notificationService: NotificationService,
+    public notificationService: NotificationService,
+    private destroyRef: DestroyRef,
     public appSettings: AppSettingsService
   ) {
     this.currentUser$ = this.authService.currentUser$;
   }
 
   ngOnInit(): void {
-    // Populate the bell with real recent-activity notifications
-    this.notificationService.loadNotifications().subscribe(items => {
-      this.notifications = items.map(n => ({
-        icon: n.icon,
-        title: n.title,
-        time: n.subtitle + (n.time ? ' · ' + relativeTime(n.time) : '')
-      }));
-    });
+    this.notificationService.items$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items => this.notifications = items);
   }
 
 

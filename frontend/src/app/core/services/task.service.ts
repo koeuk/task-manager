@@ -16,6 +16,7 @@ export interface TaskFilters {
 }
 
 export interface TaskPayload {
+  recurrence?: 'daily' | 'weekly' | 'monthly' | null;
   project_id: number;
   task_list_id?: number | null;
   title: string;

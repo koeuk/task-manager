@@ -1,3 +1,8 @@
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { of, startWith, distinctUntilChanged, switchMap, catchError } from 'rxjs';
+import { CollaborationService } from '../../../core/services/collaboration.service';
+import { User } from '../../../core/models/user.model';
 import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -53,6 +58,7 @@ export class TaskFormDialogComponent implements OnInit {
   isEdit = false;
   showProjectSelect = false;
 
+  assignees: User[] = [];
   priorities = PRIORITY_OPTIONS;
   statuses = STATUS_OPTIONS;
 
@@ -64,6 +70,8 @@ export class TaskFormDialogComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private taskService: TaskService,
+    private collaboration: CollaborationService,
+    private destroyRef: DestroyRef,
     private toast: ToastService,
     private dialogRef: MatDialogRef<TaskFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: TaskFormData
@@ -82,11 +90,22 @@ export class TaskFormDialogComponent implements OnInit {
     this.form = this.fb.group({
       title: [t?.title ?? '', [Validators.required, Validators.maxLength(255)]],
       description: [t?.description ?? ''],
+      assigned_to: [t?.assigned_to ?? null],
+      recurrence: [t?.recurrence ?? null],
       project_id: [t?.project_id ?? this.data?.projectId ?? null],
       priority: [t?.priority ?? 'medium', Validators.required],
       status: [t?.status ?? 'todo', Validators.required],
       due_date: [parseApiDate(t?.due_date)],
       estimated_hours: [t?.estimated_hours ?? null]
+    });
+
+    const projectControl = this.form.get('project_id')!;
+    projectControl.valueChanges.pipe(startWith(projectControl.value), distinctUntilChanged(),
+      switchMap(id => id ? this.collaboration.members(id).pipe(catchError(() => of(null))) : of(null)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(result => {
+      this.assignees = result ? [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(u => [u.id, u])).values()] : [];
+      if (result && !this.assignees.some(u => u.id === this.form.value.assigned_to)) this.form.patchValue({ assigned_to: null });
     });
 
     if (this.showProjectSelect) {
@@ -109,6 +128,8 @@ export class TaskFormDialogComponent implements OnInit {
     this.saving = true;
     const base: Partial<TaskPayload> = {
       title: v.title,
+      assigned_to: v.assigned_to,
+      recurrence: v.recurrence,
       description: v.description || null,
       priority: v.priority,
       status: v.status,

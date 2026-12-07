@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
@@ -150,7 +151,7 @@ class UserController extends Controller
             }
         }
 
-        $user->delete();
+        DB::transaction(fn () => $user->delete());
 
         return response()->json([
             'message' => 'User deleted successfully',

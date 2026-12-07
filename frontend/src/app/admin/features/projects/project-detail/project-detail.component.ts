@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { ProjectMembersComponent } from '../../../../shared/components/project-members/project-members.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -59,8 +61,14 @@ export class ProjectDetailComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private projectService: ProjectService
+    private projectService: ProjectService,
+    private dialog: MatDialog
   ) {}
+
+  manageMembers(): void {
+    if (!this.project) return;
+    this.dialog.open(ProjectMembersComponent, { width: '680px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } });
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

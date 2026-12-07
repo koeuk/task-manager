@@ -8,8 +8,11 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskList;
 use App\Models\User;
+use App\Services\CollaborationNotifications;
+use App\Services\TaskRecurrence;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @group Tasks
@@ -147,30 +150,40 @@ class TaskController extends Controller
             'start_date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:start_date',
             'estimated_hours' => 'nullable|numeric|min:0',
+            'recurrence' => 'nullable|in:daily,weekly,monthly',
             'position' => 'nullable|integer',
         ]);
 
         // exists:projects,id only proves the project exists, not that this user
         // may add to it — without this check anyone could plant tasks in any project.
-        $this->authorizeProject($validated['project_id'], $request);
+        return DB::transaction(function () use ($validated, $request) {
+            $project = $this->authorizeProject($validated['project_id'], $request);
+            $this->validateRelations($project, $validated);
+            if (($validated['status'] ?? 'todo') === 'completed') {
+                $validated['completed_at'] = now();
+            }
 
-        $validated['created_by'] = $request->user()->id;
+            $validated['created_by'] = $request->user()->id;
 
-        $task = Task::create($validated);
+            $task = Task::create($validated);
 
-        ActivityLog::record(
-            'task_created',
-            "Created task '{$task->title}'",
-            $task,
-            ['priority' => $task->priority, 'status' => $task->status],
-            $task->project_id,
-            $task->id
-        );
+            ActivityLog::record(
+                'task_created',
+                "Created task '{$task->title}'",
+                $task,
+                ['priority' => $task->priority, 'status' => $task->status],
+                $task->project_id,
+                $task->id
+            );
 
-        return response()->json([
-            'message' => 'Task created successfully',
-            'task' => $task->load(['project', 'taskList', 'creator', 'assignee']),
-        ], 201);
+            CollaborationNotifications::task($task, 'assignment', 'Task assigned', $task->title, $request->user()->id);
+            TaskRecurrence::generate($task);
+
+            return response()->json([
+                'message' => 'Task created successfully',
+                'task' => $task->load(['project.members', 'taskList', 'creator', 'assignee']),
+            ], 201);
+        });
     }
 
     /**
@@ -188,6 +201,10 @@ class TaskController extends Controller
             'creator',
             'assignee',
             'comments.user',
+            'project.members',
+            'checklistItems',
+            'attachments',
+            'dependencies:id,title,status',
         ])->findOrFail($id);
 
         if (! $task->project || ! $task->project->isVisibleTo($request->user())) {
@@ -221,86 +238,101 @@ class TaskController extends Controller
     {
         $task = Task::findOrFail($id);
 
-        $this->authorizeTask($task, $request);
+        return DB::transaction(function () use ($request, $task) {
+            $this->authorizeTask($task, $request);
+            $task = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
 
-        $validated = $request->validate([
-            'task_list_id' => 'nullable|exists:task_lists,id',
-            'title' => 'sometimes|string|max:255',
-            'description' => 'nullable|string',
-            'priority' => 'nullable|in:low,medium,high,critical',
-            'status' => 'nullable|in:todo,in_progress,review,completed',
-            'assigned_to' => 'nullable|exists:users,id',
-            'start_date' => 'nullable|date',
-            // Mirrors the rule in store(); without it an update could set a due
-            // date earlier than the task's own start date.
-            'due_date' => 'nullable|date|after_or_equal:start_date',
-            'estimated_hours' => 'nullable|numeric|min:0',
-            'position' => 'nullable|integer',
-        ]);
+            $validated = $request->validate([
+                'task_list_id' => 'nullable|exists:task_lists,id',
+                'title' => 'sometimes|string|max:255',
+                'description' => 'nullable|string',
+                'priority' => 'nullable|in:low,medium,high,critical',
+                'status' => 'nullable|in:todo,in_progress,review,completed',
+                'assigned_to' => 'nullable|exists:users,id',
+                'start_date' => 'nullable|date',
+                // Mirrors the rule in store(); without it an update could set a due
+                // date earlier than the task's own start date.
+                'due_date' => 'nullable|date|after_or_equal:start_date',
+                'estimated_hours' => 'nullable|numeric|min:0',
+                'recurrence' => 'nullable|in:daily,weekly,monthly',
+                'position' => 'nullable|integer',
+            ]);
 
-        // Auto-set completed_at when status changes to completed
-        if (isset($validated['status']) && $validated['status'] === 'completed' && $task->status !== 'completed') {
-            $validated['completed_at'] = now();
-        } elseif (isset($validated['status']) && $validated['status'] !== 'completed') {
-            $validated['completed_at'] = null;
-        }
-
-        $original = array_intersect_key($task->getOriginal(), $validated);
-        $task->update($validated);
-
-        $changes = $task->getChanges();
-        unset($changes['updated_at']);
-
-        $diff = [];
-        foreach ($changes as $key => $newValue) {
-            $diff[$key] = [
-                'from' => $original[$key] ?? null,
-                'to' => $newValue,
-            ];
-        }
-
-        if (isset($diff['assigned_to'])) {
-            $diff['assigned_to']['from_name'] = $diff['assigned_to']['from'] ? User::find($diff['assigned_to']['from'])?->name : null;
-            $diff['assigned_to']['to_name'] = $diff['assigned_to']['to'] ? User::find($diff['assigned_to']['to'])?->name : null;
-        }
-
-        if (isset($diff['task_list_id'])) {
-            $diff['task_list_id']['from_name'] = $diff['task_list_id']['from'] ? TaskList::find($diff['task_list_id']['from'])?->name : null;
-            $diff['task_list_id']['to_name'] = $diff['task_list_id']['to'] ? TaskList::find($diff['task_list_id']['to'])?->name : null;
-        }
-
-        $action = 'task_updated';
-        $desc = "Updated task '{$task->title}'";
-        if (isset($changes['status'])) {
-            if ($task->status === 'completed') {
-                $action = 'task_completed';
-                $desc = "Completed task '{$task->title}'";
-            } else {
-                $desc = "Moved task '{$task->title}' to ".ucfirst(str_replace('_', ' ', $task->status));
+            $this->validateRelations($task->project, $validated);
+            if (($validated['status'] ?? null) === 'completed' && $task->dependencies()->where('status', '!=', 'completed')->exists()) {
+                throw ValidationException::withMessages(['status' => 'Complete the blocking tasks first.']);
             }
-        } elseif (isset($changes['priority'])) {
-            $desc = "Changed priority of '{$task->title}' to ".ucfirst($task->priority);
-        }
 
-        $properties = [
-            'changes' => $changes,
-            'diff' => $diff,
-        ];
-        if (isset($diff['status'])) {
-            $properties['from_status'] = $diff['status']['from'];
-            $properties['to_status'] = $diff['status']['to'];
-        }
-        if (isset($diff['priority'])) {
-            $properties['from_priority'] = $diff['priority']['from'];
-            $properties['to_priority'] = $diff['priority']['to'];
-        }
+            // Auto-set completed_at when status changes to completed
+            if (isset($validated['status']) && $validated['status'] === 'completed' && $task->status !== 'completed') {
+                $validated['completed_at'] = now();
+            } elseif (isset($validated['status']) && $validated['status'] !== 'completed') {
+                $validated['completed_at'] = null;
+            }
 
-        ActivityLog::record($action, $desc, $task, $properties, $task->project_id, $task->id);
+            $original = array_intersect_key($task->getOriginal(), $validated);
+            $task->update($validated);
 
-        return response()->json([
-            'message' => 'Task updated successfully',
-            'task' => $task->load(['project', 'taskList', 'creator', 'assignee']),
-        ]);
+            $changes = $task->getChanges();
+            unset($changes['updated_at']);
+
+            $diff = [];
+            foreach ($changes as $key => $newValue) {
+                $diff[$key] = [
+                    'from' => $original[$key] ?? null,
+                    'to' => $newValue,
+                ];
+            }
+
+            if (isset($diff['assigned_to'])) {
+                $diff['assigned_to']['from_name'] = $diff['assigned_to']['from'] ? User::find($diff['assigned_to']['from'])?->name : null;
+                $diff['assigned_to']['to_name'] = $diff['assigned_to']['to'] ? User::find($diff['assigned_to']['to'])?->name : null;
+            }
+
+            if (isset($diff['task_list_id'])) {
+                $diff['task_list_id']['from_name'] = $diff['task_list_id']['from'] ? TaskList::find($diff['task_list_id']['from'])?->name : null;
+                $diff['task_list_id']['to_name'] = $diff['task_list_id']['to'] ? TaskList::find($diff['task_list_id']['to'])?->name : null;
+            }
+
+            $action = 'task_updated';
+            $desc = "Updated task '{$task->title}'";
+            if (isset($changes['status'])) {
+                if ($task->status === 'completed') {
+                    $action = 'task_completed';
+                    $desc = "Completed task '{$task->title}'";
+                } else {
+                    $desc = "Moved task '{$task->title}' to ".ucfirst(str_replace('_', ' ', $task->status));
+                }
+            } elseif (isset($changes['priority'])) {
+                $desc = "Changed priority of '{$task->title}' to ".ucfirst($task->priority);
+            }
+
+            $properties = [
+                'changes' => $changes,
+                'diff' => $diff,
+            ];
+            if (isset($diff['status'])) {
+                $properties['from_status'] = $diff['status']['from'];
+                $properties['to_status'] = $diff['status']['to'];
+            }
+            if (isset($diff['priority'])) {
+                $properties['from_priority'] = $diff['priority']['from'];
+                $properties['to_priority'] = $diff['priority']['to'];
+            }
+
+            ActivityLog::record($action, $desc, $task, $properties, $task->project_id, $task->id);
+            if (isset($changes['assigned_to'])) {
+                CollaborationNotifications::task($task, 'assignment', 'Task assignment updated', $task->title, $request->user()->id);
+            }
+            if (isset($changes['status']) && $task->status === 'completed') {
+                TaskRecurrence::generate($task);
+            }
+
+            return response()->json([
+                'message' => 'Task updated successfully',
+                'task' => $task->load(['project.members', 'taskList', 'creator', 'assignee']),
+            ]);
+        });
     }
 
     /**
@@ -325,7 +357,7 @@ class TaskController extends Controller
             $task->id
         );
 
-        $task->delete();
+        DB::transaction(fn () => $task->delete());
 
         return response()->json([
             'message' => 'Task deleted successfully',
@@ -343,10 +375,10 @@ class TaskController extends Controller
     }
 
     /** Same check, for when only the project ID is known (create, reorder). */
-    private function authorizeProject(?int $projectId, Request $request): void
+    private function authorizeProject(?int $projectId, Request $request): Project
     {
         $user = $request->user();
-        $project = Project::find($projectId);
+        $project = Project::whereKey($projectId)->lockForUpdate()->first();
 
         if (! $project || ! $project->isVisibleTo($user)) {
             abort(404);
@@ -354,6 +386,19 @@ class TaskController extends Controller
 
         if (! $project->isWritableBy($user)) {
             abort(403, 'You do not have permission to modify this project.');
+        }
+
+        return $project;
+    }
+
+    private function validateRelations(Project $project, array $data): void
+    {
+        if (! empty($data['task_list_id']) && ! $project->taskLists()->whereKey($data['task_list_id'])->exists()) {
+            throw ValidationException::withMessages(['task_list_id' => 'Choose a list in this project.']);
+        }
+        if (! empty($data['assigned_to']) && $project->owner_id !== (int) $data['assigned_to']
+            && ! $project->members()->where('users.id', $data['assigned_to'])->exists()) {
+            throw ValidationException::withMessages(['assigned_to' => 'Choose a project member.']);
         }
     }
 

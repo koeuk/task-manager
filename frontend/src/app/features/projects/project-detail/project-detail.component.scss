@@ -5,6 +5,16 @@
 //   * surface colours shared between light and dark, kept together so the
 //     kanban columns and cards stay in sync
 
+.overview-filters {
+  mat-form-field {
+    --mat-form-field-container-height: 36px;
+    --mat-form-field-container-vertical-padding: 6px;
+    --mat-form-field-container-text-size: 13px;
+    --mat-form-field-container-text-line-height: 24px;
+    --mat-select-trigger-text-size: 13px;
+  }
+}
+
 .column {
   background: #f1f3f5;
 

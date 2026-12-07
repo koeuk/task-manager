@@ -83,6 +83,11 @@
         </mat-form-field>
       </div>
 
+      <div class="grid grid-cols-2 gap-3 max-[520px]:grid-cols-1">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Assignee</mat-label><mat-select formControlName="assigned_to"><mat-option [value]="null">Unassigned</mat-option><mat-option *ngFor="let user of assignees" [value]="user.id">{{ user.name }}</mat-option></mat-select></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Repeat</mat-label><mat-select formControlName="recurrence"><mat-option [value]="null">Does not repeat</mat-option><mat-option value="daily">Daily</mat-option><mat-option value="weekly">Weekly</mat-option><mat-option value="monthly">Monthly</mat-option></mat-select></mat-form-field>
+      </div>
+
       <!-- Due Date & Estimated Hours Row -->
       <div class="grid grid-cols-2 gap-3 max-[520px]:grid-cols-1">
         <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">

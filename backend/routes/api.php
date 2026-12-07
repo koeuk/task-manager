@@ -6,7 +6,10 @@ use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\KpiController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectMemberController;
+use App\Http\Controllers\Api\TaskCollaborationController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TaskListController;
 use App\Http\Middleware\IsAdmin;
@@ -39,6 +42,25 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         Route::post('/change-password', [AuthController::class, 'changePassword']);
         Route::post('/avatar', [AuthController::class, 'uploadAvatar']);
     });
+
+    // Collaboration: invitations, persistent inbox, and task detail tools.
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read']);
+    Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);
+    Route::post('/projects/{project}/invitations', [ProjectMemberController::class, 'invite']);
+    Route::delete('/projects/{project}/invitations/{invitation}', [ProjectMemberController::class, 'cancel']);
+    Route::put('/projects/{project}/members/{user}', [ProjectMemberController::class, 'update']);
+    Route::delete('/projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
+    Route::post('/invitations/{invitation}/respond', [ProjectMemberController::class, 'respond']);
+    Route::post('/tasks/{task}/checklist', [TaskCollaborationController::class, 'addItem']);
+    Route::patch('/tasks/{task}/checklist/{item}', [TaskCollaborationController::class, 'updateItem']);
+    Route::delete('/tasks/{task}/checklist/{item}', [TaskCollaborationController::class, 'deleteItem']);
+    Route::post('/tasks/{task}/attachments', [TaskCollaborationController::class, 'upload']);
+    Route::get('/tasks/{task}/attachments/{attachment}', [TaskCollaborationController::class, 'download']);
+    Route::delete('/tasks/{task}/attachments/{attachment}', [TaskCollaborationController::class, 'deleteAttachment']);
+    Route::post('/tasks/{task}/dependencies', [TaskCollaborationController::class, 'addDependency']);
+    Route::delete('/tasks/{task}/dependencies/{dependency}', [TaskCollaborationController::class, 'deleteDependency']);
 
     // Projects
     Route::apiResource('projects', ProjectController::class);

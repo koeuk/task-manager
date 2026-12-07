@@ -1,3 +1,4 @@
+import { TaskToolsComponent } from '../../../shared/components/task-tools/task-tools.component';
 import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -29,7 +30,7 @@ import { relativeTime } from '../../../core/utils/time-utils';
   selector: 'app-task-detail-dialog',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
+    TaskToolsComponent, CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatChipsModule,
     MatDividerModule, MatProgressSpinnerModule, MatTooltipModule
   ],
@@ -48,10 +49,17 @@ export class TaskDetailDialogComponent implements OnInit {
   editingCommentId: number | null = null;
   editingText = '';
   changed = false;
+  updatingStatus = false;
 
   /** Current authenticated user ID. */
   get currentUserId(): number | null {
     return this.authService.currentUserValue?.id ?? null;
+  }
+
+  get canWrite(): boolean {
+    const user = this.authService.currentUserValue;
+    const project = this.task?.project;
+    return !!user && (user.role === 'admin' || project?.owner_id === user.id || !!project?.members?.some(m => m.id === user.id && m.pivot?.role === 'editor'));
   }
 
   statusOptions = STATUS_OPTIONS;
@@ -120,13 +128,18 @@ export class TaskDetailDialogComponent implements OnInit {
   }
 
   changeStatus(status: TaskStatus): void {
+    if (!this.canWrite || this.updatingStatus) return;
+    const previous = this.task.status;
+    this.task.status = status;
+    this.updatingStatus = true;
     this.taskService.updateStatus(this.task.id, status).subscribe({
       next: (res) => {
+        this.updatingStatus = false;
         this.task = { ...this.task, ...res.task };
         this.changed = true;
         this.loadActivities();
       },
-      error: () => this.toast.error('Failed to update status')
+      error: err => { this.updatingStatus = false; this.task.status = previous; this.toast.error(err); }
     });
   }
 

@@ -1,0 +1,33 @@
+<div class="mb-5 space-y-5 text-slate-900 dark:text-slate-100" [attr.aria-busy]="busy">
+  <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700" aria-label="Task checklist">
+    <div class="mb-3 flex items-center justify-between"><h3 class="flex items-center gap-2 text-sm font-semibold"><mat-icon class="!text-lg">checklist</mat-icon>Checklist</h3><span class="text-xs text-slate-500 dark:text-slate-400">{{ done }}/{{ task.checklist_items?.length || 0 }}</span></div>
+    <mat-progress-bar *ngIf="task.checklist_items?.length" [value]="progress" class="mb-2"></mat-progress-bar>
+    <div *ngFor="let item of task.checklist_items" class="flex items-center gap-2">
+      <mat-checkbox class="min-w-0 flex-1" [checked]="item.completed" [disabled]="busy || !canWrite" (change)="toggle(item, $event.checked)"><span class="break-words text-sm" [class.line-through]="item.completed">{{ item.title }}</span></mat-checkbox>
+      <button *ngIf="canWrite" mat-icon-button class="icon-btn-sm" [disabled]="busy" (click)="removeItem(item)" [attr.aria-label]="'Remove checklist item ' + item.title"><mat-icon>close</mat-icon></button>
+    </div>
+    <p *ngIf="!task.checklist_items?.length" class="mb-2 text-xs text-slate-500 dark:text-slate-400">Break this task into smaller steps.</p>
+    <form *ngIf="canWrite" (ngSubmit)="addItem()" class="mt-2 flex items-center gap-2"><mat-form-field appearance="outline" class="min-w-0 flex-1" subscriptSizing="dynamic"><mat-label>Add a checklist item</mat-label><input matInput name="checklistTitle" [(ngModel)]="newItem" maxlength="255" [disabled]="busy"></mat-form-field><button mat-icon-button type="submit" aria-label="Add checklist item" [disabled]="busy || !newItem.trim()"><mat-icon>add</mat-icon></button></form>
+  </section>
+  <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700" aria-label="Task attachments">
+    <div class="mb-2 flex items-center justify-between"><h3 class="flex items-center gap-2 text-sm font-semibold"><mat-icon class="!text-lg">attach_file</mat-icon>Attachments</h3><button *ngIf="canWrite" mat-button (click)="fileInput.click()" [disabled]="busy">Upload</button></div>
+    <input #fileInput type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip" (change)="upload(fileInput)">
+    <p class="text-xs text-slate-500 dark:text-slate-400">Private to project members · documents and images up to 10 MB.</p>
+    <div *ngFor="let file of task.attachments" class="mt-2 flex items-center gap-2"><button mat-button class="!min-w-0 flex-1 overflow-hidden" (click)="download(file)"><span class="block truncate">{{ file.name }}</span></button><span class="text-xs text-slate-500 dark:text-slate-400">{{ file.size / 1024 | number:'1.0-0' }} KB</span><button *ngIf="canWrite" mat-icon-button class="icon-btn-sm" [disabled]="busy" (click)="removeFile(file)" [attr.aria-label]="'Delete attachment ' + file.name"><mat-icon>delete_outline</mat-icon></button></div>
+  </section>
+  <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700" aria-label="Task schedule">
+    <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold"><mat-icon class="!text-lg">event_repeat</mat-icon>Repeat</h3>
+    <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic"><mat-label>Repeat frequency</mat-label><mat-select [value]="task.recurrence || null" [disabled]="busy || !canWrite" (selectionChange)="repeat($event.value)"><mat-option [value]="null">Does not repeat</mat-option><mat-option value="daily">Daily</mat-option><mat-option value="weekly">Weekly</mat-option><mat-option value="monthly">Monthly</mat-option></mat-select></mat-form-field>
+    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Completing this task creates its next occurrence with checklist items reset. Dates advance from this occurrence; attachments and blockers stay here.</p>
+    <p *ngIf="task.recurrence_generated_at" class="mt-2 text-xs text-slate-500 dark:text-slate-400">The next occurrence has already been created.</p>
+  </section>
+  <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700" aria-label="Task dependencies">
+    <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold"><mat-icon class="!text-lg">account_tree</mat-icon>Blocked by</h3>
+    <p class="mb-3 text-xs" [ngClass]="blocked ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400'">{{ blocked ? 'Finish the blocking tasks before completing this task.' : 'No unfinished blockers.' }}</p>
+    <div *ngFor="let blocker of task.dependencies" class="mb-2 flex items-center gap-2"><mat-icon [class.text-emerald-500]="blocker.status === 'completed'" class="!text-lg">{{ blocker.status === 'completed' ? 'check_circle' : 'hourglass_empty' }}</mat-icon><span class="min-w-0 flex-1 break-words text-sm">{{ blocker.title }}</span><button *ngIf="canWrite" mat-icon-button class="icon-btn-sm" [disabled]="busy" (click)="removeBlocker(blocker.id)" [attr.aria-label]="'Remove blocker ' + blocker.title"><mat-icon>close</mat-icon></button></div>
+    <ng-container *ngIf="canWrite && task.status !== 'completed'">
+      <form (ngSubmit)="findTasks()" class="mb-2 flex items-center gap-2"><mat-form-field appearance="outline" class="min-w-0 flex-1" subscriptSizing="dynamic"><mat-label>Find a task in this project</mat-label><input matInput name="blockerSearch" [(ngModel)]="search"></mat-form-field><button mat-icon-button type="submit" aria-label="Find blocking tasks"><mat-icon>search</mat-icon></button></form>
+      <div class="flex items-center gap-2"><mat-form-field appearance="outline" class="min-w-0 flex-1" subscriptSizing="dynamic"><mat-label>Blocking task</mat-label><mat-select [(ngModel)]="blockerId" [disabled]="busy"><mat-option *ngFor="let candidate of candidates" [value]="candidate.id">{{ candidate.title }}</mat-option></mat-select></mat-form-field><button mat-icon-button (click)="addBlocker()" aria-label="Add blocker" [disabled]="busy || !blockerId"><mat-icon>add_link</mat-icon></button></div>
+    </ng-container>
+  </section>
+</div>

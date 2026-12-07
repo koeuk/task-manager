@@ -1,3 +1,4 @@
+import type { TaskToolsData, ProjectMember } from '../services/collaboration.service';
 import { User } from './user.model';
 
 export type ProjectStatus = 'planning' | 'active' | 'on_hold' | 'completed' | 'archived';
@@ -9,7 +10,7 @@ export interface Project {
   workspace_id?: number;
   owner_id?: number;
   owner?: User;
-  members?: User[];
+  members?: ProjectMember[];
   name: string;
   description?: string | null;
   color?: string | null;
@@ -33,7 +34,9 @@ export interface TaskList {
   updated_at?: string;
 }
 
-export interface Task {
+export interface Task extends TaskToolsData {
+  recurrence?: 'daily' | 'weekly' | 'monthly' | null;
+  recurrence_generated_at?: string | null;
   id: number;
   project_id: number;
   task_list_id?: number | null;

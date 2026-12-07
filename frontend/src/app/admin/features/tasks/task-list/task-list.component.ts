@@ -1,3 +1,5 @@
+import { TaskDetailDialogComponent } from '../../../../features/tasks/task-detail-dialog/task-detail-dialog.component';
+import { Task as UserTask } from '../../../../core/models/project.model';
 import { Component, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -148,6 +150,14 @@ export class TaskListComponent implements OnInit {
 
   loadTasks(): void {
     this.load$.next();
+  }
+
+  viewTask(task: Task): void {
+    this.taskService.getTask(task.id).subscribe({ next: details => {
+      this.dialog.open(TaskDetailDialogComponent, {
+        data: { task: details as UserTask }, width: '620px', maxWidth: '100vw', height: '100vh', maxHeight: '100vh', position: { right: '0', top: '0' }, panelClass: 'drawer-panel'
+      }).afterClosed().subscribe(result => { if (result) this.loadTasks(); });
+    }, error: error => this.toast.error(error) });
   }
 
   openDialog(task?: Task): void {

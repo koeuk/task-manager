@@ -6,12 +6,14 @@
   <!-- Top Navigation & Header Bar -->
   <div class="mb-4 flex flex-wrap items-start justify-between gap-4">
     <div class="flex items-start gap-3 min-w-0 flex-1">
+      <button mat-icon-button class="mini shrink-0" (click)="goBack()"
+              matTooltip="Back to Projects" aria-label="Back to Projects">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2.5">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
-                [style.background]="project.color || '#3b82f6'">
-            <mat-icon class="!h-5 !w-5 !text-xl">folder</mat-icon>
-          </span>
+          <mat-icon class="!h-5 !w-5 shrink-0 !text-xl"
+                    [style.color]="project.color || '#3b82f6'">folder</mat-icon>
           <h1 class="m-0 text-[24px] font-bold tracking-[-0.02em] text-[#1e293b] dark:text-[#e5e7eb] truncate">
             {{ project.name }}
           </h1>
@@ -33,19 +35,20 @@
     </div>
 
     <!-- Actions -->
-    <div class="flex items-center gap-2">
-      <button mat-stroked-button (click)="editProject()" class="!rounded-xl !text-xs font-semibold">
+    <div class="flex flex-wrap items-center gap-2">
+      <button mat-stroked-button (click)="manageMembers()"><mat-icon>group</mat-icon> Members</button>
+      <button *ngIf="canWriteProject" mat-stroked-button (click)="editProject()" class="!rounded-xl !text-xs font-semibold">
         <mat-icon class="!h-4 !w-4 !text-base">edit</mat-icon> Edit
       </button>
-      <button mat-flat-button color="primary" (click)="addTask(columns[0])" class="!rounded-xl !text-xs font-semibold">
+      <button *ngIf="canWriteProject" mat-flat-button color="primary" (click)="addTask(columns[0])" class="!rounded-xl !text-xs font-semibold">
         <mat-icon class="!h-4 !w-4 !text-base">add</mat-icon> New Task
       </button>
-      <button mat-icon-button [matMenuTriggerFor]="projMenu" aria-label="More actions">
+      <button *ngIf="canWriteProject" mat-icon-button [matMenuTriggerFor]="projMenu" aria-label="More actions">
         <mat-icon>more_vert</mat-icon>
       </button>
       <mat-menu #projMenu="matMenu">
         <button mat-menu-item (click)="editProject()"><mat-icon>edit</mat-icon><span>Edit project</span></button>
-        <button mat-menu-item (click)="deleteProject()"><mat-icon color="warn">delete</mat-icon><span>Delete project</span></button>
+        <button *ngIf="canDeleteProject" mat-menu-item (click)="deleteProject()"><mat-icon color="warn">delete</mat-icon><span>Delete project</span></button>
       </mat-menu>
     </div>
   </div>
@@ -93,7 +96,7 @@
           <span class="col-name text-sm font-semibold dark:text-[#e5e7eb]">{{ col.name }}</span>
           <span class="col-count rounded-[10px] bg-black/10 px-2 text-xs text-black/60">{{ col.tasks.length }}</span>
           <span class="flex-1"></span>
-          <button *ngIf="!col.isVirtual" mat-icon-button class="mini" [matMenuTriggerFor]="listMenu" aria-label="List actions">
+          <button *ngIf="!col.isVirtual && canWriteProject" mat-icon-button class="mini" [matMenuTriggerFor]="listMenu" aria-label="List actions">
             <mat-icon>more_horiz</mat-icon>
           </button>
           <mat-menu #listMenu="matMenu">
@@ -116,9 +119,9 @@
         </div>
       </div>
 
-      <div class="task-list min-h-10 overflow-y-auto px-2 pb-2 pt-1" cdkDropList [cdkDropListData]="col.tasks"
+      <div class="task-list min-h-10 overflow-y-auto px-2 pb-2 pt-1" cdkDropList [cdkDropListDisabled]="!canWriteProject" [cdkDropListData]="col.tasks"
            (cdkDropListDropped)="drop($event, col)">
-        <div class="task-card mb-2 flex cursor-pointer gap-2.5 rounded-xl border px-3 py-2.5" *ngFor="let task of col.tasks" cdkDrag (click)="openTask(task)">
+        <div class="task-card mb-2 flex cursor-pointer gap-2.5 rounded-xl border px-3 py-2.5" *ngFor="let task of col.tasks" cdkDrag [cdkDragDisabled]="!canWriteProject" (click)="openTask(task)">
           <span class="min-h-[28px] w-[3px] shrink-0 self-stretch rounded-sm" [style.background]="priorityColor(task.priority)"
                 [matTooltip]="priorityLabel(task.priority) + ' priority'"></span>
 
@@ -146,13 +149,13 @@
         <div class="empty-col py-4 text-center text-[13px] text-black/35" *ngIf="col.tasks.length === 0">No tasks</div>
       </div>
 
-      <button *ngIf="!col.isVirtual" mat-button class="add-task-btn !mx-2 !mb-2 !justify-start" (click)="addTask(col)">
+      <button *ngIf="!col.isVirtual && canWriteProject" mat-button class="add-task-btn !mx-2 !mb-2 !justify-start" (click)="addTask(col)">
         <mat-icon>add</mat-icon> Add task
       </button>
     </div>
 
     <div class="w-72 min-w-[288px]">
-      <button *ngIf="!addingList" mat-stroked-button class="add-list-btn !w-full" (click)="startAddList()">
+      <button *ngIf="!addingList && canWriteProject" mat-stroked-button class="add-list-btn !w-full" (click)="startAddList()">
         <mat-icon>add</mat-icon> Add list
       </button>
       <div class="new-list-box rounded-xl p-3" *ngIf="addingList">
@@ -337,13 +340,13 @@
             </div>
 
             <!-- Filters -->
-            <div class="flex flex-wrap items-center gap-2">
-              <mat-form-field appearance="outline" class="!w-44" subscriptSizing="dynamic">
+            <div class="overview-filters flex flex-wrap items-center gap-2">
+              <mat-form-field appearance="outline" class="!w-40" subscriptSizing="dynamic">
                 <mat-icon matPrefix class="!text-slate-400 !text-[18px] !w-4 !h-4 mr-1">search</mat-icon>
                 <input matInput [(ngModel)]="overviewSearch" placeholder="Search tasks">
               </mat-form-field>
 
-              <mat-form-field appearance="outline" class="!w-32" subscriptSizing="dynamic">
+              <mat-form-field appearance="outline" class="!w-[120px]" subscriptSizing="dynamic">
                 <mat-select [(value)]="overviewStatusFilter" placeholder="Status">
                   <mat-option value="">All Statuses</mat-option>
                   <mat-option value="todo">To Do</mat-option>
@@ -353,7 +356,7 @@
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline" class="!w-32" subscriptSizing="dynamic">
+              <mat-form-field appearance="outline" class="!w-[120px]" subscriptSizing="dynamic">
                 <mat-select [(value)]="overviewPriorityFilter" placeholder="Priority">
                   <mat-option value="">All Priorities</mat-option>
                   <mat-option value="critical">Critical</mat-option>

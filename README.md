@@ -21,6 +21,12 @@ task-management/
 - Update task status (todo, in_progress, review, completed)
 - Set task priorities (low, medium, high, critical)
 - Filter and search tasks
+- Invite existing accounts to projects with viewer/editor access and seven-day acceptance
+- Persistent notification inbox for invitations, assignments, comments, and due dates
+- Task checklists with completion progress
+- Private task attachments with authenticated downloads (up to 10 MB)
+- Daily, weekly, and monthly tasks that generate their next occurrence on completion
+- Same-project task dependencies with cycle checks and blocked-completion validation
 
 ### Admin Features
 - Dashboard with system statistics
@@ -213,3 +219,53 @@ php artisan storage:link && php artisan config:cache && php artisan route:cache
 
 Point the web server's document root at `backend/public`. The production build uses the
 same-origin relative API URL `/api`, so no domains need configuring.
+
+
+### Collaboration setup and behavior
+
+Run `php artisan migrate --force` from `backend/` before serving this version. The
+migration adds collaboration tables and recurrence fields without changing existing
+project memberships or task data.
+
+- Open **Project → Members** to invite a registered email, change access, remove a
+  member, or cancel a pending invitation. The recipient accepts or declines in
+  **Notifications**. Invitations expire after seven days. Viewers can read and
+  comment; editors can also modify tasks and project details. Membership and project
+  deletion remain restricted to the owner and admins. Removing a member unassigns
+  their project tasks. Invitations are in-app; this release does not send email.
+- Both notification bells show the persisted unread count and refresh every minute.
+  The inbox supports individual and bulk read actions. Assignment and comment
+  notifications are delivered to the assignee/creator where applicable, excluding
+  the actor and people who no longer have project access.
+- Task details contain checklists, attachments, repeat frequency, and blockers.
+  Admins can open the same details from the task row's **View task details** action.
+  Downloads require a current session and project access. Files are stored under
+  `backend/storage/app/private/task-attachments`, never the public storage link.
+- Completing a repeating task generates one successor. Dates advance from the old
+  dates (or today if no due date), monthly dates clamp to the last valid day, and
+  checklist titles carry forward unchecked. Attachments, comments, and dependencies
+  stay with the old occurrence. Reopening and completing it again does not create
+  another successor. Set the new occurrence's repeat frequency to “Does not repeat”
+  to stop a series.
+- A task cannot depend on itself, another project's task, or a dependency that
+  creates a cycle. All blockers must be completed before the task can be completed.
+
+Enable Laravel's scheduler on the deployment host for deadline reminders:
+
+```cron
+* * * * * cd /path/to/task-management/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+`tasks:remind` runs daily at 08:00 in `REMINDER_TIMEZONE` (default `UTC`; for Cambodia,
+set `REMINDER_TIMEZONE=Asia/Phnom_Penh` and rebuild the config cache). It creates
+in-app reminders for overdue tasks and tasks due within three days, with one reminder
+per recipient/task/due-date/calendar-day. Run `php artisan tasks:remind` manually to
+verify scheduling. No queue worker or mail service is needed for these notifications.
+
+Preserve `storage/app/private` across deployments and back it up with the database.
+For ephemeral hosting, mount persistent storage there before enabling uploads.
+Configure PHP's `upload_max_filesize` to at least `10M` and `post_max_size` higher
+than `10M`, along with the web server's request-body limit.
+
+The backend feature tests run with `php artisan test`; PHP's SQLite PDO extension
+is required for the isolated in-memory test database.
