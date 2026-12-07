@@ -36,6 +36,24 @@
 
     <!-- Actions -->
     <div class="flex flex-wrap items-center gap-2">
+      <div *ngIf="joinedMembers.length" class="mr-2 flex -space-x-2" role="group" aria-label="Project members">
+        <button *ngFor="let member of joinedMembers | slice:0:4"
+                type="button" (click)="manageMembers()"
+                [matTooltip]="member.name + (member.id === project.owner_id ? ' (Owner)' : '')"
+                [attr.aria-label]="'View project members: ' + member.name"
+                class="relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-solid border-white bg-slate-200 p-0 text-xs font-semibold text-slate-700 outline-none transition-colors hover:z-10 hover:border-slate-400 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-[#0f1120] dark:bg-slate-700 dark:text-slate-100 dark:hover:border-slate-400">
+          <img *ngIf="member.avatar && !brokenMemberAvatars.has(member.avatar); else memberFallback"
+               [src]="member.avatar" alt="" class="h-full w-full object-cover"
+               (error)="brokenMemberAvatars.add(member.avatar!)">
+          <ng-template #memberFallback>{{ memberInitials(member.name) }}</ng-template>
+        </button>
+        <button *ngIf="joinedMembers.length > 4" type="button" (click)="manageMembers()"
+                [matTooltip]="(joinedMembers.length - 4) + ' more members'"
+                [attr.aria-label]="'View ' + (joinedMembers.length - 4) + ' more project members'"
+                class="relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-solid border-white bg-slate-100 p-0 text-xs font-semibold text-slate-600 outline-none transition-colors hover:z-10 hover:border-slate-400 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-[#0f1120] dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-400">
+          +{{ joinedMembers.length - 4 }}
+        </button>
+      </div>
       <button mat-stroked-button (click)="manageMembers()"><mat-icon>group</mat-icon> Members</button>
       <button *ngIf="can('edit_project')" mat-stroked-button (click)="editProject()" class="!rounded-xl !text-xs font-semibold">
         <mat-icon class="!h-4 !w-4 !text-base">edit</mat-icon> Edit

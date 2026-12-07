@@ -24,6 +24,7 @@ import { ComponentType } from '@angular/cdk/portal';
 import { Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { Project, Task } from '../../../core/models/project.model';
+import { User } from '../../../core/models/user.model';
 import { ActivityLog } from '../../../core/models/activity.model';
 import { ProjectService } from '../../../core/services/project.service';
 import { ActivityService } from '../../../core/services/activity.service';
@@ -66,6 +67,7 @@ export class ProjectDetailComponent implements OnInit {
   columns: BoardColumn[] = [];
   loading = true;
   loadError = false;
+  brokenMemberAvatars = new Set<string>();
   projectId!: number;
 
   activeTab: 'board' | 'overview' | 'activity' = 'board';
@@ -103,6 +105,15 @@ export class ProjectDetailComponent implements OnInit {
     private toast: ToastService,
     private writeGuard: WriteGuardService
   ) {}
+
+  get joinedMembers(): User[] {
+    const people = [this.project?.owner, ...(this.project?.members ?? [])];
+    return [...new Map(people.filter((person): person is User => !!person).map(person => [person.id, person])).values()];
+  }
+
+  memberInitials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || '?';
+  }
 
   can(permission: ProjectPermission): boolean {
     return hasProjectPermission(this.project ?? undefined, this.authService.currentUserValue, permission);
