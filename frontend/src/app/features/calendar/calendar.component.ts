@@ -10,6 +10,7 @@ import { TaskService } from '../../core/services/task.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Task } from '../../core/models/project.model';
 import { TaskDetailDialogComponent } from '../tasks/task-detail-dialog/task-detail-dialog.component';
+import { statusLabel, statusColor, priorityColor, priorityLabel } from '../../core/utils/task-meta';
 
 interface CalendarDay {
   date: Date;
@@ -38,6 +39,15 @@ export class CalendarComponent implements OnInit {
   days: CalendarDay[] = [];
   monthLabel = '';
   loading = true;
+  statusLabel = statusLabel;
+  statusColor = statusColor;
+  priorityColor = priorityColor;
+  priorityLabel = priorityLabel;
+  brokenAvatars = new Set<string>();
+
+  initials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || '?';
+  }
 
   private viewDate = new Date();
   private tasksByDay = new Map<string, Task[]>();
