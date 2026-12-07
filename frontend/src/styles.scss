@@ -403,13 +403,12 @@ mat-card.mat-mdc-card {
   border: 1px solid #edeff2;
   border-radius: 16px;
   box-shadow: none !important;
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  // `backwards` holds the start frame during any delay but releases after, so
-  // the entrance transform never blocks the :hover lift.
+  transition: border-color 0.25s ease;
+  // Release the entrance animation after it finishes.
   animation: card-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
   &:hover {
-    transform: translateY(-3px);
+    border-color: #94a3b8;
   }
 }
 
@@ -423,8 +422,6 @@ mat-card.mat-mdc-card {
   mat-card.mat-mdc-card {
     animation: none;
     transition: none;
-
-    &:hover { transform: none; }
   }
 }
 
@@ -482,6 +479,8 @@ body.dark-theme {
     background: #171d2e;
     color: #e5e7eb;
     border-color: #262c40;
+
+    &:hover { border-color: #64748b; }
   }
 
   // Dialog surfaces in dark mode
