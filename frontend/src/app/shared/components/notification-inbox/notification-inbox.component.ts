@@ -13,7 +13,7 @@ import { InboxNotification, NotificationService } from '../../../core/services/n
 import { CollaborationService } from '../../../core/services/collaboration.service';
 import { TaskService } from '../../../core/services/task.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { TaskDetailDialogComponent } from '../../../features/tasks/task-detail-dialog/task-detail-dialog.component';
+import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../../../features/tasks/task-detail-dialog/task-detail-dialog.component';
 
 @Component({
   selector: 'app-notification-inbox', standalone: true,
@@ -53,7 +53,7 @@ export class NotificationInboxComponent implements OnInit {
     if (!item.read_at) this.read(item);
     if (item.task_id) {
       this.tasks.getTask(item.task_id).subscribe({ next: task => this.dialog.open(TaskDetailDialogComponent, {
-        data: { task }, width: '620px', maxWidth: '100vw', height: '100vh', maxHeight: '100vh', position: { right: '0', top: '0' }, panelClass: 'drawer-panel'
+        ...TASK_DETAIL_DRAWER, data: { task }
       }), error: () => this.toast.error('This task is no longer available.') });
     } else if (item.project_id) {
       this.router.navigate([this.router.url.startsWith('/admin') ? '/admin/projects' : '/projects', item.project_id]);

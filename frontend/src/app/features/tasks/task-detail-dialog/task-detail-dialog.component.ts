@@ -3,7 +3,7 @@ import { TaskToolsComponent } from '../../../shared/components/task-tools/task-t
 import { Component, ElementRef, Inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, FormControl, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
-import { MatDialog, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogConfig, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -31,6 +31,15 @@ import { parseApiDate } from '../../../core/utils/date-utils';
 
 type EditableTaskField = 'title' | 'description' | 'priority' | 'status' | 'assigned_to' | 'due_date' | 'estimated_hours';
 interface TaskField { key: EditableTaskField; label: string; type: 'text' | 'textarea' | 'select' | 'date' | 'number'; }
+
+export const TASK_DETAIL_DRAWER: MatDialogConfig<{ task: Task }> = {
+  position: { right: '0', top: '0' },
+  width: '880px',
+  maxWidth: '100vw',
+  height: '100dvh',
+  maxHeight: '100dvh',
+  panelClass: ['drawer-panel', 'task-detail-panel']
+};
 
 @Component({
   selector: 'app-task-detail-dialog',

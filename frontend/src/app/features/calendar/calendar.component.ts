@@ -9,7 +9,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TaskService } from '../../core/services/task.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Task } from '../../core/models/project.model';
-import { TaskDetailDialogComponent } from '../tasks/task-detail-dialog/task-detail-dialog.component';
+import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../tasks/task-detail-dialog/task-detail-dialog.component';
 import { statusLabel, statusColor, priorityColor, priorityLabel } from '../../core/utils/task-meta';
 
 interface CalendarDay {
@@ -156,12 +156,7 @@ export class CalendarComponent implements OnInit {
 
   openTask(task: Task): void {
     this.dialog.open(TaskDetailDialogComponent, {
-      position: { right: '0', top: '0' },
-      height: '100vh',
-      maxHeight: '100vh',
-      width: '560px',
-      maxWidth: '100vw',
-      panelClass: 'drawer-panel',
+      ...TASK_DETAIL_DRAWER,
       data: { task }
     })
       .afterClosed().subscribe(result => { if (result) this.loadTasks(); });

@@ -25,7 +25,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { WriteGuardService } from '../../../core/services/write-guard.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { TaskFormDialogComponent } from '../task-form-dialog/task-form-dialog.component';
-import { TaskDetailDialogComponent } from '../task-detail-dialog/task-detail-dialog.component';
+import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../task-detail-dialog/task-detail-dialog.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   STATUS_OPTIONS, PRIORITY_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor
@@ -201,12 +201,7 @@ export class TaskListComponent implements OnInit {
   openTask(task: Task): void {
     // Read-only view — no write guard; the dialog guards its own actions.
     this.openDialog(TaskDetailDialogComponent, {
-      position: { right: '0', top: '0' },
-      height: '100vh',
-      maxHeight: '100vh',
-      width: '560px',
-      maxWidth: '100vw',
-      panelClass: 'drawer-panel',
+      ...TASK_DETAIL_DRAWER,
       data: { task }
     }).subscribe(() => this.loadTasks());
   }

@@ -26,7 +26,7 @@ import { TaskService } from '../../core/services/task.service';
 import { ProjectService } from '../../core/services/project.service';
 import { Task, Project } from '../../core/models/project.model';
 import { TaskFormDialogComponent } from '../tasks/task-form-dialog/task-form-dialog.component';
-import { TaskDetailDialogComponent } from '../tasks/task-detail-dialog/task-detail-dialog.component';
+import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../tasks/task-detail-dialog/task-detail-dialog.component';
 import { ProjectFormDialogComponent } from '../projects/project-form-dialog/project-form-dialog.component';
 import {
   priorityColor, priorityLabel, projectStatusColor, statusColor, statusLabel,
@@ -344,12 +344,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   openTask(task: Task): void {
     // Read-only view — no write guard; the dialog guards its own actions.
     this.openDialog(TaskDetailDialogComponent, {
-      position: { right: '0', top: '0' },
-      height: '100vh',
-      maxHeight: '100vh',
-      width: '560px',
-      maxWidth: '100vw',
-      panelClass: 'drawer-panel',
+      ...TASK_DETAIL_DRAWER,
       data: { task }
     }).subscribe(() => this.refresh());
   }
