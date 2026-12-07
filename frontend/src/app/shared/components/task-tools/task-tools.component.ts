@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,33 +6,26 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, finalize } from 'rxjs';
 import { Task } from '../../../core/models/project.model';
 import { CollaborationService, Attachment, ChecklistItem, TaskToolsData } from '../../../core/services/collaboration.service';
-import { TaskService } from '../../../core/services/task.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-task-tools', standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
   templateUrl: './task-tools.component.html'
 })
-export class TaskToolsComponent implements OnInit {
+export class TaskToolsComponent {
   @Input({ required: true }) task!: Task & TaskToolsData;
   @Input() canWrite = false;
   @Output() changed = new EventEmitter<void>();
   busy = false;
   newItem = '';
-  search = '';
-  candidates: Task[] = [];
-  blockerId: number | null = null;
-  constructor(private api: CollaborationService, private tasks: TaskService, private toast: ToastService) {}
-  ngOnInit() { if (this.canWrite) this.findTasks(); }
+  constructor(private api: CollaborationService, private toast: ToastService) {}
   get done() { return (this.task.checklist_items ?? []).filter(i => i.completed).length; }
   get progress() { return this.task.checklist_items?.length ? this.done * 100 / this.task.checklist_items.length : 0; }
-  get blocked() { return (this.task.dependencies ?? []).some(t => t.status !== 'completed'); }
   run<T>(request: Observable<T>, next: (value: T) => void, onError?: () => void) {
     if (this.busy) return;
     this.busy = true;
@@ -63,20 +56,4 @@ export class TaskToolsComponent implements OnInit {
     }, error: () => this.toast.error('Could not download attachment.') });
   }
   removeFile(file: Attachment) { this.run(this.api.deleteAttachment(this.task.id, file.id), () => this.task.attachments = this.task.attachments?.filter(f => f.id !== file.id)); }
-  repeat(value: Task['recurrence']) {
-    const previous = this.task.recurrence;
-    this.task.recurrence = value;
-    this.run(this.tasks.updateTask(this.task.id, { recurrence: value }), result => { this.task.recurrence = result.task.recurrence; this.toast.success('Repeat setting saved'); }, () => this.task.recurrence = previous);
-  }
-  findTasks() {
-    this.tasks.getTasks({ project_id: this.task.project_id, search: this.search.trim(), per_page: 100 }).subscribe({
-      next: result => this.candidates = result.data.filter(t => t.id !== this.task.id && !(this.task.dependencies ?? []).some(d => d.id === t.id)),
-      error: err => this.toast.error(err)
-    });
-  }
-  addBlocker() {
-    if (!this.blockerId) return;
-    this.run(this.api.addDependency(this.task.id, this.blockerId), dependencies => { this.task.dependencies = dependencies; this.blockerId = null; this.findTasks(); });
-  }
-  removeBlocker(id: number) { this.run(this.api.deleteDependency(this.task.id, id), () => { this.task.dependencies = this.task.dependencies?.filter(d => d.id !== id); this.findTasks(); }); }
 }

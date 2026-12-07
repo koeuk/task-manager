@@ -23,7 +23,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { ComponentType } from '@angular/cdk/portal';
 import { Observable, Subscription } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { filter, finalize } from 'rxjs/operators';
 import { Project, Task } from '../../../core/models/project.model';
 import { User } from '../../../core/models/user.model';
 import { ActivityLog } from '../../../core/models/activity.model';
@@ -74,6 +74,7 @@ export class ProjectDetailComponent implements OnInit {
   activeTab: 'board' | 'overview' | 'activity' = 'board';
   isDetailsPage = false;
   boardAssignee: 'all' | 'unassigned' | number = 'all';
+  reordering = false;
   overviewSearch = '';
   overviewStatusFilter = '';
   overviewPriorityFilter = '';
@@ -424,7 +425,7 @@ export class ProjectDetailComponent implements OnInit {
 
   // ---- Drag & drop ----
   drop(event: CdkDragDrop<Task[]>, targetColumn: BoardColumn): void {
-    if (!this.canWriteProject || this.boardAssignee !== 'all') return;
+    if (!this.canWriteProject || this.reordering) return;
     if (event.previousContainer === event.container) {
       if (event.previousIndex === event.currentIndex) return;
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
@@ -440,16 +441,26 @@ export class ProjectDetailComponent implements OnInit {
 
   private persistColumns(cols: BoardColumn[]): void {
     const payload: ReorderItem[] = [];
+    const allTasks = this.project?.tasks ?? this.project?.task_lists?.flatMap(list => list.tasks ?? []) ?? [];
     cols.forEach(col => {
-      col.tasks.forEach((task, index) => {
+      // Replace visible task slots in the complete column. Hidden tasks keep
+      // their relative order and receive distinct positions in the payload.
+      const visibleIds = new Set(col.tasks.map(task => task.id));
+      let visibleIndex = 0;
+      const ordered = allTasks
+        .filter(task => (task.task_list_id ?? null) === col.id)
+        .sort(this.byPosition)
+        .map(task => visibleIds.has(task.id) ? col.tasks[visibleIndex++] : task);
+      ordered.forEach((task, index) => {
         task.position = index;
         payload.push({ id: task.id, position: index, task_list_id: col.id });
       });
     });
     if (payload.length === 0) return;
-    this.taskService.reorderTasks(payload).subscribe({
+    this.reordering = true;
+    this.taskService.reorderTasks(payload).pipe(finalize(() => this.reordering = false)).subscribe({
       error: () => {
-        this.toast.success('Failed to save order — refreshing');
+        this.toast.error('Failed to save order — refreshing');
         this.loadProject();
       }
     });
