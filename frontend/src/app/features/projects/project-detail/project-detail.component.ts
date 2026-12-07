@@ -73,6 +73,7 @@ export class ProjectDetailComponent implements OnInit {
 
   activeTab: 'board' | 'overview' | 'activity' = 'board';
   isDetailsPage = false;
+  boardAssignee: 'all' | 'unassigned' | number = 'all';
   overviewSearch = '';
   overviewStatusFilter = '';
   overviewPriorityFilter = '';
@@ -371,15 +372,22 @@ export class ProjectDetailComponent implements OnInit {
 
   private byPosition = (a: Task, b: Task) => (a.position ?? 0) - (b.position ?? 0);
 
+  filterBoard(): void {
+    if (this.project) this.buildColumns(this.project);
+  }
+
   buildColumns(project: Project): void {
     const lists = (project.task_lists ?? []).slice().sort((a, b) => a.position - b.position);
+    const tasks = (project.tasks ?? lists.flatMap(list => list.tasks ?? [])).filter(task =>
+      this.boardAssignee === 'all' || (this.boardAssignee === 'unassigned'
+        ? task.assigned_to == null : task.assigned_to === this.boardAssignee));
     const cols: BoardColumn[] = lists.map(l => ({
       id: l.id,
       name: l.name,
       position: l.position,
-      tasks: (l.tasks ?? []).slice().sort(this.byPosition)
+      tasks: tasks.filter(task => task.task_list_id === l.id).sort(this.byPosition)
     }));
-    const unassigned = (project.tasks ?? []).filter(t => !t.task_list_id).sort(this.byPosition);
+    const unassigned = tasks.filter(t => !t.task_list_id).sort(this.byPosition);
     cols.push({ id: null, name: 'Unassigned', position: 9999, tasks: unassigned, isVirtual: true });
     this.columns = cols;
   }
@@ -413,6 +421,7 @@ export class ProjectDetailComponent implements OnInit {
 
   // ---- Drag & drop ----
   drop(event: CdkDragDrop<Task[]>, targetColumn: BoardColumn): void {
+    if (!this.canWriteProject || this.boardAssignee !== 'all') return;
     if (event.previousContainer === event.container) {
       if (event.previousIndex === event.currentIndex) return;
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
@@ -519,6 +528,7 @@ export class ProjectDetailComponent implements OnInit {
       next: () => {
         column.name = name;
         this.cancelRenameList();
+        this.loadProject();
       },
       error: () => this.toast.error('Failed to rename list')
     });

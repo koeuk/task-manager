@@ -76,7 +76,7 @@
 
   <!-- Board and activity navigation -->
   <div *ngIf="!isDetailsPage" class="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#edeff2] dark:border-[#262c40]">
-    <div class="flex items-center gap-4">
+    <div class="flex flex-wrap items-center gap-4">
       <button type="button"
               (click)="setTab('board')"
               class="-mb-px flex cursor-pointer items-center gap-1.5 border-0 border-b-2 border-solid bg-transparent px-1 pb-2.5 pt-1 text-[13px] font-semibold outline-none transition-colors"
@@ -91,6 +91,14 @@
         <mat-icon class="!h-4 !w-4 !text-[18px]">history</mat-icon>
         <span>Activity Log</span>
       </button>
+      <mat-form-field *ngIf="activeTab === 'board'" appearance="outline" subscriptSizing="dynamic" class="board-assignee mb-2 w-48">
+        <mat-label>Assigned to</mat-label>
+        <mat-select [(value)]="boardAssignee" (selectionChange)="filterBoard()">
+          <mat-option value="all">All users</mat-option>
+          <mat-option value="unassigned">Unassigned</mat-option>
+          <mat-option *ngFor="let member of joinedMembers" [value]="member.id">{{ member.name }}</mat-option>
+        </mat-select>
+      </mat-form-field>
     </div>
 
     <!-- Due date indicator -->
@@ -103,6 +111,8 @@
   </div>
 
   <h2 *ngIf="isDetailsPage" class="mb-5 mt-0 text-lg font-semibold text-slate-800 dark:text-slate-100">Project Details &amp; Overview</h2>
+
+  <p *ngIf="activeTab === 'board' && boardAssignee !== 'all'" class="mb-3 mt-0 text-xs text-slate-500 dark:text-slate-400">Showing tasks for the selected assignee. Select All users to reorder tasks.</p>
 
   <!-- ==================== VIEW 1: KANBAN BOARD ==================== -->
   <div *ngIf="activeTab === 'board'" class="flex flex-1 items-start gap-4 overflow-x-auto pb-3" cdkDropListGroup>
@@ -135,9 +145,9 @@
         </div>
       </div>
 
-      <div class="task-list min-h-10 overflow-y-auto px-2 pb-2 pt-1" cdkDropList [cdkDropListDisabled]="!canWriteProject" [cdkDropListData]="col.tasks"
+      <div class="task-list min-h-10 overflow-y-auto px-2 pb-2 pt-1" cdkDropList [cdkDropListDisabled]="!canWriteProject || boardAssignee !== 'all'" [cdkDropListData]="col.tasks"
            (cdkDropListDropped)="drop($event, col)">
-        <div class="task-card mb-2 flex cursor-pointer gap-2.5 rounded-xl border px-3 py-2.5" *ngFor="let task of col.tasks" cdkDrag [cdkDragDisabled]="!canWriteProject" (click)="openTask(task)">
+        <div class="task-card mb-2 flex cursor-pointer gap-2.5 rounded-xl border px-3 py-2.5" *ngFor="let task of col.tasks" cdkDrag [cdkDragDisabled]="!canWriteProject || boardAssignee !== 'all'" (click)="openTask(task)">
           <span class="min-h-[28px] w-[3px] shrink-0 self-stretch rounded-sm" [style.background]="priorityColor(task.priority)"
                 [matTooltip]="priorityLabel(task.priority) + ' priority'"></span>
 
