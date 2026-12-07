@@ -8,7 +8,7 @@
   </button>
 
   <!-- Header Badge & Titles -->
-  <div class="text-center">
+  <div class="mb-5 text-center">
     <div class="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-md dark:from-blue-600 dark:to-blue-700">
       <mat-icon class="!h-6 !w-6 !text-2xl">{{ mode === 'login' ? 'lock' : 'person_add' }}</mat-icon>
     </div>
@@ -17,25 +17,8 @@
       {{ mode === 'login' ? 'Sign In to Continue' : 'Create an Account' }}
     </h2>
     
-    <p class="mb-5 mt-1 text-[13px] leading-snug text-slate-500 dark:text-slate-400">
-      {{ mode === 'login' ? 'Log in to your account to perform this action' : 'Sign up to start creating and managing your tasks' }}
-    </p>
 
-    <!-- Segmented Mode Toggle (No browser borders!) -->
-    <div class="mb-5 flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-900/80">
-      <button type="button"
-              (click)="setMode('login')"
-              class="flex-1 cursor-pointer rounded-lg border-0 bg-transparent py-1.5 text-center text-[13px] font-semibold outline-none transition-all duration-200"
-              [ngClass]="mode === 'login' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
-        Sign In
-      </button>
-      <button type="button"
-              (click)="setMode('register')"
-              class="flex-1 cursor-pointer rounded-lg border-0 bg-transparent py-1.5 text-center text-[13px] font-semibold outline-none transition-all duration-200"
-              [ngClass]="mode === 'register' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
-        Register
-      </button>
-    </div>
+
   </div>
 
   <!-- Error Alert -->
