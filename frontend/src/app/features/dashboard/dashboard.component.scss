@@ -25,6 +25,9 @@
 .focus-tile {
   background: #fff;
   border-color: #edeff2;
+  transition: border-color 0.25s ease;
+
+  &:hover { border-color: #94a3b8; }
 
   .ft-value { color: #1e293b; }
   .ft-label { color: #6b7280; }
@@ -32,6 +35,8 @@
   &.alert {
     border-color: #fecaca;
     background: #fef2f2;
+
+    &:hover { border-color: #f87171; }
 
     .ft-value { color: #dc2626; }
     .ft-label { color: #b91c1c; }
@@ -114,12 +119,16 @@
     background: #171d2e;
     border-color: #262c40;
 
+    &:hover { border-color: #64748b; }
+
     .ft-value { color: #e5e7eb; }
     .ft-label { color: #9ca3af; }
 
     &.alert {
       background: #2a1414;
       border-color: #4b1f1f;
+
+      &:hover { border-color: #f87171; }
 
       .ft-value { color: #f87171; }
       .ft-label { color: #fca5a5; }
@@ -149,4 +158,8 @@
     border-bottom-color: #1f2540;
     &:hover { background: rgba(255, 255, 255, 0.04); }
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-tile { transition: none; }
 }

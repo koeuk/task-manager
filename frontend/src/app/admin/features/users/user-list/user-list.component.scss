@@ -21,6 +21,12 @@ mat-card-header {
   @include mat.form-field-density(-4);
 }
 
+.mat-column-actions {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
 // Chip colours, selected at runtime by [ngClass]
 mat-chip {
   &.role-admin,
