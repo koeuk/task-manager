@@ -16,7 +16,7 @@ import { ActivityService, ActivityFilters } from '../../core/services/activity.s
 import { ActivityLog } from '../../core/models/activity.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ActivityDetailDialogComponent } from './activity-detail-dialog/activity-detail-dialog.component';
+import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from './activity-detail-dialog/activity-detail-dialog.component';
 import { getActivityChanges, FieldChange } from '../../core/utils/activity-utils';
 import { relativeTime } from '../../core/utils/time-utils';
 
@@ -240,8 +240,7 @@ export class ActivityComponent implements OnInit {
 
   openDetails(act: ActivityLog): void {
     this.dialog.open(ActivityDetailDialogComponent, {
-      width: '640px',
-      maxWidth: '95vw',
+      ...ACTIVITY_DETAIL_DRAWER,
       data: { activity: act }
     });
   }

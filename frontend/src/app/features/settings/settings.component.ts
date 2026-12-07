@@ -14,7 +14,7 @@ import { ActivityService, ActivityFilters } from '../../core/services/activity.s
 import { ToastService } from '../../core/services/toast.service';
 import { User } from '../../core/models/user.model';
 import { ActivityLog } from '../../core/models/activity.model';
-import { ActivityDetailDialogComponent } from '../activity/activity-detail-dialog/activity-detail-dialog.component';
+import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from '../activity/activity-detail-dialog/activity-detail-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ProfileComponent } from '../profile/profile.component';
 import { getActivityChanges, FieldChange } from '../../core/utils/activity-utils';
@@ -224,8 +224,7 @@ export class SettingsComponent implements OnInit {
 
   openActivityDetails(act: ActivityLog): void {
     this.dialog.open(ActivityDetailDialogComponent, {
-      width: '640px',
-      maxWidth: '95vw',
+      ...ACTIVITY_DETAIL_DRAWER,
       data: { activity: act }
     });
   }

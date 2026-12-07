@@ -33,7 +33,7 @@ export function formatFieldLabel(field: string): string {
     .replace(/\b\w/g, l => l.toUpperCase());
 }
 
-export function formatFieldValue(val: any, field?: string): string {
+export function formatFieldValue(val: any, field?: string, compact = true): string {
   if (val === null || val === undefined || val === '') return 'None';
   if (typeof val === 'boolean') return val ? 'Yes' : 'No';
   if (typeof val === 'object') return JSON.stringify(val);
@@ -51,15 +51,16 @@ export function formatFieldValue(val: any, field?: string): string {
     return s.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
   // Truncate very long text (e.g. descriptions) to keep chips compact
-  if (s.length > 60) {
+  if (compact && s.length > 60) {
     return s.substring(0, 57) + '...';
   }
   return s;
 }
 
-export function getActivityChanges(properties?: Record<string, any> | null): FieldChange[] {
+export function getActivityChanges(properties?: Record<string, any> | null, compact = true): FieldChange[] {
   if (!properties || typeof properties !== 'object') return [];
 
+  const format = (value: any, field?: string) => formatFieldValue(value, field, compact);
   const changes: FieldChange[] = [];
   const processedKeys = new Set<string>();
 
@@ -73,8 +74,8 @@ export function getActivityChanges(properties?: Record<string, any> | null): Fie
       changes.push({
         field: key,
         label: formatFieldLabel(key),
-        from: formatFieldValue(fromVal, key),
-        to: formatFieldValue(toVal, key)
+        from: format(fromVal, key),
+        to: format(toVal, key)
       });
       processedKeys.add(key);
     }
@@ -85,8 +86,8 @@ export function getActivityChanges(properties?: Record<string, any> | null): Fie
     changes.push({
       field: 'status',
       label: 'Status',
-      from: formatFieldValue(properties['from_status']),
-      to: formatFieldValue(properties['to_status'])
+      from: format(properties['from_status']),
+      to: format(properties['to_status'])
     });
     processedKeys.add('status');
   }
@@ -96,8 +97,8 @@ export function getActivityChanges(properties?: Record<string, any> | null): Fie
     changes.push({
       field: 'priority',
       label: 'Priority',
-      from: formatFieldValue(properties['from_priority']),
-      to: formatFieldValue(properties['to_priority'])
+      from: format(properties['from_priority']),
+      to: format(properties['to_priority'])
     });
     processedKeys.add('priority');
   }
@@ -109,7 +110,7 @@ export function getActivityChanges(properties?: Record<string, any> | null): Fie
       changes.push({
         field: key,
         label: formatFieldLabel(key),
-        to: formatFieldValue(val)
+        to: format(val)
       });
       processedKeys.add(key);
     }
@@ -123,7 +124,7 @@ export function getActivityChanges(properties?: Record<string, any> | null): Fie
       changes.push({
         field: key,
         label: formatFieldLabel(key),
-        value: formatFieldValue(val)
+        value: format(val)
       });
       processedKeys.add(key);
     }

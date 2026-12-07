@@ -23,7 +23,7 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
 import { STATUS_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor } from '../../../core/utils/task-meta';
 import { ActivityService } from '../../../core/services/activity.service';
 import { ActivityLog } from '../../../core/models/activity.model';
-import { ActivityDetailDialogComponent } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
+import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
 import { getActivityChanges, FieldChange } from '../../../core/utils/activity-utils';
 import { relativeTime } from '../../../core/utils/time-utils';
 
@@ -301,8 +301,7 @@ export class TaskDetailDialogComponent implements OnInit {
 
   openActivityDetails(act: ActivityLog): void {
     this.dialog.open(ActivityDetailDialogComponent, {
-      width: '640px',
-      maxWidth: '95vw',
+      ...ACTIVITY_DETAIL_DRAWER,
       data: { activity: act }
     });
   }

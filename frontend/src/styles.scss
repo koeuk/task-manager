@@ -193,6 +193,13 @@ body {
   }
 }
 
+.activity-detail-panel {
+  .mat-mdc-dialog-container { height: 100%; max-height: 100%; }
+  .mat-mdc-dialog-surface { height: 100% !important; max-height: 100% !important; }
+
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
 @keyframes drawer-slide-in {
   from {
     transform: translateX(100%);

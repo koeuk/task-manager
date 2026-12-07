@@ -1,7 +1,7 @@
 import { Component, Inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogConfig, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
@@ -14,6 +14,17 @@ import { relativeTime } from '../../../core/utils/time-utils';
 export interface ActivityDetailDialogData {
   activity: ActivityLog;
 }
+
+export const ACTIVITY_DETAIL_DRAWER: MatDialogConfig<ActivityDetailDialogData> = {
+  position: { right: '0', top: '0' },
+  width: '560px',
+  maxWidth: '100vw',
+  height: '100dvh',
+  maxHeight: '100dvh',
+  panelClass: ['drawer-panel', 'activity-detail-panel'],
+  disableClose: false,
+  ariaLabelledBy: 'activity-detail-title'
+};
 
 @Component({
   selector: 'app-activity-detail-dialog',
@@ -33,6 +44,7 @@ export interface ActivityDetailDialogData {
 export class ActivityDetailDialogComponent {
   activity: ActivityLog;
   jsonView = false;
+  avatarBroken = false;
 
   constructor(
     public dialogRef: MatDialogRef<ActivityDetailDialogComponent>,
@@ -88,7 +100,7 @@ export class ActivityDetailDialogComponent {
   }
 
   getChanges(properties?: Record<string, any> | null): FieldChange[] {
-    return getActivityChanges(properties);
+    return getActivityChanges(properties, false);
   }
 
   formatValue(val: any): string {

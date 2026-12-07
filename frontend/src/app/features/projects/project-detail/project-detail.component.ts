@@ -37,7 +37,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ProjectFormDialogComponent } from '../project-form-dialog/project-form-dialog.component';
 import { TaskFormDialogComponent } from '../../tasks/task-form-dialog/task-form-dialog.component';
 import { TaskDetailDialogComponent } from '../../tasks/task-detail-dialog/task-detail-dialog.component';
-import { ActivityDetailDialogComponent } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
+import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { statusLabel, priorityLabel, statusColor, priorityColor, projectStatusColor } from '../../../core/utils/task-meta';
 import { parseApiDate, isPastDay, daysFromToday } from '../../../core/utils/date-utils';
@@ -258,8 +258,7 @@ export class ProjectDetailComponent implements OnInit {
 
   openActivityDetails(act: ActivityLog): void {
     this.dialog.open(ActivityDetailDialogComponent, {
-      width: '640px',
-      maxWidth: '95vw',
+      ...ACTIVITY_DETAIL_DRAWER,
       data: { activity: act }
     });
   }
