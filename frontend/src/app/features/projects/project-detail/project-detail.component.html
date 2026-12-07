@@ -99,6 +99,13 @@
           <mat-option *ngFor="let member of joinedMembers" [value]="member.id">{{ member.name }}</mat-option>
         </mat-select>
       </mat-form-field>
+      <mat-form-field *ngIf="activeTab === 'activity'" appearance="outline" subscriptSizing="dynamic" class="board-assignee mb-2 w-48">
+        <mat-label>Performed by</mat-label>
+        <mat-select [(value)]="activityUser" (selectionChange)="loadActivities(1)">
+          <mat-option value="all">All users</mat-option>
+          <mat-option *ngFor="let member of joinedMembers" [value]="member.id">{{ member.name }}</mat-option>
+        </mat-select>
+      </mat-form-field>
     </div>
 
     <!-- Due date indicator -->

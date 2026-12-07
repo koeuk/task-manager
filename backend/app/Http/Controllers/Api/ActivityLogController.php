@@ -80,6 +80,11 @@ class ActivityLogController extends Controller
             ->where('project_id', $projectId)
             ->latest('id');
 
+        if ($request->filled('user_id')) {
+            $request->validate(['user_id' => 'integer|min:1']);
+            $query->where('user_id', $request->user_id);
+        }
+
         if ($request->filled('action')) {
             $query->actionCategory($request->action);
         }

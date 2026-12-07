@@ -22,7 +22,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { ComponentType } from '@angular/cdk/portal';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { Project, Task } from '../../../core/models/project.model';
 import { User } from '../../../core/models/user.model';
@@ -81,6 +81,8 @@ export class ProjectDetailComponent implements OnInit {
   activities: ActivityLog[] = [];
   loadingActivities = false;
   activityActionFilter = '';
+  activityUser: 'all' | number = 'all';
+  private activitiesRequest?: Subscription;
   activityPage = 1;
   activityTotal = 0;
   activityLastPage = 1;
@@ -175,13 +177,15 @@ export class ProjectDetailComponent implements OnInit {
 
   loadActivities(page: number = 1): void {
     if (!this.projectId) return;
+    this.activitiesRequest?.unsubscribe();
     this.loadingActivities = true;
     this.activityPage = page;
-    this.activityService.getProjectActivities(this.projectId, {
+    this.activitiesRequest = this.activityService.getProjectActivities(this.projectId, {
       action: this.activityActionFilter || undefined,
+      user_id: this.activityUser === 'all' ? undefined : this.activityUser,
       page: this.activityPage,
       per_page: 20
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.activities = res.data;
         this.activityTotal = res.total;
