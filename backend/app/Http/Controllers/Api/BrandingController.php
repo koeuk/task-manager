@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\FileCleanup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class BrandingController extends Controller
@@ -35,12 +38,53 @@ class BrandingController extends Controller
                 throw ValidationException::withMessages(['appLogo' => 'Choose a valid PNG, JPEG, GIF, WebP, or SVG logo under 512 KB.']);
             }
         }
-        if ($data['onlyIfUnconfigured'] ?? false) {
-            DB::table('app_branding')->insertOrIgnore(['id' => 1, 'logo' => $logo]);
-
+        $onlyIfUnconfigured = $data['onlyIfUnconfigured'] ?? false;
+        if ($onlyIfUnconfigured && DB::table('app_branding')->where('id', 1)->exists()) {
             return $this->show();
         }
-        DB::table('app_branding')->updateOrInsert(['id' => 1], ['logo' => $logo]);
+
+        $disk = null;
+        $path = null;
+        if ($logo !== '') {
+            $disk = config('uploads.logo_disk');
+            $extension = $matches[1] === 'svg+xml' ? 'svg' : $matches[1];
+            $path = 'logos/'.Str::uuid().'.'.$extension;
+            $stored = Storage::disk($disk)->put($path, $bytes, ['visibility' => 'public', 'mimetype' => 'image/'.$matches[1]]);
+            abort_unless($stored, 500, 'Could not save the logo. Please try again.');
+            try {
+                $logo = url(Storage::disk($disk)->url($path));
+            } catch (\Throwable $error) {
+                FileCleanup::schedule([$disk => [$path]]);
+                throw $error;
+            }
+        }
+
+        try {
+            $logo = DB::transaction(function () use ($logo, $disk, $path, $onlyIfUnconfigured) {
+                // Insert and lock the singleton so concurrent first uploads and
+                // browser-only migrations cannot overwrite configured branding.
+                $created = DB::table('app_branding')->insertOrIgnore(['id' => 1, 'logo' => '']);
+                $previous = DB::table('app_branding')->where('id', 1)->lockForUpdate()->first();
+                if ($onlyIfUnconfigured && ! $created) {
+                    if ($disk && $path) {
+                        FileCleanup::schedule([$disk => [$path]]);
+                    }
+
+                    return $previous->logo;
+                }
+                DB::table('app_branding')->where('id', 1)->update(['logo' => $logo, 'disk' => $disk, 'path' => $path]);
+                if ($previous->disk && $previous->path) {
+                    FileCleanup::schedule([$previous->disk => [$previous->path]]);
+                }
+
+                return $logo;
+            });
+        } catch (\Throwable $error) {
+            if ($disk && $path) {
+                FileCleanup::schedule([$disk => [$path]]);
+            }
+            throw $error;
+        }
 
         return response()->json(['appLogo' => $logo]);
     }
