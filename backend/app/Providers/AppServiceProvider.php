@@ -6,8 +6,8 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Services\FileCleanup;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,16 +28,20 @@ class AppServiceProvider extends ServiceProvider
         // Cascade deletes bypass Eloquent events on child rows. Capture private
         // file paths before the cascade, then remove files only after commit.
         Task::deleting(function ($task) {
-            $paths = $task->attachments()->pluck('path')->all();
-            DB::afterCommit(fn () => Storage::disk('local')->delete($paths));
+            $this->deleteAttachmentFilesAfterCommit(TaskAttachment::where('task_id', $task->id));
         });
         Project::deleting(function ($project) {
-            $paths = TaskAttachment::whereIn('task_id', $project->tasks()->select('id'))->pluck('path')->all();
-            DB::afterCommit(fn () => Storage::disk('local')->delete($paths));
+            $this->deleteAttachmentFilesAfterCommit(TaskAttachment::whereIn('task_id', $project->tasks()->select('id')));
         });
         User::deleting(function ($user) {
-            $paths = TaskAttachment::whereIn('task_id', Task::where('created_by', $user->id)->select('id'))->pluck('path')->all();
-            DB::afterCommit(fn () => Storage::disk('local')->delete($paths));
+            $this->deleteAttachmentFilesAfterCommit(TaskAttachment::whereIn('task_id', Task::where('created_by', $user->id)->select('id')));
         });
+    }
+
+    private function deleteAttachmentFilesAfterCommit(Builder $query): void
+    {
+        $files = $query->get(['disk', 'path'])->groupBy('disk')
+            ->map(fn ($items) => $items->pluck('path')->all())->all();
+        FileCleanup::schedule($files);
     }
 }

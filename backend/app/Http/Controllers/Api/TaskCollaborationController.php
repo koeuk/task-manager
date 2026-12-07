@@ -51,15 +51,16 @@ class TaskCollaborationController extends Controller
         $task = $this->task($request, $task);
         $request->validate(['file' => 'required|file|max:10240|mimes:pdf,png,jpg,jpeg,gif,webp,txt,csv,doc,docx,xls,xlsx,zip']);
         $file = $request->file('file');
-        $path = $file->store('task-attachments', 'local');
+        $disk = config('uploads.attachment_disk');
+        $path = $file->store('task-attachments', ['disk' => $disk, 'visibility' => 'private']);
         abort_unless($path, 500, 'The file could not be stored.');
         try {
             $attachment = $task->attachments()->create([
                 'uploaded_by' => $request->user()->id, 'name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
-                'path' => $path, 'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+                'disk' => $disk, 'path' => $path, 'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
             ]);
         } catch (\Throwable $error) {
-            Storage::disk('local')->delete($path);
+            Storage::disk($disk)->delete($path);
             throw $error;
         }
         ActivityLog::record('attachment_added', "Attached {$attachment->name}", $task, [], $task->project_id, $task->id);
@@ -70,15 +71,15 @@ class TaskCollaborationController extends Controller
     public function download(Request $request, int $task, int $attachment)
     {
         $file = $this->task($request, $task, false)->attachments()->findOrFail($attachment);
-        abort_unless(Storage::disk('local')->exists($file->path), 404);
+        abort_unless(Storage::disk($file->disk)->exists($file->path), 404);
 
-        return Storage::disk('local')->download($file->path, $file->name, ['X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk($file->disk)->download($file->path, $file->name, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function deleteAttachment(Request $request, int $task, int $attachment)
     {
         $file = $this->task($request, $task)->attachments()->findOrFail($attachment);
-        Storage::disk('local')->delete($file->path);
+        abort_unless(Storage::disk($file->disk)->delete($file->path), 500, 'The attachment could not be deleted.');
         $file->delete();
 
         return response()->json(['message' => 'Attachment removed.']);

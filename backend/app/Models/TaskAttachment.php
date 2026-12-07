@@ -8,5 +8,5 @@ class TaskAttachment extends Model
 {
     protected $guarded = ['id'];
 
-    protected $hidden = ['path'];
+    protected $hidden = ['path', 'disk'];
 }

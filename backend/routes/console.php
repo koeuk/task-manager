@@ -38,3 +38,10 @@ Artisan::command('tasks:remind', function () {
 })->purpose('Send due-soon and overdue task notifications');
 
 Schedule::command('tasks:remind')->dailyAt('08:00')->timezone(config('collaboration.reminder_timezone'))->withoutOverlapping();
+
+Artisan::command('uploads:cleanup', function () {
+    \App\Services\FileCleanup::retry();
+    $this->info('Processed pending file deletions.');
+})->purpose('Retry file deletion after a temporary storage failure');
+
+Schedule::command('uploads:cleanup')->everyMinute()->withoutOverlapping();

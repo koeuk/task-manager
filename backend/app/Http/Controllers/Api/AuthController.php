@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\FileCleanup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -352,26 +353,32 @@ class AuthController extends Controller
 
         $user = $request->user();
 
-        // Remove the previously stored avatar (only files we stored under /storage)
-        if ($user->avatar && str_contains($user->avatar, '/storage/avatars/')) {
-            $old = Str::after($user->avatar, '/storage/');
-            Storage::disk('public')->delete($old);
+        $disk = config('uploads.avatar_disk');
+        $oldDisk = $user->avatar_disk;
+        $oldPath = $user->avatar_path;
+        // Keep pre-Spaces avatars working, including replacement cleanup.
+        $localPrefix = rtrim(url(Storage::disk('public')->url('avatars')), '/').'/';
+        if (! $oldPath && $user->avatar && str_starts_with($user->avatar, $localPrefix)) {
+            $oldDisk = 'public';
+            $oldPath = 'avatars/'.substr($user->avatar, strlen($localPrefix));
         }
 
-        // store() returns false if the file could not be written (e.g. the
-        // storage directory is not writable). Without this check we would build
-        // url('storage/') and persist a broken avatar URL while reporting success.
-        $path = $request->file('avatar')->store('avatars', 'public');
-
+        $path = $request->file('avatar')->storePublicly('avatars', ['disk' => $disk]);
         if (! $path) {
-            return response()->json([
-                'message' => 'Could not save the uploaded image. Please try again.',
-            ], 500);
+            return response()->json(['message' => 'Could not save the uploaded image. Please try again.'], 500);
         }
-
-        $url = url('storage/'.$path);
-
-        $user->update(['avatar' => $url]);
+        try {
+            $url = url(Storage::disk($disk)->url($path));
+            DB::transaction(function () use ($user, $url, $disk, $path, $oldDisk, $oldPath) {
+                $user->forceFill(['avatar' => $url, 'avatar_disk' => $disk, 'avatar_path' => $path])->save();
+                if ($oldDisk && $oldPath) {
+                    FileCleanup::schedule([$oldDisk => [$oldPath]]);
+                }
+            });
+        } catch (\Throwable $error) {
+            Storage::disk($disk)->delete($path);
+            throw $error;
+        }
 
         return response()->json([
             'message' => 'Avatar updated successfully',

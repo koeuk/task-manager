@@ -277,5 +277,40 @@ For ephemeral hosting, mount persistent storage there before enabling uploads.
 Configure PHP's `upload_max_filesize` to at least `10M` and `post_max_size` higher
 than `10M`, along with the web server's request-body limit.
 
+### DigitalOcean Spaces uploads
+
+The S3 adapter is included in Composer dependencies. To send new profile photos
+and task attachments to Spaces, deploy the code and run `composer install --no-dev
+--optimize-autoloader` and `php artisan migrate --force` from `backend/`. Set these
+values in the production environment, supplying Spaces credentials privately:
+
+```dotenv
+AVATAR_DISK=s3
+TASK_ATTACHMENTS_DISK=s3
+AWS_ACCESS_KEY_ID=your_spaces_key
+AWS_SECRET_ACCESS_KEY=your_spaces_secret
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=task-manage-images
+AWS_ENDPOINT=https://sgp1.digitaloceanspaces.com
+AWS_URL=https://task-manage-images.sgp1.digitaloceanspaces.com
+AWS_USE_PATH_STYLE_ENDPOINT=false
+```
+
+Run `php artisan config:cache`, then upload a new profile photo. Photos are stored
+under `avatars/` as public objects, while `task-attachments/` objects are private
+and downloaded through the authenticated API. The key needs object read/write,
+delete, and visibility/ACL permissions for this bucket. Keep bucket listing restricted.
+Backend uploads do not require browser CORS settings on the bucket.
+
+Each upload records its disk; existing local attachments and photos remain valid
+and are not moved automatically. Retain the old local files when deploying.
+Without the two upload disk settings, local development keeps using `public` for
+avatars and `local` for attachments. The shared app logo is stored in the database.
+
+The existing Laravel scheduler retries failed file deletions every minute using
+`uploads:cleanup`; run `php artisan uploads:cleanup` to retry manually after a
+Spaces outage. Cleanup records commit with task/project deletion and survive
+temporary cloud failures. No queue worker is required.
+
 The backend feature tests run with `php artisan test`; PHP's SQLite PDO extension
 is required for the isolated in-memory test database.
