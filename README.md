@@ -220,6 +220,12 @@ php artisan storage:link && php artisan config:cache && php artisan route:cache
 Point the web server's document root at `backend/public`. The production build uses the
 same-origin relative API URL `/api`, so no domains need configuring.
 
+The app logo is shared across users and browsers. Admins upload or remove it in
+**Settings → Appearance**; regular users can only read it. Run migrations before
+serving this version to create `app_branding`. An existing browser-only admin logo
+is published when that admin next opens the admin area, provided no shared logo
+has been configured yet. Users see the updated logo when they load the app again.
+
 
 ### Collaboration setup and behavior
 

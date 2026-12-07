@@ -1,5 +1,8 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { BrandingService } from '../../../core/services/branding.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 export interface AppSettings {
   appName: string;
@@ -45,9 +48,21 @@ export class AppSettingsService {
     { name: 'Lavender', value: '#f3f1fb' }
   ];
 
-  constructor() {
+  constructor(private branding: BrandingService, private auth: AuthService, private toast: ToastService) {
     this.apply(this.subject.value);
+    this.branding.branding$.subscribe(branding => {
+      if (branding.appLogo !== null) this.update({ appLogo: branding.appLogo });
+    });
+    // Publish a logo saved by the old browser-only settings once an admin
+    // opens the admin area. An explicitly removed shared logo stays removed.
+    this.branding.branding$.subscribe(branding => {
+      if (branding.loaded && branding.appLogo === null && this.subject.value.appLogo && this.auth.currentUserValue?.role === 'admin') {
+        this.branding.save(this.subject.value.appLogo, true).subscribe({ error: error => this.toast.error(error) });
+      }
+    });
   }
+
+  saveLogo(logo: string) { return this.branding.save(logo); }
 
   get current(): AppSettings {
     return this.subject.value;

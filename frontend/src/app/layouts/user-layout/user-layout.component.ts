@@ -18,6 +18,7 @@ import { NotificationService, AppNotification } from '../../core/services/notifi
 import { LoginDialogComponent } from '../../features/auth/login-dialog/login-dialog.component';
 import { Observable } from 'rxjs';
 import { User } from '../../core/models/user.model';
+import { BrandingService } from '../../core/services/branding.service';
 
 interface MenuItem {
   icon: string;
@@ -51,6 +52,7 @@ export class UserLayoutComponent implements OnInit {
   collapsed = false;
   /** Set when the avatar URL fails to load, so we fall back to initials. */
   avatarBroken = false;
+  brokenLogo = '';
 
   /** Primary nav only — account pages live in the footer menu. */
   menuItems: MenuItem[] = [
@@ -70,7 +72,8 @@ export class UserLayoutComponent implements OnInit {
     public themeService: ThemeService,
     public notificationService: NotificationService,
     private destroyRef: DestroyRef,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    public branding: BrandingService
   ) {
     this.currentUser$ = this.authService.currentUser$;
   }

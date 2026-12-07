@@ -299,15 +299,20 @@ export class SettingsComponent implements OnInit {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      this.appSettings.update({ appLogo: reader.result as string });
-      this.toast.success('Logo updated');
+      this.appSettings.saveLogo(reader.result as string).subscribe({
+        next: () => this.toast.success('Logo updated for everyone'),
+        error: error => this.toast.error(error)
+      });
     };
     reader.readAsDataURL(file);
     input.value = '';
   }
 
   removeLogo(): void {
-    this.appSettings.update({ appLogo: '' });
+    this.appSettings.saveLogo('').subscribe({
+      next: () => this.toast.success('Logo removed for everyone'),
+      error: error => this.toast.error(error)
+    });
   }
 
   setAccent(color: string): void {

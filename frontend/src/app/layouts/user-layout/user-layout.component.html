@@ -1,8 +1,9 @@
 <mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed">
   <mat-sidenav #sidenav mode="side" [opened]="true" class="sidenav" [class.collapsed]="collapsed">
-    <div class="sidenav-header flex items-center gap-3 border-b border-white/[0.08] px-5 py-[22px]">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] shadow-[0_6px_16px_rgba(100,116,139,0.45)]">
-        <mat-icon class="!h-6 !w-6 !text-2xl text-white">task_alt</mat-icon>
+    <div *ngIf="branding.branding$ | async as brand" class="sidenav-header flex items-center gap-3 border-b border-white/[0.08] px-5 py-[22px]">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] shadow-[0_6px_16px_rgba(100,116,139,0.45)]">
+        <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="App logo" class="h-full w-full object-contain" (error)="brokenLogo = brand.appLogo">
+        <ng-template #defaultBrandLogo><mat-icon class="!h-6 !w-6 !text-2xl text-white">task_alt</mat-icon></ng-template>
       </div>
       <div class="brand-text min-w-0 leading-[1.2]">
         <h2 class="m-0 whitespace-nowrap text-[17px] font-bold tracking-[-0.01em]">Task Manager</h2>

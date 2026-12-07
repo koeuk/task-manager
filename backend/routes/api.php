@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BrandingController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\KpiController;
 use App\Http\Controllers\Api\NotificationController;
@@ -25,6 +26,8 @@ Route::get('/', function () {
 });
 
 // Public routes - Auth (tighter rate limit: 10 requests/min per IP)
+Route::get('/branding', [BrandingController::class, 'show']);
+
 Route::prefix('auth')->middleware('throttle:10,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
@@ -90,6 +93,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
 
     // Admin routes
     Route::middleware([IsAdmin::class])->prefix('admin')->group(function () {
+        Route::put('/branding', [BrandingController::class, 'update']);
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/reports', [DashboardController::class, 'reports']);
