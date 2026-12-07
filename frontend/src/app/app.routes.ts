@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/projects/project-list/project-list.component').then(m => m.ProjectListComponent)
       },
       {
+        path: 'projects/:id/details',
+        data: { projectView: 'overview' },
+        loadComponent: () => import('./features/projects/project-detail/project-detail.component').then(m => m.ProjectDetailComponent)
+      },
+      {
         path: 'projects/:id',
         loadComponent: () => import('./features/projects/project-detail/project-detail.component').then(m => m.ProjectDetailComponent)
       },

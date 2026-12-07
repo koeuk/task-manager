@@ -167,7 +167,7 @@ export class ProjectListComponent implements OnInit {
 
   openProject(project: Project, tab: 'board' | 'overview' = 'board'): void {
     if (tab === 'overview') {
-      this.router.navigate(['/projects', project.id], { queryParams: { tab: 'overview' } });
+      this.router.navigate(['/projects', project.id, 'details']);
     } else {
       this.router.navigate(['/projects', project.id]);
     }

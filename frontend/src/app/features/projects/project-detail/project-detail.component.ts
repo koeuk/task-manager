@@ -1,7 +1,8 @@
 import { hasProjectPermission } from '../../../core/utils/project-permissions';
 import { ProjectPermission } from '../../../core/services/collaboration.service';
 import { ProjectMembersComponent } from '../../../shared/components/project-members/project-members.component';
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -71,6 +72,7 @@ export class ProjectDetailComponent implements OnInit {
   projectId!: number;
 
   activeTab: 'board' | 'overview' | 'activity' = 'board';
+  isDetailsPage = false;
   overviewSearch = '';
   overviewStatusFilter = '';
   overviewPriorityFilter = '';
@@ -103,7 +105,8 @@ export class ProjectDetailComponent implements OnInit {
     private authService: AuthService,
     private dialog: MatDialog,
     private toast: ToastService,
-    private writeGuard: WriteGuardService
+    private writeGuard: WriteGuardService,
+    private destroyRef: DestroyRef
   ) {}
 
   get joinedMembers(): User[] {
@@ -133,13 +136,18 @@ export class ProjectDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.projectId = Number(this.route.snapshot.paramMap.get('id'));
+    this.isDetailsPage = this.route.snapshot.data['projectView'] === 'overview';
     const initialTab = this.route.snapshot.queryParamMap.get('tab');
-    if (initialTab === 'overview' || initialTab === 'details') {
+    if (!this.isDetailsPage && (initialTab === 'overview' || initialTab === 'details')) {
+      this.router.navigate(['/projects', this.projectId, 'details'], { replaceUrl: true });
+      return;
+    }
+    if (this.isDetailsPage) {
       this.activeTab = 'overview';
     } else if (initialTab === 'activity' || initialTab === 'logs') {
       this.activeTab = 'activity';
     }
-    this.authService.currentUser$.subscribe(user => {
+    this.authService.currentUser$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
       if (user) {
         this.loadProject();
         if (this.activeTab === 'activity') {
@@ -152,7 +160,7 @@ export class ProjectDetailComponent implements OnInit {
     });
   }
 
-  setTab(tab: 'board' | 'overview' | 'activity'): void {
+  setTab(tab: 'board' | 'activity'): void {
     this.activeTab = tab;
     this.router.navigate([], {
       relativeTo: this.route,

@@ -36,6 +36,9 @@
 
     <!-- Actions -->
     <div class="flex flex-wrap items-center gap-2">
+      <a *ngIf="isDetailsPage" mat-stroked-button [routerLink]="['/projects', project.id]">
+        <mat-icon>view_kanban</mat-icon> Open board
+      </a>
       <div *ngIf="joinedMembers.length" class="mr-2 flex -space-x-2" role="group" aria-label="Project members">
         <button *ngFor="let member of joinedMembers | slice:0:4"
                 type="button" (click)="manageMembers()"
@@ -71,8 +74,8 @@
     </div>
   </div>
 
-  <!-- View Switcher Tabs (Board vs. Overview & Details vs. Activity Log) -->
-  <div class="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#edeff2] dark:border-[#262c40]">
+  <!-- Board and activity navigation -->
+  <div *ngIf="!isDetailsPage" class="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#edeff2] dark:border-[#262c40]">
     <div class="flex items-center gap-4">
       <button type="button"
               (click)="setTab('board')"
@@ -80,13 +83,6 @@
               [ngClass]="activeTab === 'board' ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
         <mat-icon class="!h-4 !w-4 !text-[18px]">view_kanban</mat-icon>
         <span>Task Board</span>
-      </button>
-      <button type="button"
-              (click)="setTab('overview')"
-              class="-mb-px flex cursor-pointer items-center gap-1.5 border-0 border-b-2 border-solid bg-transparent px-1 pb-2.5 pt-1 text-[13px] font-semibold outline-none transition-colors"
-              [ngClass]="activeTab === 'overview' ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">
-        <mat-icon class="!h-4 !w-4 !text-[18px]">info</mat-icon>
-        <span>Project Details & Overview</span>
       </button>
       <button type="button"
               (click)="setTab('activity')"
@@ -105,6 +101,8 @@
       </span>
     </div>
   </div>
+
+  <h2 *ngIf="isDetailsPage" class="mb-5 mt-0 text-lg font-semibold text-slate-800 dark:text-slate-100">Project Details &amp; Overview</h2>
 
   <!-- ==================== VIEW 1: KANBAN BOARD ==================== -->
   <div *ngIf="activeTab === 'board'" class="flex flex-1 items-start gap-4 overflow-x-auto pb-3" cdkDropListGroup>
