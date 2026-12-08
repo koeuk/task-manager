@@ -10,6 +10,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, finalize } from 'rxjs';
 import { Task } from '../../../core/models/project.model';
 import { CollaborationService, Attachment, ChecklistItem, TaskToolsData } from '../../../core/services/collaboration.service';
+import { AssistantService } from '../../../core/services/assistant.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
@@ -23,7 +24,9 @@ export class TaskToolsComponent {
   @Output() changed = new EventEmitter<void>();
   busy = false;
   newItem = '';
-  constructor(private api: CollaborationService, private toast: ToastService) {}
+  suggestions: string[] = [];
+  suggesting = false;
+  constructor(private api: CollaborationService, private assistant: AssistantService, private toast: ToastService) {}
   get done() { return (this.task.checklist_items ?? []).filter(i => i.completed).length; }
   get progress() { return this.task.checklist_items?.length ? this.done * 100 / this.task.checklist_items.length : 0; }
   run<T>(request: Observable<T>, next: (value: T) => void, onError?: () => void) {
@@ -34,6 +37,19 @@ export class TaskToolsComponent {
   addItem() {
     if (!this.newItem.trim()) return;
     this.run(this.api.addItem(this.task.id, this.newItem.trim()), item => { this.task.checklist_items = [...(this.task.checklist_items ?? []), item]; this.newItem = ''; });
+  }
+  /** Ask AI for steps. Nothing is saved until the user adds one. */
+  suggest() {
+    if (this.suggesting) return;
+    this.suggesting = true;
+    this.assistant.suggestChecklist(this.task.id).pipe(finalize(() => this.suggesting = false))
+      .subscribe({ next: items => this.suggestions = items, error: err => this.toast.error(err) });
+  }
+  acceptSuggestion(title: string) {
+    this.run(this.api.addItem(this.task.id, title), item => {
+      this.task.checklist_items = [...(this.task.checklist_items ?? []), item];
+      this.suggestions = this.suggestions.filter(s => s !== title);
+    });
   }
   toggle(item: ChecklistItem, completed: boolean) {
     const previous = item.completed;

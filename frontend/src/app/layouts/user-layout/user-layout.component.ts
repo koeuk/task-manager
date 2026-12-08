@@ -1,7 +1,7 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { filter } from 'rxjs';
-import { Component, DestroyRef, OnInit } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -71,12 +71,14 @@ export class UserLayoutComponent implements OnInit {
   ];
 
   notifications: AppNotification[] = [];
+  showPage = true;
 
   constructor(
     private authService: AuthService,
     public themeService: ThemeService,
     public notificationService: NotificationService,
     private destroyRef: DestroyRef,
+    private injector: Injector,
     private breakpoints: BreakpointObserver,
     private router: Router,
     private dialog: MatDialog,
@@ -108,6 +110,20 @@ export class UserLayoutComponent implements OnInit {
     });
   }
 
+
+  /** Loaded on first use, so it doesn't weigh on the initial page load. */
+  async openAssistant(): Promise<void> {
+    const { AssistantPanelComponent, ASSISTANT_DRAWER } = await import('../../features/assistant/assistant-panel.component');
+    const { AssistantService } = await import('../../core/services/assistant.service');
+    const assistant = this.injector.get(AssistantService);
+    this.dialog.open(AssistantPanelComponent, ASSISTANT_DRAWER).afterClosed().subscribe(() => {
+      if (!assistant.changed) return;
+      assistant.changed = false;
+      // Rebuild the current page so it shows what the assistant just saved.
+      this.showPage = false;
+      setTimeout(() => this.showPage = true);
+    });
+  }
 
   toggleSidenav(): void {
     if (this.isMobile) {

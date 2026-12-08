@@ -88,6 +88,10 @@
         <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>
 
+      <button *ngIf="currentUser$ | async" mat-icon-button (click)="openAssistant()" matTooltip="AI Assistant" aria-label="AI Assistant">
+        <mat-icon>auto_awesome</mat-icon>
+      </button>
+
       <button *ngIf="currentUser$ | async" mat-icon-button matTooltip="Notifications" [matMenuTriggerFor]="notifMenu">
         <mat-icon aria-hidden="false" aria-label="Notifications"
                   [matBadgeDescription]="((notificationService.unreadCount$ | async) || 0) + ' unread notifications'"
@@ -134,7 +138,7 @@
     </mat-toolbar>
 
     <div class="content min-h-[calc(100vh-64px)] p-6 max-[768px]:!p-4">
-      <router-outlet></router-outlet>
+      <router-outlet *ngIf="showPage"></router-outlet>
     </div>
   </mat-sidenav-content>
 </mat-sidenav-container>

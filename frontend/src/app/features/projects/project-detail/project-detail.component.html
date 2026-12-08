@@ -58,11 +58,11 @@
         </button>
       </div>
       <button mat-stroked-button (click)="manageMembers()"><mat-icon>group</mat-icon> Members</button>
-      <button *ngIf="can('edit_project')" mat-stroked-button (click)="editProject()" class="!rounded-xl !text-xs font-semibold">
-        <mat-icon class="!h-4 !w-4 !text-base">edit</mat-icon> Edit
+      <button *ngIf="can('edit_project')" mat-stroked-button (click)="editProject()">
+        <mat-icon>edit</mat-icon> Edit
       </button>
-      <button *ngIf="can('create_tasks')" mat-flat-button color="primary" (click)="addTask(columns[0])" class="!rounded-xl !text-xs font-semibold">
-        <mat-icon class="!h-4 !w-4 !text-base">add</mat-icon> New Task
+      <button *ngIf="can('create_tasks')" mat-flat-button color="primary" (click)="addTask(columns[0])">
+        <mat-icon>add</mat-icon> New Task
       </button>
       <button *ngIf="can('edit_project') || canDeleteProject" mat-icon-button [matMenuTriggerFor]="projMenu" aria-label="More actions">
         <mat-icon>more_vert</mat-icon>
@@ -91,7 +91,10 @@
         <mat-icon class="!h-4 !w-4 !text-[18px]">history</mat-icon>
         <span>Activity Log</span>
       </button>
-      <mat-form-field *ngIf="activeTab === 'board'" appearance="outline" subscriptSizing="dynamic" class="board-assignee mb-2 w-48">
+    </div>
+
+    <div class="mb-2 flex flex-wrap items-center gap-4">
+      <mat-form-field *ngIf="activeTab === 'board'" appearance="outline" subscriptSizing="dynamic" class="board-assignee w-48">
         <mat-label>Assigned to</mat-label>
         <mat-select [(value)]="boardAssignee" [disabled]="reordering" (selectionChange)="filterBoard()">
           <mat-option value="all">All users</mat-option>
@@ -99,14 +102,14 @@
           <mat-option *ngFor="let member of joinedMembers" [value]="member.id">{{ member.name }}</mat-option>
         </mat-select>
       </mat-form-field>
-    </div>
 
-    <!-- Due date indicator -->
-    <div class="flex items-center gap-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
-      <mat-icon class="!h-4 !w-4 !text-[16px]" [ngClass]="isProjectOverdue ? 'text-red-500' : ''">event</mat-icon>
-      <span [ngClass]="isProjectOverdue ? 'font-semibold text-red-500' : ''">
-        {{ project.due_date ? ('Due: ' + (project.due_date | date:'mediumDate':'UTC') + ' (' + dueStatusText + ')') : 'No due date' }}
-      </span>
+      <!-- Due date indicator -->
+      <div class="flex items-center gap-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+        <mat-icon class="!h-4 !w-4 !text-[16px]" [ngClass]="isProjectOverdue ? 'text-red-500' : ''">event</mat-icon>
+        <span [ngClass]="isProjectOverdue ? 'font-semibold text-red-500' : ''">
+          {{ project.due_date ? ('Due: ' + (project.due_date | date:'mediumDate':'UTC') + ' (' + dueStatusText + ')') : 'No due date' }}
+        </span>
+      </div>
     </div>
   </div>
 

@@ -8,6 +8,11 @@
     </div>
     <p *ngIf="!task.checklist_items?.length" class="mb-2 text-xs text-slate-500 dark:text-slate-400">Break this task into smaller steps.</p>
     <form *ngIf="canWrite" (ngSubmit)="addItem()" class="mt-2 flex items-center gap-2"><mat-form-field appearance="outline" class="min-w-0 flex-1" subscriptSizing="dynamic"><mat-label>Add a checklist item</mat-label><input matInput name="checklistTitle" [(ngModel)]="newItem" maxlength="255" [disabled]="busy"></mat-form-field><button mat-icon-button type="submit" aria-label="Add checklist item" [disabled]="busy || !newItem.trim()"><mat-icon>add</mat-icon></button></form>
+    <button *ngIf="canWrite && !suggestions.length" mat-button type="button" class="mt-2" [disabled]="suggesting" (click)="suggest()"><mat-icon>auto_awesome</mat-icon>{{ suggesting ? 'Thinking…' : 'Suggest steps with AI' }}</button>
+    <div *ngIf="suggestions.length" class="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
+      <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500 dark:text-slate-400">AI suggestions</span><button mat-button type="button" (click)="suggestions = []">Dismiss</button></div>
+      <div *ngFor="let s of suggestions" class="flex items-center gap-2"><span class="min-w-0 flex-1 break-words text-sm">{{ s }}</span><button mat-icon-button class="icon-btn-sm" [disabled]="busy" (click)="acceptSuggestion(s)" [attr.aria-label]="'Add ' + s"><mat-icon>add</mat-icon></button></div>
+    </div>
   </section>
   <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700" aria-label="Task attachments">
     <div class="mb-2 flex items-center justify-between"><h3 class="flex items-center gap-2 text-sm font-semibold"><mat-icon class="!text-lg">attach_file</mat-icon>Attachments</h3><button *ngIf="canWrite" mat-button (click)="fileInput.click()" [disabled]="busy">Upload</button></div>

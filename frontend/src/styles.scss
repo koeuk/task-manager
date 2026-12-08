@@ -47,6 +47,10 @@
   > .mat-icon { flex-shrink: 0; }
 }
 
+// Tailwind's `!text-*` sizes also set a line-height taller than the icon box,
+// which pushes the glyph below centre. Keep it tied to the icon's own size.
+.mat-icon.mat-icon[class*="text-"] { line-height: 1 !important; }
+
 // Compact Material icon buttons. Material derives padding and the hover/ripple
 // circle from these two tokens, so set them instead of forcing width/height
 // (which leaves the 48px padding in place and puts the hover off-centre).
@@ -84,9 +88,24 @@ body {
   @include mat.all-component-colors($light-theme);
 }
 
-// Compact, smaller form fields inside dialogs (matches the admin app's density)
-.mat-mdc-dialog-container {
+// One form-field size everywhere: 40px tall, 8px corners. Set on body so pages,
+// dialogs and overlays all inherit it; smaller fields opt in locally.
+body {
   @include mat.form-field-density(-4);
+  --mdc-outlined-text-field-container-shape: 8px;
+
+  // Pagination: same 40px for the page-size field and the arrow buttons.
+  --mat-paginator-form-field-container-height: 40px;
+  --mat-paginator-container-size: 48px;
+}
+
+// Material's default 48px icon buttons (calendar, show password, clear) would
+// stretch a 40px field, so shrink them where they sit inside one.
+.mat-mdc-form-field .mat-mdc-icon-button.mat-mdc-icon-button,
+.mat-mdc-paginator .mat-mdc-icon-button.mat-mdc-icon-button {
+  --mdc-icon-button-state-layer-size: 40px;
+  width: 40px;
+  height: 40px;
 }
 
 // Redesigned modern popup card surface: rounded corners, smooth elevation shadow, zero outer padding

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        // Tried in order: the next one is used when a model is busy or unavailable.
+        'models' => array_values(array_filter(array_map('trim', explode(',', env('GEMINI_MODELS', 'gemini-flash-latest,gemini-flash-lite-latest,gemini-3.5-flash-lite'))))),
+    ],
+
 ];

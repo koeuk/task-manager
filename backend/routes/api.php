@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\UserController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BrandingController;
 use App\Http\Controllers\Api\CommentController;
@@ -79,6 +80,13 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     // Comments
     Route::apiResource('comments', CommentController::class);
     Route::get('/tasks/{task}/comments', [CommentController::class, 'byTask']);
+
+    // AI assistant (own limits: each call costs money). The prefixes keep these
+    // counters separate from the general 60/min one.
+    Route::middleware(['throttle:10,1,assistant-minute', 'throttle:100,1440,assistant-day'])->group(function () {
+        Route::post('/assistant', [AssistantController::class, 'chat']);
+        Route::post('/tasks/{task}/suggest-checklist', [AssistantController::class, 'checklist']);
+    });
 
     // User Dashboard
     Route::get('/dashboard', [ProjectController::class, 'dashboard']);

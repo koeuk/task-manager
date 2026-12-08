@@ -1,0 +1,70 @@
+<div class="flex h-full flex-col">
+  <header class="flex items-center justify-between gap-3 border-0 border-b border-solid border-slate-100 px-6 py-4 dark:border-[#262c40]">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+        <mat-icon>auto_awesome</mat-icon>
+      </div>
+      <div>
+        <h2 id="assistant-title" class="m-0 text-base font-semibold text-slate-900 dark:text-white">AI Assistant</h2>
+        <p class="m-0 text-xs text-slate-500 dark:text-slate-400">Powered by Gemini · asks before changing anything</p>
+      </div>
+    </div>
+    <div class="flex items-center">
+      <button *ngIf="assistant.messages.length" mat-icon-button (click)="assistant.reset()" matTooltip="New chat" aria-label="New chat"><mat-icon>add_comment</mat-icon></button>
+      <button mat-icon-button (click)="close()" aria-label="Close"><mat-icon>close</mat-icon></button>
+    </div>
+  </header>
+
+  <div #feed class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-5" role="log" aria-live="polite">
+    <div *ngIf="!assistant.messages.length" class="m-auto max-w-sm text-center">
+      <p class="m-0 text-base font-semibold text-slate-900 dark:text-white">How can I help?</p>
+      <p class="mb-4 mt-1 text-[13px] text-slate-500 dark:text-slate-400">Ask about your work, or have me create and assign tasks.</p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <button *ngFor="let e of examples" mat-stroked-button type="button" (click)="ask(e)">{{ e }}</button>
+      </div>
+    </div>
+
+    <!-- Plain text on purpose: replies are never rendered as HTML. -->
+    <ng-container *ngFor="let m of assistant.messages">
+    <div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed"
+         [ngClass]="m.role === 'user' ? 'self-end bg-slate-700 text-white' : 'self-start bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'">{{ m.text }}</div>
+
+    <!-- Proposed changes: nothing is saved until Confirm -->
+    <div *ngFor="let p of m.proposals" class="w-[85%] max-w-[480px] self-start rounded-2xl border border-solid border-slate-200 p-4 dark:border-slate-700">
+      <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ p.type === 'create_task' ? 'New task' : 'Assign task' }}</div>
+      <div class="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-white">{{ p.title }}</div>
+      <p *ngIf="p.payload.description" class="m-0 mt-1 whitespace-pre-wrap break-words text-[13px] text-slate-600 dark:text-slate-300">{{ p.payload.description }}</p>
+      <dl class="m-0 mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-0.5 text-[13px] text-slate-700 dark:text-slate-300">
+        <dt class="text-slate-500 dark:text-slate-400">Project</dt><dd class="m-0">{{ p.project }}<ng-container *ngIf="p.column"> · {{ p.column }}</ng-container></dd>
+        <ng-container *ngIf="p.type === 'create_task'">
+          <dt class="text-slate-500 dark:text-slate-400">Priority</dt><dd class="m-0 capitalize">{{ p.payload.priority }}</dd>
+          <dt class="text-slate-500 dark:text-slate-400">Due</dt><dd class="m-0">{{ p.payload.due_date ? (p.payload.due_date | date:'EEE, MMM d, y') : 'Not set' }}</dd>
+        </ng-container>
+        <dt class="text-slate-500 dark:text-slate-400">Assignee</dt><dd class="m-0"><ng-container *ngIf="p.type === 'assign_task'">{{ p.previous_assignee || 'Unassigned' }} → </ng-container>{{ p.assignee || 'Unassigned' }}</dd>
+      </dl>
+      <p *ngIf="p.error" role="alert" class="m-0 mt-2 text-[13px] text-red-600 dark:text-red-400">{{ p.error }}</p>
+      <div *ngIf="p.state === 'pending' || p.state === 'saving'" class="mt-3 flex gap-2">
+        <button mat-flat-button color="primary" type="button" [disabled]="p.state === 'saving'" (click)="assistant.confirm(p)">{{ p.state === 'saving' ? 'Saving…' : 'Confirm' }}</button>
+        <button mat-button type="button" [disabled]="p.state === 'saving'" (click)="assistant.cancel(p)">Cancel</button>
+      </div>
+      <p *ngIf="p.state === 'done'" class="m-0 mt-2 flex items-center gap-1 text-[13px] font-semibold text-green-700 dark:text-green-400"><mat-icon class="!h-4 !w-4 !text-base">check_circle</mat-icon>{{ p.type === 'create_task' ? 'Task created' : 'Assignment saved' }}</p>
+      <p *ngIf="p.state === 'cancelled'" class="m-0 mt-2 text-[13px] text-slate-500">Cancelled</p>
+    </div>
+    </ng-container>
+
+    <div *ngIf="assistant.thinking" class="animate-pulse self-start rounded-2xl bg-slate-100 px-4 py-2.5 text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">Thinking…</div>
+    <div *ngIf="assistant.error" role="alert" class="self-start text-[13px] text-red-600 dark:text-red-400">
+      {{ assistant.error }} <button mat-button type="button" (click)="assistant.retry()">Try again</button>
+    </div>
+  </div>
+
+  <footer class="border-0 border-t border-solid border-slate-100 px-6 py-4 dark:border-[#262c40]">
+    <form class="flex items-end gap-2" (ngSubmit)="ask(question)">
+      <textarea name="question" [(ngModel)]="question" rows="2" maxlength="4000" placeholder="Ask about your tasks…" aria-label="Your question" cdkFocusInitial
+                (keydown.enter)="onEnter($event)"
+                class="min-w-0 flex-1 resize-none rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500 dark:border-slate-600 dark:bg-[#252541] dark:text-white"></textarea>
+      <button mat-icon-button type="submit" aria-label="Send" [disabled]="assistant.thinking || !question.trim()"><mat-icon>send</mat-icon></button>
+    </form>
+    <p class="m-0 mt-2 text-[11px] text-slate-400">Your question and relevant task data are sent to Google. AI can make mistakes.</p>
+  </footer>
+</div>
