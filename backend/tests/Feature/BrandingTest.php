@@ -134,4 +134,17 @@ class BrandingTest extends TestCase
         DB::table('app_branding')->where('id', 1)->update(['logo' => 'http://localhost/storage/'.$row->path]);
         $this->getJson('http://localhost:8000/api/branding')->assertOk()->assertJsonPath('appLogo', 'http://localhost:8000/storage/'.$row->path);
     }
+
+    public function test_only_admins_set_colors_and_everyone_sees_them(): void
+    {
+        $this->putJson('/api/admin/branding/colors', ['accent' => '#2563eb'])->assertUnauthorized();
+        Sanctum::actingAs(User::factory()->create(['role' => 'user']));
+        $this->putJson('/api/admin/branding/colors', ['accent' => '#2563eb'])->assertForbidden();
+
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $this->putJson('/api/admin/branding/colors', ['accent' => 'red;'])->assertUnprocessable();
+        $this->putJson('/api/admin/branding/colors', ['accent' => '#2563eb'])->assertOk();
+        $this->putJson('/api/admin/branding/colors', ['background' => '#ffffff'])->assertOk();
+        $this->getJson('/api/branding')->assertJsonPath('accent', '#2563eb')->assertJsonPath('background', '#ffffff');
+    }
 }

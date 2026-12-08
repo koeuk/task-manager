@@ -453,7 +453,7 @@
       <!-- Filters + refresh (no card header: the tab already names the view) -->
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <!-- Action filter pills -->
-          <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div class="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800 [&>button]:shrink-0">
             <button type="button"
                     (click)="filterActivitiesByAction('')"
                     class="rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
@@ -492,7 +492,7 @@
             </button>
           </div>
 
-        <div class="ml-auto flex flex-wrap items-center gap-2">
+        <div class="ml-auto flex flex-wrap items-center gap-2 max-[640px]:ml-0 max-[640px]:w-full max-[640px]:justify-between">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="board-assignee w-48">
             <mat-label>Performed by</mat-label>
             <mat-select [(value)]="activityUser" (selectionChange)="loadActivities(1)">
@@ -530,8 +530,8 @@
 
       <!-- Activity table (read-only: the only per-row action is View details) -->
       <div *ngIf="!loadingActivities && activities.length > 0"
-           class="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e]">
-        <table class="w-full min-w-[900px] border-collapse text-left text-[13px]">
+           class="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e] max-[640px]:overflow-visible max-[640px]:!border-0 max-[640px]:!bg-transparent">
+        <table class="stack-table w-full min-w-[900px] border-collapse text-left text-[13px]">
           <thead>
             <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-[#262c40] dark:text-slate-400">
               <th class="whitespace-nowrap px-4 py-3 font-semibold">When</th>

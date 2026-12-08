@@ -36,15 +36,15 @@
   </div>
 
   <div *ngIf="!loading && report">
-    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-5">
+    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-5 max-[640px]:grid-cols-2 max-[640px]:gap-3">
       <mat-card *ngFor="let card of summaryCards"
-                class="summary-card flex items-center gap-4 !rounded-xl p-5"
+                class="summary-card flex !flex-row items-center gap-4 !rounded-xl p-5 max-[640px]:gap-3 max-[640px]:!p-3.5"
                 [ngClass]="'card-' + card.color">
-        <div class="summary-icon flex h-[54px] w-[54px] items-center justify-center rounded-[14px]">
+        <div class="summary-icon flex h-[54px] w-[54px] shrink-0 max-[640px]:h-10 max-[640px]:w-10 items-center justify-center rounded-[14px]">
           <mat-icon>{{ card.icon }}</mat-icon>
         </div>
         <div>
-          <h2 class="m-0 text-[28px] font-bold text-[#1e1b3a]">{{ cardValue(card.key) }}</h2>
+          <h2 class="m-0 text-[28px] max-[640px]:text-2xl font-bold text-[#1e1b3a]">{{ cardValue(card.key) }}</h2>
           <p class="m-0 text-[13px] text-[#6b7280]">{{ card.title }}</p>
         </div>
       </mat-card>

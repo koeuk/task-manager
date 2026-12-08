@@ -21,16 +21,16 @@
   <!-- Dashboard Content -->
   <div *ngIf="!loading && !error">
     <!-- Stats Cards -->
-    <div class="stats-grid mb-6 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-5 max-[768px]:grid-cols-1">
+    <div class="stats-grid mb-6 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-5 max-[768px]:grid-cols-2 max-[768px]:gap-3">
       <mat-card *ngFor="let card of statsCards"
                 class="stat-card relative overflow-hidden !rounded-xl"
                 [ngClass]="'card-' + card.color">
-        <mat-card-content class="!flex items-center !p-5">
-          <div class="stat-icon mr-4 flex h-[58px] w-[58px] items-center justify-center rounded-2xl">
+        <mat-card-content class="!flex items-center !p-5 max-[640px]:!p-3.5">
+          <div class="stat-icon mr-4 flex h-[58px] w-[58px] shrink-0 max-[640px]:mr-3 max-[640px]:h-10 max-[640px]:w-10 max-[640px]:!rounded-xl items-center justify-center rounded-2xl">
             <mat-icon>{{ card.icon }}</mat-icon>
           </div>
           <div class="flex-1">
-            <h2 class="m-0 text-[32px] font-bold text-[#1e1b3a]">{{ card.value }}</h2>
+            <h2 class="m-0 text-[32px] max-[640px]:text-2xl font-bold text-[#1e1b3a]">{{ card.value }}</h2>
             <p class="m-0 text-sm text-[#6b7280]">{{ card.title }}</p>
           </div>
         </mat-card-content>

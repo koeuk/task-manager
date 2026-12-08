@@ -1,14 +1,12 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { BrandingService } from '../../../core/services/branding.service';
+import { BrandColors, BrandingService } from '../../../core/services/branding.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 export interface AppSettings {
   appName: string;
   appLogo: string;    // data URL / image URL; empty = default icon
-  accent: string;     // hex color for primary buttons / brand accents
-  background: string; // content-area page background (light mode)
 }
 
 export interface AccentPreset {
@@ -18,9 +16,7 @@ export interface AccentPreset {
 
 const DEFAULTS: AppSettings = {
   appName: 'Admin Panel',
-  appLogo: '',
-  accent: '#64748b',
-  background: '#f4f6f8'
+  appLogo: ''
 };
 
 @Injectable({ providedIn: 'root' })
@@ -68,6 +64,11 @@ export class AppSettingsService {
     });
   }
 
+  /** Colors are shared: saved on the server and applied for everyone. */
+  get colors$() { return this.branding.branding$; }
+
+  saveColors(colors: Partial<BrandColors>) { return this.branding.saveColors(colors); }
+
   saveLogo(logo: string) { return this.branding.save(logo); }
 
   get current(): AppSettings {
@@ -86,9 +87,6 @@ export class AppSettingsService {
   }
 
   private apply(s: AppSettings): void {
-    const root = document.documentElement.style;
-    root.setProperty('--app-accent', s.accent);
-    root.setProperty('--app-bg', s.background);
     if (s.appName) {
       document.title = s.appName;
     }

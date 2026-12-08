@@ -47,7 +47,7 @@
           Sign In / Register
         </button>
         <button *ngIf="collapsed && !isMobile" mat-icon-button (click)="openAuthDialog('login')" matTooltip="Sign In / Register" matTooltipPosition="right"
-                class="!mx-auto !flex !h-10 !w-10 !items-center !justify-center !rounded-xl !bg-[#64748b] !text-white">
+                class="!mx-auto !flex !h-10 !w-10 !items-center !justify-center !rounded-xl !bg-[var(--app-accent,#64748b)] !text-white">
           <mat-icon>login</mat-icon>
         </button>
       </div>

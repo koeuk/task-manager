@@ -141,6 +141,18 @@ export class CalendarComponent implements OnInit {
       });
     }
     this.days = days;
+    // Keep the chosen day while it's in this month, otherwise pick today or the 1st.
+    const inMonth = days.filter(d => d.inMonth);
+    if (!inMonth.some(d => d.key === this.selectedKey)) {
+      this.selectedKey = (inMonth.find(d => d.isToday) ?? inMonth[0]).key;
+    }
+  }
+
+  /** The day whose tasks are listed under the grid on phones. */
+  selectedKey = '';
+
+  get selectedDay(): CalendarDay | undefined {
+    return this.days.find(d => d.key === this.selectedKey);
   }
 
   private dateKey(d: Date): string {

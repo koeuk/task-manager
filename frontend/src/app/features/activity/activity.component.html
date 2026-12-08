@@ -16,19 +16,19 @@
 
   <!-- Filters -->
   <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-[#262c40] dark:bg-[#171d2e]">
-    <div class="flex flex-wrap items-center gap-1">
+    <div class="flex flex-wrap items-center gap-1 max-[640px]:w-full max-[640px]:flex-nowrap max-[640px]:overflow-x-auto">
       <button *ngFor="let f of actionFilters"
               type="button"
               (click)="setFilter(f.value)"
-              class="cursor-pointer rounded-lg border-0 px-3 py-1.5 text-xs font-semibold outline-none transition-colors"
+              class="shrink-0 cursor-pointer whitespace-nowrap rounded-lg border-0 px-3 py-1.5 text-xs font-semibold outline-none transition-colors"
               [ngClass]="actionFilter === f.value
-                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                ? 'bg-[var(--app-accent,#64748b)] text-white'
                 : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'">
         {{ f.label }}
       </button>
     </div>
 
-    <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+    <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 max-[640px]:w-full max-[640px]:[&>button]:flex-1">
       <button *ngFor="let f of entityFilters"
               type="button"
               (click)="setEntityFilter(f.value)"
@@ -77,9 +77,10 @@
         <div class="h-px flex-1 bg-slate-200 dark:bg-[#262c40]"></div>
       </div>
 
-      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e]">
+      <!-- One card per day on desktop; one full-width card per entry on phones. -->
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262c40] dark:bg-[#171d2e] max-[640px]:flex max-[640px]:flex-col max-[640px]:gap-2.5 max-[640px]:rounded-none max-[640px]:!border-0 max-[640px]:!bg-transparent">
         <div *ngFor="let r of g.rows; trackBy: trackRow"
-             class="group flex items-start gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-slate-50/70 dark:border-[#262c40] dark:hover:bg-white/[0.02]">
+             class="group flex items-start gap-4 border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-slate-50/70 dark:border-[#262c40] dark:hover:bg-white/[0.02] max-[640px]:flex-wrap max-[640px]:gap-x-3 max-[640px]:gap-y-1 max-[640px]:rounded-xl max-[640px]:!border max-[640px]:border-slate-200 max-[640px]:bg-white max-[640px]:px-4 max-[640px]:py-3.5 dark:max-[640px]:border-[#262c40] dark:max-[640px]:bg-[#171d2e]">
 
           <!-- Action icon -->
           <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
@@ -136,7 +137,7 @@
           </div>
 
           <!-- Time + details -->
-          <div class="flex shrink-0 items-center gap-1">
+          <div class="flex shrink-0 items-center gap-1 max-[640px]:w-full max-[640px]:justify-between max-[640px]:pl-12">
             <span class="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400"
                   [matTooltip]="(r.act.created_at | date:'medium') || ''">
               {{ r.act.created_at | date:'shortTime' }}

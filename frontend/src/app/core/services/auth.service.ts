@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { tap, catchError, map } from 'rxjs/operators';
+import { BehaviorSubject, Observable, throwError, timer } from 'rxjs';
+import { tap, catchError, map, retry } from 'rxjs/operators';
 import { User, LoginCredentials, RegisterCredentials, AuthResponse } from '../models/user.model';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -25,12 +25,21 @@ export class AuthService {
 
   private loadCurrentUser(): void {
     const token = this.getToken();
-    if (token) {
-      this.getCurrentUser().subscribe({
-        next: (user) => this.setUser(user),
-        error: () => this.logout()
-      });
-    }
+    if (!token) return;
+
+    this.getCurrentUser().pipe(
+      // Only a 401 means the login has expired. Anything else (offline, server
+      // restarting, too many requests) is temporary: stay signed in and retry.
+      retry({ count: 5, delay: (err, attempt) => err.status === 401 ? throwError(() => err) : timer(attempt * 5000) })
+    ).subscribe({
+      next: user => { if (this.getToken() === token) this.setUser(user); },
+      error: err => {
+        // Ignore a late answer about a login that has since been replaced.
+        if (err.status !== 401 || this.getToken() !== token) return;
+        this.clearSession();
+        this.router.navigate(['/dashboard']);
+      }
+    });
   }
 
   register(credentials: RegisterCredentials): Observable<AuthResponse> {

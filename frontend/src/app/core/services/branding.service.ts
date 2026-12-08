@@ -3,25 +3,77 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export interface Branding { appLogo: string | null; loaded?: boolean; }
+export interface BrandColors {
+  accent: string;     // primary buttons and highlights
+  background: string; // page background (light mode)
+}
 
+export interface Branding extends BrandColors { appLogo: string | null; loaded?: boolean; }
+
+/** As sent by the API: a color is null until an admin picks one. */
+interface BrandingResponse { appLogo: string | null; accent?: string | null; background?: string | null; }
+
+const DEFAULT_COLORS: BrandColors = { accent: '#64748b', background: '#f4f6f8' };
+const CACHE_KEY = 'app_colors';
+
+/** The logo and colors an admin sets for everyone. */
 @Injectable({ providedIn: 'root' })
 export class BrandingService {
-  private subject = new BehaviorSubject<Branding>({ appLogo: null });
+  // Last known colors, so a page load doesn't flash the defaults first.
+  private subject = new BehaviorSubject<Branding>({ appLogo: null, ...DEFAULT_COLORS, ...this.cachedColors() });
   branding$ = this.subject.asObservable();
 
-  constructor(private http: HttpClient) { this.refresh(); }
+  constructor(private http: HttpClient) {
+    this.applyColors(this.subject.value);
+    this.refresh();
+  }
 
   refresh(): void {
-    this.http.get<Branding>(`${environment.apiUrl}/branding`).subscribe({
-      next: branding => this.subject.next({ ...branding, loaded: true }),
-      error: () => {} // Keep the default icon when branding is unavailable.
+    this.http.get<BrandingResponse>(`${environment.apiUrl}/branding`).subscribe({
+      next: response => this.set({ appLogo: response.appLogo, ...this.colorsFrom(response) }),
+      error: () => {} // Keep the default icon and last known colors when branding is unavailable.
     });
   }
 
   save(appLogo: string, onlyIfUnconfigured = false) {
-    return this.http.put<Branding>(`${environment.apiUrl}/admin/branding`, { appLogo, onlyIfUnconfigured }).pipe(
-      tap(branding => this.subject.next({ ...branding, loaded: true }))
+    return this.http.put<{ appLogo: string | null }>(`${environment.apiUrl}/admin/branding`, { appLogo, onlyIfUnconfigured }).pipe(
+      tap(response => this.set({ appLogo: response.appLogo }))
     );
+  }
+
+  saveColors(colors: Partial<BrandColors>) {
+    return this.http.put<BrandingResponse>(`${environment.apiUrl}/admin/branding/colors`, colors).pipe(
+      tap(response => this.set(this.colorsFrom(response)))
+    );
+  }
+
+  private set(patch: Partial<Branding>): void {
+    const next = { ...this.subject.value, ...patch, loaded: true };
+    this.applyColors(next);
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ accent: next.accent, background: next.background }));
+    } catch {} // Only a cache.
+    this.subject.next(next);
+  }
+
+  private colorsFrom(response: BrandingResponse): BrandColors {
+    return {
+      accent: response.accent ?? DEFAULT_COLORS.accent,
+      background: response.background ?? DEFAULT_COLORS.background
+    };
+  }
+
+  private applyColors({ accent, background }: BrandColors): void {
+    const root = document.documentElement.style;
+    root.setProperty('--app-accent', accent);
+    root.setProperty('--app-bg', background);
+  }
+
+  private cachedColors(): Partial<BrandColors> {
+    try {
+      return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+    } catch {
+      return {};
+    }
   }
 }

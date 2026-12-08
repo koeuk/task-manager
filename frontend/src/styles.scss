@@ -263,6 +263,7 @@ html, body {
 
 body {
   margin: 0;
+  background: var(--app-bg, #f4f6f8);
   color-scheme: light;
 }
 
@@ -591,7 +592,9 @@ body.dark-theme {
 // The `body` prefix matches Material's own `body`-scoped color rules (from
 // `body { @include all-component-colors }`) so this override actually wins.
 body .mat-mdc-unelevated-button.mat-primary,
-body .mat-mdc-raised-button.mat-primary {
+body.dark-theme .mat-mdc-unelevated-button.mat-primary,
+body .mat-mdc-raised-button.mat-primary,
+body.dark-theme .mat-mdc-raised-button.mat-primary {
   --mdc-filled-button-container-color: var(--app-accent, #64748b);
   --mdc-protected-button-container-color: var(--app-accent, #64748b);
   --mdc-filled-button-label-text-color: #fff;
@@ -600,8 +603,11 @@ body .mat-mdc-raised-button.mat-primary {
 
 // Text / stroked / icon primary buttons take the accent as their foreground
 body .mat-mdc-button.mat-primary,
+body.dark-theme .mat-mdc-button.mat-primary,
 body .mat-mdc-outlined-button.mat-primary,
-body .mat-mdc-icon-button.mat-primary {
+body.dark-theme .mat-mdc-outlined-button.mat-primary,
+body .mat-mdc-icon-button.mat-primary,
+body.dark-theme .mat-mdc-icon-button.mat-primary {
   --mdc-text-button-label-text-color: var(--app-accent, #64748b);
   --mdc-outlined-button-label-text-color: var(--app-accent, #64748b);
   --mdc-outlined-button-outline-color: color-mix(in srgb, var(--app-accent, #64748b) 45%, transparent);
@@ -629,6 +635,99 @@ body.dark-theme {
   .info-row {
     color: #cbd5e1;
     border-bottom-color: #262c40;
+  }
+}
+
+// ==== Phones: tables become a list of full-width cards ====
+// Headers are hidden, so each value carries its own label. The first column is
+// the card's title and the actions button sits in its corner.
+// The filter rows don't show errors, so drop the empty space reserved for them.
+.filter-form .mat-mdc-form-field-subscript-wrapper { display: none; }
+
+@media (max-width: 640px) {
+  // The list itself is the page: no big card around the small ones.
+  mat-card.mat-mdc-card:has(table.mat-mdc-table) {
+    background: transparent !important;
+    border: 0 !important;
+
+    > .mat-mdc-card-header, > .mat-mdc-card-content { padding: 0 !important; }
+    > .mat-mdc-card-header { margin-bottom: 12px !important; }
+  }
+
+  table.mat-mdc-table, .stack-table {
+    display: block;
+    min-width: 0 !important;
+    background: transparent !important;
+
+    thead { display: none; }
+    tbody { display: flex; flex-direction: column; gap: 10px; }
+
+    tbody > tr {
+      display: block;
+      position: relative;
+      height: auto;
+      padding: 12px 16px;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    tbody > tr > td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: auto !important;
+      max-width: none !important;
+      min-width: 0;
+      padding: 4px 0 !important;
+      border: 0 !important;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      text-align: right;
+    }
+
+    tbody > tr > td[colspan] { display: block; }
+
+    tbody > tr > td:first-child {
+      justify-content: flex-start;
+      padding-right: 44px !important;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+    }
+  }
+
+  .mat-mdc-table tbody > tr > td:not(:first-child)::before {
+    flex-shrink: 0;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  @each $col, $label in (email: 'Email', role: 'Role', phone: 'Phone', created_at: 'Created', status: 'Status', tasks: 'Tasks', due_date: 'Due', project: 'Project', priority: 'Priority', assignee: 'Assignee', user: 'User', action: 'Action', entity: 'Target', ip_address: 'IP address', completed_tasks: 'Completed tasks') {
+    .mat-mdc-table tbody > tr > td.mat-column-#{$col}:not(:first-child)::before { content: $label; }
+  }
+
+  .mat-mdc-table tbody > tr > td.mat-column-description { text-align: left; }
+
+  .mat-mdc-table tbody > tr > td.mat-column-actions {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  // Plain tables read top to bottom, left aligned.
+  .stack-table tbody > tr > td { display: block; text-align: left; }
+
+  body.dark-theme {
+    table.mat-mdc-table, .stack-table {
+      tbody > tr { border-color: #262c40 !important; background: #171d2e; }
+    }
+
+    .mat-mdc-table tbody > tr > td::before { color: #94a3b8; }
   }
 }
 

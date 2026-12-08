@@ -14,9 +14,26 @@ class BrandingController extends Controller
 {
     public function show()
     {
+        $branding = DB::table('app_branding')->where('id', 1)->first();
+
         return response()->json([
-            'appLogo' => $this->resolveLogoUrl(DB::table('app_branding')->where('id', 1)->first(['logo', 'disk', 'path'])),
+            'appLogo' => $this->resolveLogoUrl($branding),
+            'accent' => $branding->accent ?? null,
+            'background' => $branding->background ?? null,
         ]);
+    }
+
+    /** Set the colors everyone sees. Either one can be sent alone. */
+    public function updateColors(Request $request)
+    {
+        $colors = $request->validate([
+            'accent' => ['required_without:background', 'string', 'regex:/^#[0-9a-f]{6}$/iD'],
+            'background' => ['required_without:accent', 'string', 'regex:/^#[0-9a-f]{6}$/iD'],
+        ]);
+        DB::table('app_branding')->insertOrIgnore(['id' => 1, 'logo' => '']);
+        DB::table('app_branding')->where('id', 1)->update($colors);
+
+        return $this->show();
     }
 
     public function update(Request $request)

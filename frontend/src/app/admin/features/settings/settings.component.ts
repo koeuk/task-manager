@@ -12,6 +12,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
+import { finalize } from 'rxjs';
+import { BrandColors } from '../../../core/services/branding.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -52,6 +54,7 @@ export class SettingsComponent implements OnInit {
   loading = false;
   savingProfile = false;
   uploadingAvatar = false;
+  savingColors = false;
 
   navItems: { id: Section; icon: string; label: string }[] = [
     { id: 'profile', icon: 'person', label: 'Profile' },
@@ -317,11 +320,20 @@ export class SettingsComponent implements OnInit {
   }
 
   setAccent(color: string): void {
-    this.appSettings.update({ accent: color });
+    this.saveColors({ accent: color });
   }
 
   setBackground(color: string): void {
-    this.appSettings.update({ background: color });
+    this.saveColors({ background: color });
+  }
+
+  private saveColors(colors: Partial<BrandColors>): void {
+    if (this.savingColors) return;
+    this.savingColors = true;
+    this.appSettings.saveColors(colors).pipe(finalize(() => this.savingColors = false)).subscribe({
+      next: () => this.toast.success('Color updated for everyone'),
+      error: error => this.toast.error(error)
+    });
   }
 
   toggleTheme(dark: boolean): void {
