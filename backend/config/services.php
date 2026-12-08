@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    // Account created by AdminSeeder. Read here so it works with cached config.
+    'admin' => [
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         // Tried in order: the next one is used when a model is busy or unavailable.

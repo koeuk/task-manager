@@ -16,8 +16,8 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = env('ADMIN_EMAIL') ?: 'admin@example.com';
-        $password = env('ADMIN_PASSWORD');
+        $email = config('services.admin.email') ?: 'admin@example.com';
+        $password = config('services.admin.password');
 
         if (User::where('email', $email)->exists()) {
             return;
@@ -27,7 +27,8 @@ class AdminSeeder extends Seeder
             throw new RuntimeException('Set ADMIN_PASSWORD before seeding the admin in production.');
         }
 
-        User::factory()->create([
+        User::create([
+            // No factory: faker may not be installed in production.
             'name' => 'Admin',
             'email' => $email,
             'password' => Hash::make($password ?: 'password123'),

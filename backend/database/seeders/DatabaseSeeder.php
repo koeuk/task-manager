@@ -17,6 +17,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(AdminSeeder::class);
 
+        // The test login has a well-known password, so never create it in production.
+        if (app()->isProduction()) {
+            return;
+        }
+
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
