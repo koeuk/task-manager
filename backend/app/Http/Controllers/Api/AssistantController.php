@@ -29,7 +29,7 @@ class AssistantController extends Controller
 {
     private const MAX_PROJECTS = 50;
 
-    private const MAX_TASKS = 150;
+    private const MAX_TASKS = 300;
 
     private const MAX_PROPOSALS = 5;
 
