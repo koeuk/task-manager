@@ -34,6 +34,8 @@ class DemoDataSeeder extends Seeder
 
     public function run(): void
     {
+        $this->call(AdminSeeder::class);
+
         DB::transaction(function () {
             $users = $this->createUsers();
             $projects = $this->createProjects($users);
