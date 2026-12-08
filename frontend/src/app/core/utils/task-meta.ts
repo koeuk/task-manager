@@ -22,6 +22,19 @@ export const PROJECT_STATUS_OPTIONS: { value: ProjectStatus; label: string }[] =
   { value: 'archived', label: 'Archived' }
 ];
 
+/** Board column names that stand for a status. Any other column leaves the status alone. */
+const COLUMN_STATUS: Record<string, TaskStatus> = {
+  backlog: 'todo', todo: 'todo', pending: 'todo',
+  inprogress: 'in_progress', doing: 'in_progress', develop: 'in_progress', development: 'in_progress',
+  review: 'review', inreview: 'review', test: 'review', testing: 'review',
+  done: 'completed', completed: 'completed', complete: 'completed'
+};
+
+/** The status a task takes when dragged into this column, if any. */
+export function columnStatus(name: string): TaskStatus | null {
+  return COLUMN_STATUS[name.toLowerCase().replace(/[^a-z]/g, '')] ?? null;
+}
+
 const STATUS_LABELS: Record<string, string> = Object.fromEntries(
   [...STATUS_OPTIONS, ...PROJECT_STATUS_OPTIONS].map(o => [o.value, o.label])
 );

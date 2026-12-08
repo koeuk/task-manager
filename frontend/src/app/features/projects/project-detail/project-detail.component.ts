@@ -39,7 +39,7 @@ import { TaskFormDialogComponent } from '../../tasks/task-form-dialog/task-form-
 import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../../tasks/task-detail-dialog/task-detail-dialog.component';
 import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { statusLabel, priorityLabel, statusColor, priorityColor, projectStatusColor } from '../../../core/utils/task-meta';
+import { columnStatus, statusLabel, priorityLabel, statusColor, priorityColor, projectStatusColor } from '../../../core/utils/task-meta';
 import { parseApiDate, isPastDay, daysFromToday } from '../../../core/utils/date-utils';
 import { getActivityChanges, FieldChange } from '../../../core/utils/activity-utils';
 import { relativeTime } from '../../../core/utils/time-utils';
@@ -435,11 +435,31 @@ export class ProjectDetailComponent implements OnInit {
       const moved = event.container.data[event.currentIndex];
       moved.task_list_id = targetColumn.id;
       const sourceColumn = this.columns.find(c => c.tasks === event.previousContainer.data);
-      this.persistColumns(sourceColumn ? [targetColumn, sourceColumn] : [targetColumn]);
+      const columns = sourceColumn ? [targetColumn, sourceColumn] : [targetColumn];
+      const status = columnStatus(targetColumn.name);
+      if (!status || status === moved.status) {
+        this.persistColumns(columns);
+        return;
+      }
+      // Save the status first: the API may refuse it (e.g. a blocking task isn't
+      // done), and then the card must go back instead of sitting in the new column.
+      moved.status = status;
+      this.reordering = true;
+      this.taskService.updateStatus(moved.id, status).pipe(finalize(() => this.reordering = false)).subscribe({
+        next: () => {
+          // Completing a recurring task creates the next one, so reload to show it.
+          const reload = status === 'completed' && !!(moved as { recurrence?: string | null }).recurrence;
+          this.persistColumns(columns, reload);
+        },
+        error: err => {
+          this.toast.error(err);
+          this.loadProject();
+        }
+      });
     }
   }
 
-  private persistColumns(cols: BoardColumn[]): void {
+  private persistColumns(cols: BoardColumn[], reload = false): void {
     const payload: ReorderItem[] = [];
     const allTasks = this.project?.tasks ?? this.project?.task_lists?.flatMap(list => list.tasks ?? []) ?? [];
     cols.forEach(col => {
@@ -459,6 +479,7 @@ export class ProjectDetailComponent implements OnInit {
     if (payload.length === 0) return;
     this.reordering = true;
     this.taskService.reorderTasks(payload).pipe(finalize(() => this.reordering = false)).subscribe({
+      next: () => { if (reload) this.loadProject(); },
       error: () => {
         this.toast.error('Failed to save order — refreshing');
         this.loadProject();
