@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatCardModule } from '@angular/material/card';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
@@ -17,7 +16,7 @@ import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../../../features
 
 @Component({
   selector: 'app-notification-inbox', standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatPaginatorModule, MatProgressBarModule],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatPaginatorModule, MatProgressBarModule],
   templateUrl: './notification-inbox.component.html'
 })
 export class NotificationInboxComponent implements OnInit {
