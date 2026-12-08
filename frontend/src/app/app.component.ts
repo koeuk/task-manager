@@ -1,8 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { BrandingService } from './core/services/branding.service';
 import { ThemeService } from './core/services/theme.service';
-import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -11,56 +12,29 @@ import { environment } from '../environments/environment';
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
-export class AppComponent implements OnInit {
-  private http = inject(HttpClient);
-  
-  // Injecting here applies the persisted theme as soon as the app boots
-  constructor(private themeService: ThemeService) {}
+export class AppComponent {
+  private document = inject(DOCUMENT);
 
-  ngOnInit(): void {
-    // Fetch branding logo and set as favicon dynamically
-    this.loadBrandingFavicon();
-  }
-
-  private loadBrandingFavicon(): void {
-    this.http.get<{ appLogo: string | null }>(`${environment.apiUrl}/branding`)
-      .subscribe({
-        next: (branding) => {
-          if (branding.appLogo) {
-            this.updateFavicon(branding.appLogo);
-          }
-        },
-        error: (error) => {
-          console.warn('Could not load branding favicon:', error);
-          // Falls back to default favicon.svg in public folder
-        }
-      });
-  }
-
-  private updateFavicon(logoUrl: string): void {
-    // Update or create favicon link elements
-    const iconTypes = [
-      { rel: 'icon', type: 'image/svg+xml' },
-      { rel: 'shortcut icon', type: 'image/x-icon' },
-      { rel: 'apple-touch-icon', type: 'image/png' }
-    ];
-
-    iconTypes.forEach(({ rel, type }) => {
-      let link = document.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement;
-      
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = rel;
-        link.type = type;
-        document.head.appendChild(link);
-      }
-      
-      // Add cache-busting parameter to force reload
-      const separator = logoUrl.includes('?') ? '&' : '?';
-      link.href = `${logoUrl}${separator}v=${Date.now()}`;
+  // Injecting ThemeService here applies the persisted theme as soon as the app boots
+  constructor(private themeService: ThemeService, branding: BrandingService) {
+    // The tab icon follows the app logo, including when an admin changes it.
+    branding.branding$.pipe(takeUntilDestroyed()).subscribe(({ appLogo, loaded }) => {
+      if (loaded) this.setFavicon(appLogo || 'favicon.svg');
     });
+  }
 
-    // Also update the page title if needed
-    // document.title = 'Your App Name';
+  /**
+   * Replace every icon link with a single one. No `type` is set: the logo can be
+   * any image format, and browsers skip an icon whose declared type is wrong.
+   */
+  private setFavicon(href: string): void {
+    this.document.head
+      .querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')
+      .forEach(el => el.remove());
+
+    const link = this.document.createElement('link');
+    link.rel = 'icon';
+    link.href = href;
+    this.document.head.appendChild(link);
   }
 }
