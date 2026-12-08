@@ -1,9 +1,9 @@
 <div class="w-full">
   <mat-card class="!rounded-2xl border border-slate-200/80 !shadow-sm dark:border-slate-800">
     <mat-card-header class="!mb-4 !flex w-full">
-      <mat-card-title class="!m-0 !flex w-full flex-1 items-center justify-between">
+      <mat-card-title class="!m-0 !flex w-full flex-1 flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-slate-800">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-slate-800">
             <mat-icon class="!h-5 !w-5 !text-[20px]">history</mat-icon>
           </div>
           <div>
@@ -14,7 +14,7 @@
           </div>
         </div>
 
-        <span class="ml-auto flex items-center gap-2.5">
+        <span class="ml-auto flex shrink-0 whitespace-nowrap max-[600px]:ml-0 items-center gap-2.5">
           <button mat-stroked-button (click)="exportCsv()" [disabled]="exporting || loading" class="!rounded-xl !text-xs font-semibold">
             <mat-icon>download</mat-icon>
             {{ exporting ? 'Exporting…' : 'Export CSV' }}
@@ -29,13 +29,13 @@
     <mat-card-content>
       <!-- Filters -->
       <form [formGroup]="filterForm" class="filter-form mb-4 flex flex-wrap gap-3 text-[13px]">
-        <mat-form-field appearance="outline" class="min-w-[240px] flex-1">
+        <mat-form-field appearance="outline" class="min-w-[240px] flex-1 max-[600px]:!max-w-none max-[600px]:!basis-full">
           <mat-label>Search logs</mat-label>
           <input matInput formControlName="search" placeholder="Search by user, description, or IP...">
           <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-48">
+        <mat-form-field appearance="outline" class="w-48 max-[600px]:!min-w-[130px] max-[600px]:!max-w-none max-[600px]:!flex-1">
           <mat-label>Action</mat-label>
           <mat-select formControlName="action">
             <mat-option value="">All Actions</mat-option>
@@ -51,7 +51,7 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-44">
+        <mat-form-field appearance="outline" class="w-44 max-[600px]:!max-w-none max-[600px]:!flex-1">
           <mat-label>Entity Type</mat-label>
           <mat-select formControlName="entity_type">
             <mat-option value="">All Entities</mat-option>

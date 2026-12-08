@@ -191,9 +191,7 @@
   }
 }
 
-// Responsive design
+// Slide-over drawer: leave a strip of backdrop to tap to close.
 @media (max-width: 768px) {
-  .sidenav {
-    width: 100%;
-  }
+  .sidenav { width: min(280px, 85vw); }
 }

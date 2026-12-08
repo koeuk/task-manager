@@ -1,7 +1,9 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { filter } from 'rxjs';
 import { Component, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
@@ -50,6 +52,9 @@ interface MenuItem {
 export class UserLayoutComponent implements OnInit {
   currentUser$: Observable<User | null>;
   collapsed = false;
+  /** Small screens: the sidebar is a slide-over drawer, closed by default. */
+  isMobile = false;
+  drawerOpen = false;
   /** Set when the avatar URL fails to load, so we fall back to initials. */
   avatarBroken = false;
   brokenLogo = '';
@@ -72,6 +77,8 @@ export class UserLayoutComponent implements OnInit {
     public themeService: ThemeService,
     public notificationService: NotificationService,
     private destroyRef: DestroyRef,
+    private breakpoints: BreakpointObserver,
+    private router: Router,
     private dialog: MatDialog,
     public branding: BrandingService
   ) {
@@ -79,6 +86,15 @@ export class UserLayoutComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.breakpoints.observe('(max-width: 768px)').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ matches }) => {
+      this.isMobile = matches;
+      this.drawerOpen = false;
+    });
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.drawerOpen = false);
+
     this.notificationService.items$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items => this.notifications = items);
   }
 
@@ -94,6 +110,10 @@ export class UserLayoutComponent implements OnInit {
 
 
   toggleSidenav(): void {
+    if (this.isMobile) {
+      this.drawerOpen = !this.drawerOpen;
+      return;
+    }
     // Collapse to an icon-only rail instead of hiding the sidebar entirely
     this.collapsed = !this.collapsed;
   }

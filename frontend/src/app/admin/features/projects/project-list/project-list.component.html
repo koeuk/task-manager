@@ -1,7 +1,7 @@
 <div class="w-full">
   <mat-card>
     <mat-card-header class="!mb-5 !flex w-full">
-      <mat-card-title class="!m-0 !flex w-full flex-1 items-center justify-between">
+      <mat-card-title class="!m-0 !flex w-full flex-1 flex-wrap items-center justify-between gap-3">
         <span>Projects</span>
         <button mat-flat-button color="primary" (click)="openDialog()" class="!ml-auto">
           <mat-icon>add</mat-icon>
@@ -11,14 +11,14 @@
     </mat-card-header>
 
     <mat-card-content>
-      <form [formGroup]="filterForm" class="filter-form mb-5 flex gap-3 text-[13px]">
-        <mat-form-field appearance="outline" class="max-w-[240px] flex-1">
+      <form [formGroup]="filterForm" class="filter-form mb-5 flex flex-wrap gap-3 text-[13px]">
+        <mat-form-field appearance="outline" class="max-w-[240px] flex-1 max-[600px]:!max-w-none max-[600px]:!basis-full">
           <mat-label>Search</mat-label>
           <input matInput formControlName="search" placeholder="Search by name">
           <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="max-w-[240px] flex-1">
+        <mat-form-field appearance="outline" class="max-w-[240px] flex-1 max-[600px]:!max-w-none max-[600px]:!flex-1">
           <mat-label>Status</mat-label>
           <mat-select formControlName="status">
             <mat-option value="">All</mat-option>

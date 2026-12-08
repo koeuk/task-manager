@@ -67,7 +67,7 @@ export class ProjectDetailComponent implements OnInit {
 
   manageMembers(): void {
     if (!this.project) return;
-    this.dialog.open(ProjectMembersComponent, { width: '680px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } });
+    this.dialog.open(ProjectMembersComponent, { width: '720px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } });
   }
 
   ngOnInit(): void {

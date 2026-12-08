@@ -10,7 +10,7 @@
   </div>
 
   <div class="filters mb-4 flex flex-wrap items-center gap-3 text-[13px]">
-    <mat-form-field appearance="outline" class="min-w-[220px] max-w-[380px] flex-1 max-[600px]:!max-w-none" subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" class="min-w-[220px] max-w-[380px] flex-1 max-[600px]:!max-w-none max-[600px]:basis-full" subscriptSizing="dynamic">
       <mat-icon matPrefix>search</mat-icon>
       <mat-label>Search projects</mat-label>
       <input matInput [formControl]="searchControl" placeholder="Search by name">
@@ -19,7 +19,7 @@
       </button>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="w-[180px]" subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" class="w-[180px] max-[600px]:w-full" subscriptSizing="dynamic">
       <mat-label>Status</mat-label>
       <mat-select [(value)]="statusFilter" (selectionChange)="onStatusChange()">
         <mat-option [value]="''">All statuses</mat-option>

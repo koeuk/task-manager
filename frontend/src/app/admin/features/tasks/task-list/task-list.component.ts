@@ -161,7 +161,7 @@ export class TaskListComponent implements OnInit {
   }
 
   openDialog(task?: Task): void {
-    this.dialog.open(TaskDialogComponent, { width: '560px', data: task || null })
+    this.dialog.open(TaskDialogComponent, { width: '720px', maxWidth: '95vw', data: task || null })
       .afterClosed().subscribe(result => { if (result) this.loadTasks(); });
   }
 

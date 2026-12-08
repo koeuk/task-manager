@@ -106,7 +106,7 @@ export class ProjectListComponent implements OnInit {
   }
 
   openDialog(project?: Project): void {
-    this.dialog.open(ProjectDialogComponent, { width: '560px', data: project || null })
+    this.dialog.open(ProjectDialogComponent, { width: '720px', maxWidth: '95vw', data: project || null })
       .afterClosed().subscribe(result => { if (result) this.loadProjects(); });
   }
 

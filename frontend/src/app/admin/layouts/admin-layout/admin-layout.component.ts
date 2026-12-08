@@ -1,4 +1,6 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { filter } from 'rxjs';
 import { Component, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -15,7 +17,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { NotificationService, AppNotification } from '../../core/services/notification.service';
 import { AppSettingsService } from '../../core/services/app-settings.service';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 
 interface NavItem {
   title: string;
@@ -47,6 +49,9 @@ interface NavItem {
 export class AdminLayoutComponent implements OnInit {
   sidenavOpened = true;
   collapsed = false;
+  /** Small screens: the sidebar is a slide-over drawer, closed by default. */
+  isMobile = false;
+  drawerOpen = false;
   currentUser$;
 
   notifications: AppNotification[] = [];
@@ -66,17 +71,31 @@ export class AdminLayoutComponent implements OnInit {
     public themeService: ThemeService,
     public notificationService: NotificationService,
     private destroyRef: DestroyRef,
+    private breakpoints: BreakpointObserver,
     public appSettings: AppSettingsService
   ) {
     this.currentUser$ = this.authService.currentUser$;
   }
 
   ngOnInit(): void {
+    this.breakpoints.observe('(max-width: 768px)').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ matches }) => {
+      this.isMobile = matches;
+      this.drawerOpen = false;
+    });
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.drawerOpen = false);
+
     this.notificationService.items$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items => this.notifications = items);
   }
 
 
   toggleSidenav(): void {
+    if (this.isMobile) {
+      this.drawerOpen = !this.drawerOpen;
+      return;
+    }
     // Collapse to an icon-only rail instead of hiding the sidebar entirely
     this.collapsed = !this.collapsed;
   }

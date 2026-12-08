@@ -176,7 +176,7 @@ export class SettingsComponent implements OnInit {
 
   viewLogDetails(log: AuditLog): void {
     this.dialog.open(AuditLogDetailDialogComponent, {
-      width: '680px',
+      width: '880px',
       maxWidth: '95vw',
       data: log
     });

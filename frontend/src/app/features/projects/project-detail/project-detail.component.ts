@@ -135,7 +135,7 @@ export class ProjectDetailComponent implements OnInit {
 
   manageMembers(): void {
     if (!this.project) return;
-    this.dialog.open(ProjectMembersComponent, { width: '680px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } }).afterClosed().subscribe(() => this.loadProject());
+    this.dialog.open(ProjectMembersComponent, { width: '720px', maxWidth: '95vw', data: { projectId: this.project.id, name: this.project.name } }).afterClosed().subscribe(() => this.loadProject());
   }
 
   ngOnInit(): void {
@@ -482,7 +482,7 @@ export class ProjectDetailComponent implements OnInit {
         position: { right: '0', top: '0' },
         height: '100vh',
         maxHeight: '100vh',
-        width: '520px',
+        width: '880px',
         maxWidth: '100vw',
         panelClass: 'drawer-panel',
         data: { projectId: this.projectId, taskListId: column.id }
@@ -567,7 +567,7 @@ export class ProjectDetailComponent implements OnInit {
   editProject(): void {
     if (!this.can('edit_project')) return;
     if (!this.project) return;
-    this.openDialog(ProjectFormDialogComponent, { width: '520px', maxWidth: '95vw', data: { project: this.project } })
+    this.openDialog(ProjectFormDialogComponent, { width: '720px', maxWidth: '95vw', data: { project: this.project } })
       .subscribe(() => this.loadProject());
   }
 

@@ -125,7 +125,7 @@ export class AuditLogsComponent implements OnInit {
 
   viewDetails(log: AuditLog): void {
     this.dialog.open(AuditLogDetailDialogComponent, {
-      width: '680px',
+      width: '880px',
       maxWidth: '95vw',
       data: log
     });

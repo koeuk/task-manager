@@ -7,16 +7,16 @@
       <span>Filter by date range</span>
     </div>
     <form [formGroup]="rangeForm" class="range-form flex flex-wrap items-center gap-3">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-[180px]">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-[180px] max-[480px]:w-full">
         <mat-label>Start date</mat-label>
         <input matInput [matDatepicker]="startPicker" formControlName="start">
         <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
         <mat-datepicker #startPicker></mat-datepicker>
       </mat-form-field>
 
-      <span class="font-semibold text-[#9ca3af]">—</span>
+      <span class="font-semibold text-[#9ca3af] max-[480px]:hidden">—</span>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-[180px]">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-[180px] max-[480px]:w-full">
         <mat-label>End date</mat-label>
         <input matInput [matDatepicker]="endPicker" formControlName="end">
         <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
@@ -36,7 +36,7 @@
   </div>
 
   <div *ngIf="!loading && report">
-    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5">
+    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-5">
       <mat-card *ngFor="let card of summaryCards"
                 class="summary-card flex items-center gap-4 !rounded-xl p-5"
                 [ngClass]="'card-' + card.color">
@@ -55,6 +55,7 @@
         <mat-card-title>Productivity by User</mat-card-title>
       </mat-card-header>
       <mat-card-content>
+        <div class="overflow-x-auto">
         <table mat-table [dataSource]="report.productivity_by_user" class="w-full">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>User</th>
@@ -76,6 +77,7 @@
             </td>
           </tr>
         </table>
+        </div>
       </mat-card-content>
     </mat-card>
   </div>

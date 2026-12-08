@@ -17,7 +17,7 @@ export interface ActivityDetailDialogData {
 
 export const ACTIVITY_DETAIL_DRAWER: MatDialogConfig<ActivityDetailDialogData> = {
   position: { right: '0', top: '0' },
-  width: '560px',
+  width: '880px',
   maxWidth: '100vw',
   height: '100dvh',
   maxHeight: '100dvh',

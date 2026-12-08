@@ -1,10 +1,10 @@
 <div class="w-full">
   <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
     <h1 class="m-0 text-[26px] font-bold tracking-[-0.02em] text-[#1e293b] dark:text-[#e5e7eb]">Calendar</h1>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 max-[480px]:w-full max-[480px]:justify-between max-[480px]:gap-0">
       <button mat-stroked-button (click)="today()">Today</button>
       <button mat-icon-button (click)="prevMonth()" aria-label="Previous month"><mat-icon>chevron_left</mat-icon></button>
-      <span class="min-w-[150px] text-center text-base font-semibold">{{ monthLabel }}</span>
+      <span class="min-w-[150px] max-[480px]:min-w-0 text-center text-base font-semibold">{{ monthLabel }}</span>
       <button mat-icon-button (click)="nextMonth()" aria-label="Next month"><mat-icon>chevron_right</mat-icon></button>
     </div>
   </div>
@@ -18,30 +18,30 @@
     <div *ngIf="!loading"
          class="grid grid-cols-7 gap-px overflow-hidden rounded-lg border
                 border-[rgba(128,128,128,0.18)] bg-[rgba(128,128,128,0.18)]">
-      <div class="bg-[rgba(128,128,128,0.06)] px-2 py-2.5 text-center text-xs font-bold uppercase tracking-[.04em] opacity-70"
+      <div class="bg-[rgba(128,128,128,0.06)] px-2 py-2.5 text-center text-xs max-[640px]:px-0 max-[640px]:text-[10px] font-bold uppercase tracking-[.04em] opacity-70"
            *ngFor="let d of weekdays">{{ d }}</div>
 
       <!-- `cal-cell` is kept as a hook: the global `body.dark-theme .cal-cell`
            rule in styles.scss swaps --cal-cell-bg for the dark surface. -->
-      <div class="cal-cell flex min-h-[104px] min-w-0 flex-col gap-1 bg-[var(--cal-cell-bg,#fff)] p-1.5"
+      <div class="cal-cell flex min-h-[104px] min-w-0 flex-col gap-1 bg-[var(--cal-cell-bg,#fff)] p-1.5 max-[640px]:p-0.5"
            *ngFor="let day of days"
            [ngClass]="{ 'opacity-45': !day.inMonth }">
         <div class="flex h-[26px] w-[26px] items-center justify-center self-start rounded-full text-[13px] font-semibold"
              [ngClass]="{ 'bg-[#64748b] text-white': day.isToday }">{{ day.date.getDate() }}</div>
         <div class="flex flex-col gap-[3px] overflow-hidden">
-          <button type="button" class="calendar-task flex w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border border-solid border-slate-200 bg-white px-2 py-1.5 text-left transition-colors hover:border-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-400 dark:border-slate-700 dark:bg-[#252541] dark:hover:border-slate-400"
+          <button type="button" class="calendar-task flex w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border border-solid border-slate-200 bg-white px-2 py-1.5 text-left max-[640px]:px-1 max-[640px]:py-1 transition-colors hover:border-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-400 dark:border-slate-700 dark:bg-[#252541] dark:hover:border-slate-400"
                   *ngFor="let t of day.tasks"
                   [style.border-left-color]="priorityColor(t.priority)"
                   [style.border-left-width.px]="3"
                   [matTooltip]="t.title + ' · ' + statusLabel(t.status) + ' · ' + priorityLabel(t.priority) + ' priority · ' + (t.assignee?.name || 'Unassigned')"
                   (click)="openTask(t)">
             <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <span class="block w-full truncate text-xs font-medium text-slate-800 dark:text-slate-100">{{ t.title }}</span>
-              <span class="max-w-full truncate rounded px-1.5 py-0.5 text-[10px] font-semibold leading-tight"
+              <span class="block w-full truncate text-xs font-medium max-[640px]:text-[10px] text-slate-800 dark:text-slate-100">{{ t.title }}</span>
+              <span class="max-w-full truncate rounded max-[640px]:hidden px-1.5 py-0.5 text-[10px] font-semibold leading-tight"
                     [style.color]="statusColor(t.status)"
                     [style.background]="'color-mix(in srgb, ' + statusColor(t.status) + ' 14%, transparent)'">{{ statusLabel(t.status) }}</span>
             </span>
-            <span class="ml-auto flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-[10px] font-semibold text-slate-700 dark:bg-slate-600 dark:text-slate-100" [attr.aria-label]="t.assignee?.name || 'Unassigned'">
+            <span class="ml-auto flex h-6 w-6 max-[640px]:hidden shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-[10px] font-semibold text-slate-700 dark:bg-slate-600 dark:text-slate-100" [attr.aria-label]="t.assignee?.name || 'Unassigned'">
               <img *ngIf="t.assignee?.avatar && !brokenAvatars.has(t.assignee!.avatar!); else assigneeFallback"
                    [src]="t.assignee!.avatar" alt="" class="h-full w-full object-cover" (error)="brokenAvatars.add(t.assignee!.avatar!)">
               <ng-template #assigneeFallback>

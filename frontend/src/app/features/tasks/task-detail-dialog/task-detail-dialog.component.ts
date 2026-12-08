@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatDatepicker, MatDatepickerModule } from '@angular/material/datepicker';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
@@ -27,7 +28,7 @@ import { getActivityChanges, FieldChange } from '../../../core/utils/activity-ut
 import { relativeTime } from '../../../core/utils/time-utils';
 import { CollaborationService } from '../../../core/services/collaboration.service';
 import { User } from '../../../core/models/user.model';
-import { parseApiDate } from '../../../core/utils/date-utils';
+import { parseApiDate, toDateString } from '../../../core/utils/date-utils';
 
 type EditableTaskField = 'title' | 'description' | 'priority' | 'status' | 'assigned_to' | 'due_date' | 'estimated_hours';
 interface TaskField { key: EditableTaskField; label: string; type: 'text' | 'textarea' | 'select' | 'date' | 'number'; }
@@ -46,7 +47,7 @@ export const TASK_DETAIL_DRAWER: MatDialogConfig<{ task: Task }> = {
   standalone: true,
   imports: [
     TaskToolsComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatSelectModule, MatChipsModule,
+    MatFormFieldModule, MatInputModule, MatDatepickerModule, MatSelectModule, MatChipsModule,
     MatDividerModule, MatProgressSpinnerModule, MatTooltipModule
   ],
   templateUrl: './task-detail-dialog.component.html',
@@ -67,7 +68,7 @@ export class TaskDetailDialogComponent implements OnInit {
   editingField: EditableTaskField | null = null;
   savingField = false;
   fieldError = '';
-  fieldControl = new FormControl<string | number | null>(null);
+  fieldControl = new FormControl<string | number | Date | null>(null);
   assignees: User[] = [];
   loadingAssignees = false;
   assigneesError = false;
@@ -77,12 +78,17 @@ export class TaskDetailDialogComponent implements OnInit {
   @ViewChild('inlineSelect') set inlineSelect(select: MatSelect | undefined) {
     if (select) queueMicrotask(() => { if (this.editingField) select.open(); });
   }
+  // Clicking "Due date" opens the calendar straight away.
+  @ViewChild('duePicker') set duePicker(picker: MatDatepicker<Date> | undefined) {
+    if (picker) queueMicrotask(() => { if (this.editingField === 'due_date') picker.open(); });
+  }
+  /** Shown in the header row, next to the project. */
+  readonly assigneeField: TaskField = { key: 'assigned_to', label: 'Assignee', type: 'select' };
   fields: TaskField[] = [
     { key: 'title', label: 'Task title', type: 'text' },
     { key: 'description', label: 'Description', type: 'textarea' },
     { key: 'status', label: 'Status', type: 'select' },
     { key: 'priority', label: 'Priority', type: 'select' },
-    { key: 'assigned_to', label: 'Assignee', type: 'select' },
     { key: 'due_date', label: 'Due date', type: 'date' },
     { key: 'estimated_hours', label: 'Estimated hours', type: 'number' }
   ];
@@ -180,6 +186,11 @@ export class TaskDetailDialogComponent implements OnInit {
     });
   }
 
+  isEmptyField(field: TaskField): boolean {
+    const value = this.task[field.key];
+    return value == null || value === '';
+  }
+
   fieldValue(field: TaskField): string {
     const value = this.task[field.key];
     switch (field.key) {
@@ -192,21 +203,24 @@ export class TaskDetailDialogComponent implements OnInit {
     }
   }
 
+  /** Earliest selectable due date. */
+  minDueDate: Date | null = null;
+
   beginEdit(field: TaskField): void {
     if (!this.canWrite || this.savingField || this.editingField) return;
     this.editingField = field.key;
     this.fieldError = '';
-    let value = this.task[field.key] ?? null;
-    if (field.key === 'due_date') value = typeof value === 'string' ? value.substring(0, 10) : null;
+    let value: string | number | Date | null = this.task[field.key] ?? null;
+    if (field.key === 'due_date') value = parseApiDate(this.task.due_date);
     if (field.key === 'estimated_hours') value = value === null || value === '' ? null : Number(value);
+    this.minDueDate = parseApiDate(this.task.start_date);
     const validators: ValidatorFn[] = [];
     if (field.key === 'title') validators.push(Validators.required, Validators.maxLength(255), control => String(control.value ?? '').trim() ? null : { required: true });
     if (field.key === 'priority' || field.key === 'status') validators.push(Validators.required);
     if (field.key === 'estimated_hours') validators.push(Validators.min(0));
     if (field.key === 'due_date') validators.push(control => {
-      if (!control.value) return null;
-      const date = String(control.value);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { date: true };
+      const date = toDateString(control.value);
+      if (!date) return null;
       return this.task.start_date && date < this.task.start_date.substring(0, 10) ? { startDate: true } : null;
     });
     this.fieldControl.setValidators(validators);
@@ -225,7 +239,8 @@ export class TaskDetailDialogComponent implements OnInit {
     if (field === 'assigned_to' && (this.loadingAssignees || this.assigneesError)) return;
     let value = this.fieldControl.value;
     if (field === 'title') value = String(value).trim();
-    if (field === 'description' || field === 'due_date') value = value === '' ? null : value;
+    if (field === 'description') value = value === '' ? null : value;
+    if (value instanceof Date) value = toDateString(value);
     if (field === 'estimated_hours') value = value === '' || value === null ? null : Number(value);
     if (value === (this.task[field] ?? null)) { this.cancelField(); return; }
     const patch = { [field]: value } as Partial<TaskPayload>;

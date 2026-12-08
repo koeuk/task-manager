@@ -1,6 +1,6 @@
 <h2 mat-dialog-title>{{ isEditMode ? 'Edit Task' : 'Create Task' }}</h2>
 <form [formGroup]="form" (ngSubmit)="onSubmit()">
-  <mat-dialog-content class="!flex min-w-[460px] flex-col !pt-2">
+  <mat-dialog-content class="!flex sm:min-w-[460px] flex-col !pt-2">
     <mat-form-field appearance="outline" class="w-full">
       <mat-label>Title</mat-label>
       <input matInput formControlName="title" placeholder="Task title">

@@ -1,6 +1,6 @@
 <h2 mat-dialog-title class="!px-4 !pb-1 !pt-4">{{ isEditMode ? 'Edit Project' : 'Create Project' }}</h2>
 <form [formGroup]="form" (ngSubmit)="onSubmit()">
-  <mat-dialog-content class="!flex min-w-[420px] flex-col !px-4 !pb-1 !pt-2">
+  <mat-dialog-content class="!flex sm:min-w-[420px] flex-col !px-4 !pb-1 !pt-2">
     <mat-form-field appearance="outline" class="w-full">
       <mat-label>Name</mat-label>
       <input matInput formControlName="name" placeholder="Project name">
@@ -30,7 +30,7 @@
       </mat-form-field>
     </div>
 
-    <div class="flex gap-3">
+    <div class="flex gap-3 max-[480px]:flex-col max-[480px]:gap-0">
       <mat-form-field appearance="outline">
         <mat-label>Start date</mat-label>
         <input matInput [matDatepicker]="startPicker" formControlName="start_date">

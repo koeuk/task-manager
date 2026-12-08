@@ -51,7 +51,7 @@
     </mat-card>
 
     <!-- Charts Row -->
-    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(400px,1fr))] gap-5 max-[768px]:grid-cols-1" *ngIf="stats">
+    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(400px,100%),1fr))] gap-5 max-[768px]:grid-cols-1" *ngIf="stats">
       <mat-card>
         <mat-card-header class="!mb-4">
           <mat-card-title>Task Distribution</mat-card-title>
@@ -76,7 +76,7 @@
     </div>
 
     <!-- Recent Activity Tables -->
-    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(500px,1fr))] gap-5 max-[768px]:grid-cols-1" *ngIf="stats">
+    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(500px,100%),1fr))] gap-5 max-[768px]:grid-cols-1" *ngIf="stats">
       <!-- Recent Projects -->
       <mat-card>
         <mat-card-header class="!mb-4 !flex items-center justify-between">
@@ -90,6 +90,7 @@
             <mat-icon class="!mx-auto !mb-4 !h-12 !w-12 !text-5xl opacity-30">folder_open</mat-icon>
             <p>No projects yet</p>
           </div>
+          <div class="overflow-x-auto">
           <table mat-table [dataSource]="stats.recent_projects" *ngIf="stats.recent_projects.length > 0" class="w-full">
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Name</th>
@@ -112,6 +113,7 @@
             <tr mat-header-row *matHeaderRowDef="['name', 'status', 'tasks']"></tr>
             <tr mat-row *matRowDef="let row; columns: ['name', 'status', 'tasks']"></tr>
           </table>
+          </div>
         </mat-card-content>
       </mat-card>
 
@@ -128,6 +130,7 @@
             <mat-icon class="!mx-auto !mb-4 !h-12 !w-12 !text-5xl opacity-30">assignment</mat-icon>
             <p>No tasks yet</p>
           </div>
+          <div class="overflow-x-auto">
           <table mat-table [dataSource]="stats.recent_tasks" *ngIf="stats.recent_tasks.length > 0" class="w-full">
             <ng-container matColumnDef="title">
               <th mat-header-cell *matHeaderCellDef>Title</th>
@@ -152,6 +155,7 @@
             <tr mat-header-row *matHeaderRowDef="['title', 'priority', 'status']"></tr>
             <tr mat-row *matRowDef="let row; columns: ['title', 'priority', 'status']"></tr>
           </table>
+          </div>
         </mat-card-content>
       </mat-card>
     </div>

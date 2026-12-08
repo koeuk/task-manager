@@ -363,7 +363,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             position: { right: '0', top: '0' },
             height: '100vh',
             maxHeight: '100vh',
-            width: '520px',
+            width: '880px',
             maxWidth: '100vw',
             panelClass: 'drawer-panel',
             data: { projects: this.projects }
@@ -376,7 +376,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   createProject(): void {
     this.ifWritable(() => {
-      this.openDialog(ProjectFormDialogComponent, { width: '520px', maxWidth: '95vw', data: {} })
+      this.openDialog(ProjectFormDialogComponent, { width: '720px', maxWidth: '95vw', data: {} })
         .subscribe(() => this.refresh());
     });
   }

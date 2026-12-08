@@ -1,9 +1,9 @@
 <div class="w-full">
   <mat-card>
     <mat-card-header class="!mb-5 !flex w-full">
-      <mat-card-title class="!m-0 !flex w-full flex-1 items-center justify-between">
+      <mat-card-title class="!m-0 !flex w-full flex-1 flex-wrap items-center justify-between gap-3">
         <span>User Management</span>
-        <span class="ml-auto flex gap-2.5">
+        <span class="ml-auto flex shrink-0 whitespace-nowrap max-[600px]:ml-0 gap-2.5">
           <button mat-stroked-button (click)="exportCsv()" [disabled]="exporting">
             <mat-icon>download</mat-icon>
             {{ exporting ? 'Exporting…' : 'Export CSV' }}
@@ -18,14 +18,14 @@
 
     <mat-card-content>
       <!-- Filters -->
-      <form [formGroup]="filterForm" class="filter-form mb-5 flex gap-3 text-[13px]">
-        <mat-form-field appearance="outline" class="max-w-[240px] flex-1">
+      <form [formGroup]="filterForm" class="filter-form mb-5 flex flex-wrap gap-3 text-[13px]">
+        <mat-form-field appearance="outline" class="max-w-[240px] flex-1 max-[600px]:!max-w-none max-[600px]:!basis-full">
           <mat-label>Search</mat-label>
           <input matInput formControlName="search" placeholder="Search by name or email">
           <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="max-w-[240px] flex-1">
+        <mat-form-field appearance="outline" class="max-w-[240px] flex-1 max-[600px]:!max-w-none max-[600px]:!flex-1">
           <mat-label>Role</mat-label>
           <mat-select formControlName="role">
             <mat-option value="">All</mat-option>

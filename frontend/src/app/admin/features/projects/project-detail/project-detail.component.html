@@ -49,7 +49,7 @@
     </mat-card>
 
     <!-- Breakdowns -->
-    <div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
+    <div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-5">
       <mat-card>
         <mat-card-header><mat-card-title>By Status</mat-card-title></mat-card-header>
         <mat-card-content>
@@ -75,6 +75,7 @@
     <mat-card>
       <mat-card-header><mat-card-title>Tasks</mat-card-title></mat-card-header>
       <mat-card-content>
+        <div class="overflow-x-auto">
         <table mat-table [dataSource]="tasks" *ngIf="tasks.length" class="w-full">
           <ng-container matColumnDef="title">
             <th mat-header-cell *matHeaderCellDef>Title</th>
@@ -99,6 +100,7 @@
           <tr mat-header-row *matHeaderRowDef="taskColumns"></tr>
           <tr mat-row *matRowDef="let row; columns: taskColumns;"></tr>
         </table>
+        </div>
 
         <div class="p-10 text-center text-[#999]" *ngIf="!tasks.length">
           <mat-icon class="!h-12 !w-12 !text-5xl opacity-30">assignment</mat-icon>

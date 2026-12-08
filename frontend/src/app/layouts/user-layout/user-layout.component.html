@@ -1,5 +1,5 @@
-<mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed">
-  <mat-sidenav #sidenav mode="side" [opened]="true" class="sidenav" [class.collapsed]="collapsed">
+<mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed && !isMobile">
+  <mat-sidenav #sidenav [mode]="isMobile ? 'over' : 'side'" [opened]="!isMobile || drawerOpen" (openedChange)="drawerOpen = isMobile && $event" class="sidenav" [class.collapsed]="collapsed && !isMobile">
     <div *ngIf="branding.branding$ | async as brand" class="sidenav-header flex items-center gap-3 border-b border-white/[0.08] px-5 py-[22px]">
       <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] shadow-[0_6px_16px_rgba(100,116,139,0.45)]">
         <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="App logo" class="h-full w-full object-contain" (error)="brokenLogo = brand.appLogo">
@@ -13,12 +13,12 @@
 
     <p class="nav-section-label mx-4 mb-1.5 mt-[18px] text-[11px] font-semibold uppercase tracking-[0.08em] text-white/35">Menu</p>
 
-    <mat-nav-list class="nav-list">
+    <mat-nav-list class="nav-list" (click)="drawerOpen = false">
       <a mat-list-item
          *ngFor="let item of menuItems"
          [routerLink]="item.route"
          routerLinkActive="active-link"
-         [matTooltip]="collapsed ? item.label : ''"
+         [matTooltip]="collapsed && !isMobile ? item.label : ''"
          matTooltipPosition="right">
         <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
         <span matListItemTitle>{{ item.label }}</span>
@@ -42,11 +42,11 @@
       </button>
 
       <div *ngIf="!(currentUser$ | async)" class="flex items-center">
-        <button *ngIf="!collapsed" mat-flat-button color="primary" class="!w-full !rounded-xl !py-2.5 !text-xs !font-semibold" (click)="openAuthDialog('login')">
+        <button *ngIf="!collapsed || isMobile" mat-flat-button color="primary" class="!w-full !rounded-xl !py-2.5 !text-xs !font-semibold" (click)="openAuthDialog('login')">
           <mat-icon class="!mr-1 !h-4 !w-4 !text-base">login</mat-icon>
           Sign In / Register
         </button>
-        <button *ngIf="collapsed" mat-icon-button (click)="openAuthDialog('login')" matTooltip="Sign In / Register" matTooltipPosition="right"
+        <button *ngIf="collapsed && !isMobile" mat-icon-button (click)="openAuthDialog('login')" matTooltip="Sign In / Register" matTooltipPosition="right"
                 class="!mx-auto !flex !h-10 !w-10 !items-center !justify-center !rounded-xl !bg-[#64748b] !text-white">
           <mat-icon>login</mat-icon>
         </button>
@@ -76,7 +76,7 @@
 
   <mat-sidenav-content>
     <mat-toolbar class="toolbar">
-      <button mat-icon-button (click)="toggleSidenav()" matTooltip="Toggle menu">
+      <button mat-icon-button (click)="toggleSidenav()" aria-label="Toggle menu" matTooltip="Toggle menu">
         <mat-icon>menu</mat-icon>
       </button>
 

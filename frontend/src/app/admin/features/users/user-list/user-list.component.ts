@@ -155,7 +155,8 @@ export class UserListComponent implements OnInit {
 
   openUserDialog(user?: User): void {
     const dialogRef = this.dialog.open(UserDialogComponent, {
-      width: '560px',
+      width: '720px',
+      maxWidth: '95vw',
       data: user || null
     });
 

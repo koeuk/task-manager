@@ -1,10 +1,11 @@
-<mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed">
+<mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed && !isMobile">
   <mat-sidenav
     #sidenav
     class="sidenav"
-    [class.collapsed]="collapsed"
-    [mode]="'side'"
-    [opened]="true"
+    [class.collapsed]="collapsed && !isMobile"
+    [mode]="isMobile ? 'over' : 'side'"
+    [opened]="!isMobile || drawerOpen"
+    (openedChange)="drawerOpen = isMobile && $event"
     [fixedInViewport]="true">
 
     <div class="sidenav-header flex items-center gap-3 border-b border-white/[0.08] px-5 py-[22px]"
@@ -22,13 +23,13 @@
 
     <p class="nav-section-label mx-4 mb-1.5 mt-[18px] text-[11px] font-semibold uppercase tracking-[0.08em] text-white/35">Menu</p>
 
-    <mat-nav-list class="nav-list">
+    <mat-nav-list class="nav-list" (click)="drawerOpen = false">
       <a mat-list-item
          *ngFor="let item of navItems"
          [routerLink]="item.route"
          routerLinkActive="active-link"
          [routerLinkActiveOptions]="{exact: item.route === '/admin/dashboard'}"
-         [matTooltip]="collapsed ? item.title : ''"
+         [matTooltip]="collapsed && !isMobile ? item.title : ''"
          matTooltipPosition="right">
         <mat-icon matListItemIcon aria-hidden="false" [attr.aria-label]="item.title"
                   [matBadgeDescription]="(item.badge || 0) + ' unread items'" [matBadge]="item.badge"
@@ -61,11 +62,11 @@
 
   <mat-sidenav-content>
     <mat-toolbar color="primary" class="toolbar">
-      <button mat-icon-button (click)="toggleSidenav()">
+      <button mat-icon-button (click)="toggleSidenav()" aria-label="Toggle menu">
         <mat-icon>menu</mat-icon>
       </button>
 
-      <span class="ml-4 text-xl font-semibold tracking-[-0.01em]">Task Management System</span>
+      <span class="ml-4 min-w-0 truncate text-xl max-[480px]:ml-1 max-[480px]:text-base font-semibold tracking-[-0.01em]">Task Management System</span>
 
       <span class="flex-1"></span>
 
@@ -143,7 +144,7 @@
       </mat-menu>
     </mat-toolbar>
 
-    <div class="content-wrapper min-h-[calc(100vh-64px)] bg-[var(--app-bg,#f4f6f8)] p-6">
+    <div class="content-wrapper min-h-[calc(100vh-64px)] bg-[var(--app-bg,#f4f6f8)] p-6 max-[768px]:p-4">
       <router-outlet></router-outlet>
     </div>
   </mat-sidenav-content>
