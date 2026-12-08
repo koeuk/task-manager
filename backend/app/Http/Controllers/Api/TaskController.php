@@ -177,6 +177,10 @@ class TaskController extends Controller
             );
 
             CollaborationNotifications::task($task, 'assignment', 'Task assigned', $task->title, $request->user()->id);
+            // The assignee already got "Task assigned", so don't tell them twice.
+            CollaborationNotifications::team($task, 'task_created', 'New task',
+                "{$request->user()->name} created \"{$task->title}\"".($task->due_date ? ', due '.$task->due_date->format('M j, Y') : ''),
+                [$request->user()->id, $task->assigned_to]);
             TaskRecurrence::generate($task);
 
             return response()->json([
@@ -323,6 +327,17 @@ class TaskController extends Controller
             ActivityLog::record($action, $desc, $task, $properties, $task->project_id, $task->id);
             if (isset($changes['assigned_to'])) {
                 CollaborationNotifications::task($task, 'assignment', 'Task assignment updated', $task->title, $request->user()->id);
+            }
+            if (isset($changes['status'])) {
+                $label = fn (?string $status) => ['todo' => 'To Do', 'in_progress' => 'In Progress', 'review' => 'Review', 'completed' => 'Completed'][$status] ?? $status;
+                CollaborationNotifications::team($task, 'status', $task->status === 'completed' ? 'Task completed' : 'Task status updated',
+                    "{$request->user()->name} moved \"{$task->title}\" from {$label($original['status'] ?? null)} to {$label($task->status)}",
+                    [$request->user()->id]);
+            }
+            if (array_key_exists('due_date', $changes)) {
+                CollaborationNotifications::team($task, 'due_date', 'Task due date updated',
+                    $task->due_date ? "\"{$task->title}\" is now due {$task->due_date->format('M j, Y')}" : "\"{$task->title}\" no longer has a due date",
+                    [$request->user()->id]);
             }
             if (isset($changes['status']) && $task->status === 'completed') {
                 TaskRecurrence::generate($task);

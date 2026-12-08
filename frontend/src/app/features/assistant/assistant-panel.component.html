@@ -60,9 +60,9 @@
 
   <footer class="border-0 border-t border-solid border-slate-100 px-6 py-4 dark:border-[#262c40]">
     <form class="flex items-end gap-2" (ngSubmit)="ask(question)">
-      <textarea name="question" [(ngModel)]="question" rows="2" maxlength="4000" placeholder="Ask about your tasks…" aria-label="Your question" cdkFocusInitial
+      <textarea name="question" [(ngModel)]="question" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="10" maxlength="4000" placeholder="Ask about your tasks…" aria-label="Your question" cdkFocusInitial
                 (keydown.enter)="onEnter($event)"
-                class="min-w-0 flex-1 resize-none rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500 dark:border-slate-600 dark:bg-[#252541] dark:text-white"></textarea>
+                class="min-w-0 flex-1 !box-content resize-none rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 font-[inherit] text-sm leading-5 text-slate-900 outline-none focus:border-slate-500 dark:border-slate-600 dark:bg-[#252541] dark:text-white"></textarea>
       <button mat-icon-button type="submit" aria-label="Send" [disabled]="assistant.thinking || !question.trim()"><mat-icon>send</mat-icon></button>
     </form>
     <p class="m-0 mt-2 text-[11px] text-slate-400">Your question and relevant task data are sent to Google. AI can make mistakes.</p>

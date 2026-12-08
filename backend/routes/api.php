@@ -85,6 +85,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     // counters separate from the general 60/min one.
     Route::middleware(['throttle:10,1,assistant-minute', 'throttle:100,1440,assistant-day'])->group(function () {
         Route::post('/assistant', [AssistantController::class, 'chat']);
+        Route::post('/assistant/describe-task', [AssistantController::class, 'describe']);
         Route::post('/tasks/{task}/suggest-checklist', [AssistantController::class, 'checklist']);
     });
 

@@ -94,6 +94,25 @@ class AssistantTest extends TestCase
         $this->assertSame(0, $task->checklistItems()->count());
     }
 
+    public function test_descriptions_use_only_visible_projects_and_save_nothing(): void
+    {
+        Http::fake(['*' => Http::response($this->answer('A clear goal.'))]);
+        $owner = User::factory()->create();
+        $task = $this->task($owner, 'Plan');
+        $body = ['title' => 'New one', 'project_id' => $task->project_id];
+
+        $this->postJson('/api/assistant/describe-task', $body)->assertUnauthorized();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson('/api/assistant/describe-task', $body)->assertNotFound();
+        Http::assertNothingSent();
+
+        Sanctum::actingAs($owner);
+        $this->postJson('/api/assistant/describe-task', [])->assertUnprocessable();
+        $this->postJson('/api/assistant/describe-task', $body)->assertOk()->assertJsonPath('description', 'A clear goal.');
+        $this->assertSame(1, Task::count());
+    }
+
     private function callFunction(string $name, array $args): void
     {
         Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['functionCall' => compact('name', 'args')]]]]]])]);

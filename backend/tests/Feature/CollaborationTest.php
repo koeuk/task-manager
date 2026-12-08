@@ -161,7 +161,8 @@ class CollaborationTest extends TestCase
         $task->update(['due_date' => now()->addDay()]);
         $this->artisan('tasks:remind')->assertSuccessful();
         $this->artisan('tasks:remind')->assertSuccessful();
-        $this->assertSame(1, AppNotification::where('kind', 'deadline')->count());
+        // One each for the assignee and the owner; the rerun adds none.
+        $this->assertSame(2, AppNotification::where('kind', 'deadline')->count());
         $this->postJson('/api/notifications/read-all')->assertOk();
         $this->getJson('/api/notifications')->assertJsonPath('unread_count', 0);
         $outsider = User::factory()->create();

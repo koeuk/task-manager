@@ -3,6 +3,7 @@
 use App\Models\Task;
 use App\Models\User;
 use App\Services\CollaborationNotifications;
+use App\Services\FileCleanup;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -20,18 +21,26 @@ Artisan::command('tasks:remind', function () {
         ->whereNotNull('due_date')->whereDate('due_date', '<=', Carbon::parse($today)->addDays(3)->toDateString())
         ->chunkById(200, function ($tasks) use (&$count, $today) {
             foreach ($tasks as $task) {
-                $userId = $task->assigned_to ?? $task->created_by;
-                $user = User::find($userId);
-                if (! $user || ! $task->project?->isVisibleTo($user)) {
-                    continue;
+                // The assignee is reminded every day. The rest of the team only
+                // the day before, on the day, and the day after, so an old
+                // overdue task doesn't notify everyone forever.
+                $days = (int) Carbon::parse($today)->diffInDays(Carbon::parse($task->due_date->toDateString()), false);
+                $userIds = collect([$task->assigned_to ?? $task->created_by]);
+                if ($task->project && abs($days) <= 1) {
+                    $userIds = $userIds->concat(CollaborationNotifications::teamIds($task->project))->unique();
                 }
                 $overdue = $task->due_date->toDateString() < $today;
-                CollaborationNotifications::send($userId, [
-                    'kind' => 'deadline', 'title' => $overdue ? 'Task overdue' : 'Task due soon',
-                    'body' => $task->title, 'project_id' => $task->project_id, 'task_id' => $task->id,
-                    'dedupe_key' => 'deadline:'.$task->id.':'.$task->getRawOriginal('due_date').':'.$today,
-                ]);
-                $count++;
+                foreach (User::whereIn('id', $userIds)->get() as $user) {
+                    if (! $task->project?->isVisibleTo($user)) {
+                        continue;
+                    }
+                    CollaborationNotifications::send($user->id, [
+                        'kind' => 'deadline', 'title' => $overdue ? 'Task overdue' : ($days === 0 ? 'Task due today' : 'Task due soon'),
+                        'body' => $task->title, 'project_id' => $task->project_id, 'task_id' => $task->id,
+                        'dedupe_key' => 'deadline:'.$task->id.':'.$task->getRawOriginal('due_date').':'.$today,
+                    ]);
+                    $count++;
+                }
             }
         });
     $this->info("Processed {$count} task reminders.");
@@ -40,7 +49,7 @@ Artisan::command('tasks:remind', function () {
 Schedule::command('tasks:remind')->dailyAt('08:00')->timezone(config('collaboration.reminder_timezone'))->withoutOverlapping();
 
 Artisan::command('uploads:cleanup', function () {
-    \App\Services\FileCleanup::retry();
+    FileCleanup::retry();
     $this->info('Processed pending file deletions.');
 })->purpose('Retry file deletion after a temporary storage failure');
 

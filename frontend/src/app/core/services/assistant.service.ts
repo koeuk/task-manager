@@ -90,6 +90,12 @@ export class AssistantService {
       .pipe(map(response => response.items));
   }
 
+  /** Write a task description from its title. Saves nothing. */
+  describeTask(task: { title: string; description: string | null; project_id: number | null }): Observable<string> {
+    return this.http.post<{ description: string }>(`${environment.apiUrl}/assistant/describe-task`, task)
+      .pipe(map(response => response.description));
+  }
+
   private send(): void {
     const session = this.session;
     const recent = this.messages.slice(-HISTORY);

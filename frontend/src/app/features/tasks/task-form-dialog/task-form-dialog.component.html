@@ -38,10 +38,20 @@
         <mat-error *ngIf="form.get('project_id')?.hasError('required')">Project is required</mat-error>
       </mat-form-field>
 
+      <!-- AI description: drafts the field below from the title -->
+      <div class="-my-1.5 flex flex-wrap items-center gap-1" aria-live="polite">
+        <button mat-button type="button" (click)="describe()" [disabled]="describing || saving || !form.value.title?.trim()">
+          <mat-icon>auto_awesome</mat-icon>
+          {{ describing ? 'Writing…' : form.value.description ? 'Improve description with AI' : 'Write description with AI' }}
+        </button>
+        <button *ngIf="previousDescription !== null && !describing" mat-button type="button" (click)="undoDescribe()">Undo</button>
+        <span *ngIf="!form.value.title?.trim()" class="text-xs text-slate-500 dark:text-[#9ca3af]">Enter a title first</span>
+      </div>
+
       <!-- Description -->
       <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
         <mat-label>Description</mat-label>
-        <textarea matInput formControlName="description" rows="2" placeholder="Add task description or notes..."></textarea>
+        <textarea matInput formControlName="description" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="12" [readonly]="describing" placeholder="Add task description or notes..."></textarea>
       </mat-form-field>
 
       <!-- Priority & Status Row -->
@@ -111,7 +121,7 @@
               class="!min-w-[88px] !h-9 !rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800">
         Cancel
       </button>
-      <button mat-flat-button color="primary" type="submit" [disabled]="saving"
+      <button mat-flat-button color="primary" type="submit" [disabled]="saving || describing"
               class="!min-w-[128px] !h-9 !rounded-lg !px-5 shadow-sm">
         <mat-progress-spinner *ngIf="saving" diameter="16" mode="indeterminate" class="mr-2 inline-block"></mat-progress-spinner>
         <span>{{ isEdit ? 'Save changes' : 'Create task' }}</span>

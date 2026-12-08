@@ -56,6 +56,6 @@ export class NotificationService {
   read(id: number) { return this.http.post(`${this.api}/${id}/read`, {}).pipe(tap(() => this.refresh())); }
   readAll() { return this.http.post(`${this.api}/read-all`, {}).pipe(tap(() => this.refresh())); }
   loadNotifications() { return this.items$; }
-  icon(kind: string) { return ({ project_invitation: 'group_add', assignment: 'assignment_ind', comment: 'chat_bubble_outline', deadline: 'schedule' } as Record<string, string>)[kind] ?? 'notifications'; }
+  icon(kind: string) { return ({ project_invitation: 'group_add', assignment: 'assignment_ind', comment: 'chat_bubble_outline', deadline: 'schedule', status: 'sync_alt', task_created: 'add_task', due_date: 'event' } as Record<string, string>)[kind] ?? 'notifications'; }
   private toMenuItem(n: InboxNotification): AppNotification { return { ...n, icon: this.icon(n.kind), subtitle: n.body, time: n.created_at, overdue: n.kind === 'deadline' && n.title === 'Task overdue' }; }
 }

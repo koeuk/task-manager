@@ -1,6 +1,6 @@
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { of, startWith, distinctUntilChanged, switchMap, catchError } from 'rxjs';
+import { of, startWith, distinctUntilChanged, switchMap, catchError, finalize } from 'rxjs';
 import { CollaborationService } from '../../../core/services/collaboration.service';
 import { User } from '../../../core/models/user.model';
 import { Component, Inject, OnInit } from '@angular/core';
@@ -14,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
+import { AssistantService } from '../../../core/services/assistant.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Task, Project, TaskStatus, TaskPriority } from '../../../core/models/project.model';
 import { TaskService, TaskPayload } from '../../../core/services/task.service';
@@ -55,6 +56,9 @@ export interface TaskFormData {
 export class TaskFormDialogComponent implements OnInit {
   form!: FormGroup;
   saving = false;
+  describing = false;
+  /** What the description was before AI replaced it, for Undo. */
+  previousDescription: string | null = null;
   isEdit = false;
   showProjectSelect = false;
 
@@ -72,6 +76,7 @@ export class TaskFormDialogComponent implements OnInit {
     private taskService: TaskService,
     private collaboration: CollaborationService,
     private destroyRef: DestroyRef,
+    private assistant: AssistantService,
     private toast: ToastService,
     private dialogRef: MatDialogRef<TaskFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: TaskFormData
@@ -113,7 +118,29 @@ export class TaskFormDialogComponent implements OnInit {
     }
   }
 
+  /** Draft the description from the title, improving any notes already there. */
+  describe(): void {
+    const { title, description, project_id } = this.form.value;
+    if (this.describing || !title?.trim()) return;
+    this.describing = true;
+    this.assistant.describeTask({ title: title.trim(), description: description || null, project_id })
+      .pipe(finalize(() => this.describing = false), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: text => {
+          this.previousDescription = description ?? '';
+          this.form.patchValue({ description: text });
+        },
+        error: err => this.toast.error(err)
+      });
+  }
+
+  undoDescribe(): void {
+    this.form.patchValue({ description: this.previousDescription });
+    this.previousDescription = null;
+  }
+
   save(): void {
+    if (this.describing) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

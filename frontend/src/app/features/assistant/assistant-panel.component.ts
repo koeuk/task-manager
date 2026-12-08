@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { CommonModule } from '@angular/common';
 import { AfterViewChecked, Component, ElementRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ export const ASSISTANT_DRAWER: MatDialogConfig = {
 @Component({
   selector: 'app-assistant-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule, TextFieldModule],
   templateUrl: './assistant-panel.component.html'
 })
 export class AssistantPanelComponent implements AfterViewChecked {
