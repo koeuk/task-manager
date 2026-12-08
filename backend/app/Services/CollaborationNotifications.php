@@ -33,11 +33,11 @@ class CollaborationNotifications
             ->filter()->unique()->values();
     }
 
-    /** Tell the whole project team and the task's creator, except the people in $skip (usually whoever did it). */
-    public static function team(Task $task, string $kind, string $title, string $body, array $skip = []): void
+    /** Tell the project team, the task's creator and every admin, except the people in $skip. Pass $actorId to tell whoever did it too. */
+    public static function team(Task $task, string $kind, string $title, string $body, array $skip = [], ?int $actorId = null): void
     {
         $project = $task->project;
-        $users = User::whereIn('id', self::teamIds($project)->push($task->created_by)->diff(array_filter($skip)))->get();
+        $users = User::whereIn('id', self::teamIds($project)->push($task->created_by, $actorId)->concat(User::where('role', 'admin')->pluck('id'))->filter()->unique()->diff(array_filter($skip)))->get();
         foreach ($users->filter(fn ($user) => $project->isVisibleTo($user)) as $user) {
             self::send($user->id, [
                 'kind' => $kind, 'title' => $title, 'body' => $body,

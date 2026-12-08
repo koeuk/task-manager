@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { Task, Paginated, TaskStatus, TaskPriority } from '../models/project.model';
+import { NotificationService } from './notification.service';
 import { environment } from '../../../environments/environment';
 
 export interface TaskFilters {
@@ -45,7 +46,7 @@ export interface ReorderItem {
 export class TaskService {
   private apiUrl = `${environment.apiUrl}/tasks`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private notifications: NotificationService) {}
 
   getTasks(filters: TaskFilters = {}): Observable<Paginated<Task>> {
     let params = new HttpParams();
@@ -62,11 +63,11 @@ export class TaskService {
   }
 
   createTask(payload: TaskPayload): Observable<TaskResponse> {
-    return this.http.post<TaskResponse>(this.apiUrl, payload);
+    return this.http.post<TaskResponse>(this.apiUrl, payload).pipe(tap(() => this.notifications.refresh()));
   }
 
   updateTask(id: number, payload: Partial<TaskPayload>): Observable<TaskResponse> {
-    return this.http.put<TaskResponse>(`${this.apiUrl}/${id}`, payload);
+    return this.http.put<TaskResponse>(`${this.apiUrl}/${id}`, payload).pipe(tap(() => this.notifications.refresh()));
   }
 
   updateStatus(id: number, status: TaskStatus): Observable<TaskResponse> {
