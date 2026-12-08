@@ -484,6 +484,16 @@ mat-card.mat-mdc-card {
   }
 }
 
+// Row actions sit at the right edge, in a column only as wide as it needs to be.
+.mat-mdc-table .mat-column-actions.mat-column-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+
+  // The icon has 12px of empty space inside its button; line it up with the header.
+  &.mat-mdc-cell { padding-right: 4px; }
+}
+
 // ---- Dark-mode overrides for custom (non-Material) surfaces ----
 // `body.dark-theme` raises specificity above component-encapsulated styles.
 body.dark-theme {
