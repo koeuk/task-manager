@@ -12,6 +12,9 @@ import { Task } from '../../core/models/project.model';
 import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../tasks/task-detail-dialog/task-detail-dialog.component';
 import { statusLabel, statusColor, priorityColor, priorityLabel } from '../../core/utils/task-meta';
 
+/** Tasks shown per day before the rest collapse behind "Show more". */
+const MAX_VISIBLE_TASKS = 5;
+
 interface CalendarDay {
   date: Date;
   key: string;
@@ -47,6 +50,14 @@ export class CalendarComponent implements OnInit {
 
   initials(name: string): string {
     return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || '?';
+  }
+
+  readonly maxVisible = MAX_VISIBLE_TASKS;
+  /** Keys of days showing all their tasks; survives a task reload. */
+  expandedDays = new Set<string>();
+
+  toggleDay(key: string): void {
+    if (!this.expandedDays.delete(key)) this.expandedDays.add(key);
   }
 
   private viewDate = new Date();

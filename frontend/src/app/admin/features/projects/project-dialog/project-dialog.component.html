@@ -12,7 +12,7 @@
       <textarea matInput formControlName="description" rows="3"></textarea>
     </mat-form-field>
 
-    <div class="flex gap-3">
+    <div class="flex gap-3 max-[480px]:flex-col max-[480px]:gap-0">
       <mat-form-field appearance="outline">
         <mat-label>Status</mat-label>
         <mat-select formControlName="status">
@@ -24,7 +24,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="max-w-[110px] !flex-1">
+      <mat-form-field appearance="outline" class="max-w-[110px] !flex-1 max-[480px]:!max-w-none">
         <mat-label>Color</mat-label>
         <input matInput type="color" formControlName="color">
       </mat-form-field>
