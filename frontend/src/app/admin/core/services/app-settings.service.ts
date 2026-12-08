@@ -51,13 +51,19 @@ export class AppSettingsService {
   constructor(private branding: BrandingService, private auth: AuthService, private toast: ToastService) {
     this.apply(this.subject.value);
     this.branding.branding$.subscribe(branding => {
-      if (branding.appLogo !== null) this.update({ appLogo: branding.appLogo });
-    });
-    // Publish a logo saved by the old browser-only settings once an admin
-    // opens the admin area. An explicitly removed shared logo stays removed.
-    this.branding.branding$.subscribe(branding => {
-      if (branding.loaded && branding.appLogo === null && this.subject.value.appLogo && this.auth.currentUserValue?.role === 'admin') {
-        this.branding.save(this.subject.value.appLogo, true).subscribe({ error: error => this.toast.error(error) });
+      if (branding.appLogo !== null) {
+        this.update({ appLogo: branding.appLogo });
+        return;
+      }
+      if (!branding.loaded || !this.subject.value.appLogo) return;
+      // Publish a logo saved by the old browser-only settings once an admin
+      // opens the admin area, or clear orphaned non-data URLs if branding was reset.
+      if (this.subject.value.appLogo.startsWith('data:image/')) {
+        if (this.auth.currentUserValue?.role === 'admin') {
+          this.branding.save(this.subject.value.appLogo, true).subscribe({ error: error => this.toast.error(error) });
+        }
+      } else {
+        this.update({ appLogo: '' });
       }
     });
   }

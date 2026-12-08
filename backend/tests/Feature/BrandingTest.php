@@ -119,4 +119,19 @@ class BrandingTest extends TestCase
         $this->putJson('/api/admin/branding', ['appLogo' => $this->logo()])->assertStatus(500);
         $this->getJson('/api/branding')->assertJsonPath('appLogo', $this->logo());
     }
+
+    public function test_public_disk_logos_use_relative_storage_url_and_resolve_for_active_port(): void
+    {
+        $filesystems = require config_path('filesystems.php');
+        $this->assertSame('/storage', $filesystems['disks']['public']['url']);
+
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $url = $this->putJson('http://localhost:8000/api/admin/branding', ['appLogo' => $this->logo()])->assertOk()->json('appLogo');
+        $row = DB::table('app_branding')->first();
+        $this->assertSame('http://localhost:8000/storage/'.$row->path, $url);
+
+        // Existing rows saved with a stale host/port resolve against the request origin.
+        DB::table('app_branding')->where('id', 1)->update(['logo' => 'http://localhost/storage/'.$row->path]);
+        $this->getJson('http://localhost:8000/api/branding')->assertOk()->assertJsonPath('appLogo', 'http://localhost:8000/storage/'.$row->path);
+    }
 }

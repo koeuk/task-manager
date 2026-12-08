@@ -14,7 +14,9 @@ class BrandingController extends Controller
 {
     public function show()
     {
-        return response()->json(['appLogo' => DB::table('app_branding')->where('id', 1)->value('logo')]);
+        return response()->json([
+            'appLogo' => $this->resolveLogoUrl(DB::table('app_branding')->where('id', 1)->first(['logo', 'disk', 'path'])),
+        ]);
     }
 
     public function update(Request $request)
@@ -70,7 +72,7 @@ class BrandingController extends Controller
                         FileCleanup::schedule([$disk => [$path]]);
                     }
 
-                    return $previous->logo;
+                    return $this->resolveLogoUrl($previous);
                 }
                 DB::table('app_branding')->where('id', 1)->update(['logo' => $logo, 'disk' => $disk, 'path' => $path]);
                 if ($previous->disk && $previous->path) {
@@ -87,6 +89,21 @@ class BrandingController extends Controller
         }
 
         return response()->json(['appLogo' => $logo]);
+    }
+
+    /** Resolve the effective public URL for a stored branding row. */
+    private function resolveLogoUrl(?object $branding): ?string
+    {
+        if (! $branding) {
+            return null;
+        }
+        // Re-derive local public disk URLs from the active request host/port so
+        // non-default ports (e.g. localhost:8000) and stale DB URLs still load.
+        if ($branding->disk === 'public' && $branding->path) {
+            return url(Storage::disk('public')->url($branding->path));
+        }
+
+        return $branding->logo;
     }
 
     private function validSvg(string $bytes): bool

@@ -41,7 +41,9 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Keep relative by default so url(Storage::disk('public')->url(...))
+            // resolves against the active request origin (e.g. localhost:8000).
+            'url' => rtrim((string) (env('PUBLIC_DISK_URL') ?: '/storage'), '/'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

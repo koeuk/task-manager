@@ -298,6 +298,7 @@ export class SettingsComponent implements OnInit {
       return;
     }
     const reader = new FileReader();
+    reader.onerror = () => this.toast.error('Could not read the selected image');
     reader.onload = () => {
       this.appSettings.saveLogo(reader.result as string).subscribe({
         next: () => this.toast.success('Logo updated for everyone'),
