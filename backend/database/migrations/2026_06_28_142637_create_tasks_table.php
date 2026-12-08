@@ -26,6 +26,10 @@ return new class extends Migration
             $table->timestamp('completed_at')->nullable();
             $table->integer('position')->default(0);
             $table->decimal('estimated_hours', 5, 2)->nullable();
+            $table->string('recurrence', 16)->nullable();
+            // One successor per occurrence, even when a completed task is reopened.
+            $table->foreignId('recurrence_parent_id')->nullable()->unique()->constrained('tasks')->nullOnDelete();
+            $table->timestamp('recurrence_generated_at')->nullable();
             $table->timestamps();
         });
     }

@@ -11,6 +11,8 @@ return new class extends Migration
         Schema::create('app_branding', function (Blueprint $table) {
             $table->unsignedInteger('id')->primary();
             $table->longText('logo');
+            $table->string('disk', 32)->nullable();
+            $table->string('path')->nullable();
         });
     }
 

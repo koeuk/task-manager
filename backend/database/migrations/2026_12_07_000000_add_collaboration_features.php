@@ -14,6 +14,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('invited_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('role', 16);
+            $table->json('permissions')->nullable();
             $table->string('status', 16)->default('pending');
             $table->timestamp('expires_at');
             $table->timestamps();
@@ -47,6 +48,7 @@ return new class extends Migration
             $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('name');
             $table->string('path');
+            $table->string('disk', 32)->default('local');
             $table->string('mime_type');
             $table->unsignedBigInteger('size');
             $table->timestamps();
@@ -56,21 +58,10 @@ return new class extends Migration
             $table->foreignId('depends_on_id')->constrained('tasks')->cascadeOnDelete();
             $table->primary(['task_id', 'depends_on_id']);
         });
-        Schema::table('tasks', function (Blueprint $table) {
-            $table->string('recurrence', 16)->nullable();
-            // One successor per occurrence, even when a completed task is reopened.
-            $table->foreignId('recurrence_parent_id')->nullable()->unique()->constrained('tasks')->nullOnDelete();
-            $table->timestamp('recurrence_generated_at')->nullable();
-        });
     }
 
     public function down(): void
     {
-        Schema::table('tasks', function (Blueprint $table) {
-            $table->dropForeign(['recurrence_parent_id']);
-            $table->dropUnique(['recurrence_parent_id']);
-            $table->dropColumn(['recurrence_parent_id', 'recurrence', 'recurrence_generated_at']);
-        });
         Schema::dropIfExists('task_dependencies');
         Schema::dropIfExists('task_attachments');
         Schema::dropIfExists('task_checklist_items');
