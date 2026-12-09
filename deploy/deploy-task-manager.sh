@@ -1,8 +1,8 @@
 #!/bin/bash
 # Deploys ticklist.site from GitHub master. Run by the GitHub Actions deploy job
+# (its SSH key can run only this script) or by hand as root.
 # Installed on the server at /usr/local/bin/deploy-task-manager.sh (root, 755).
 # This copy is for reference: after editing it, copy it to the server again.
-# (its SSH key can run only this script) or by hand as root.
 set -euo pipefail
 exec 9>/var/lock/deploy-task-manager.lock
 flock 9   # one deploy at a time
