@@ -8,7 +8,8 @@ on:
 # A newer push to the same branch cancels the run still going.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never on master: cancelling there could stop a deploy halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 permissions:
   contents: read
@@ -72,3 +73,30 @@ jobs:
 
       - name: Unit tests
         run: npx ng test --watch=false --browsers=ChromeHeadless
+
+  # Runs only when both checks pass on a push to master.
+  deploy:
+    name: Deploy to production
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      # The server only lets this key run /usr/local/bin/deploy-task-manager.sh,
+      # whatever command is sent.
+      - name: Run the deploy script on the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then echo "::error::Add the DEPLOY_SSH_KEY secret (Settings > Secrets and variables > Actions)"; exit 1; fi
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "188.166.208.140 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPMum7aS4CVGarL/RU/r0exgqkB+GmDMccVipRWiJj83" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes root@188.166.208.140 deploy
+
+      - name: Check the site is up
+        run: curl -fsS -o /dev/null https://ticklist.site/api/auth/config
