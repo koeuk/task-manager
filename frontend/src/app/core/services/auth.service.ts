@@ -73,6 +73,21 @@ export class AuthService {
       );
   }
 
+  /** Sign in with the ID token from Google's button. Creates the account on first use. */
+  loginWithGoogle(credential: string): Observable<AuthResponse & { created: boolean }> {
+    return this.http.post<AuthResponse & { created: boolean }>(`${this.apiUrl}/google`, { credential }).pipe(
+      tap(response => {
+        this.setToken(response.token);
+        this.setUser(response.user);
+      })
+    );
+  }
+
+  /** The Google client id, or null when Google sign-in is turned off on the server. */
+  googleClientId(): Observable<string | null> {
+    return this.http.get<{ googleClientId: string | null }>(`${this.apiUrl}/config`).pipe(map(r => r.googleClientId));
+  }
+
   logout(): void {
     const token = this.getToken();
 

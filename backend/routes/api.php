@@ -28,10 +28,13 @@ Route::get('/', function () {
 
 // Public routes - Auth (tighter rate limit: 10 requests/min per IP)
 Route::get('/branding', [BrandingController::class, 'show']);
+// Outside the auth group: every page load reads it, so it must not use up the login limit.
+Route::get('/auth/config', [AuthController::class, 'config']);
 
 Route::prefix('auth')->middleware('throttle:10,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/google', [AuthController::class, 'google']);
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });

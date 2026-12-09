@@ -28,6 +28,10 @@
     <span class="flex-1 leading-snug">{{ errorMessage }}</span>
   </div>
 
+  <!-- Google: one button, kept across both modes -->
+  <app-google-button [text]="mode === 'login' ? 'signin_with' : 'signup_with'" [disabled]="loading"
+                     (credential)="signInWithGoogle($event)"></app-google-button>
+
   <!-- ==================== SIGN IN FORM ==================== -->
   <form *ngIf="mode === 'login'" [formGroup]="loginForm" (ngSubmit)="submitLogin()" class="flex flex-col">
     <div class="flex flex-col gap-2">

@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\FileCleanup;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -62,6 +64,95 @@ class AuthController extends Controller
             'token' => $token,
             'token_type' => 'Bearer',
         ], 201);
+    }
+
+    /**
+     * Sign-in options
+     *
+     * What the sign-in screen should offer. `googleClientId` is null when Google sign-in is off.
+     *
+     * @unauthenticated
+     *
+     * @response 200 {"googleClientId": "1234-abc.apps.googleusercontent.com"}
+     */
+    public function config()
+    {
+        return response()->json(['googleClientId' => config('services.google.client_id') ?: null]);
+    }
+
+    /**
+     * Sign in with Google
+     *
+     * Takes the ID token from Google's sign-in button. Signs in the account linked to that
+     * Google account, or the account with the same email, or creates a new `user` account.
+     *
+     * @unauthenticated
+     *
+     * @bodyParam credential string required The ID token Google returned. Example: eyJhbGciOi...
+     *
+     * @response 200 {"user": {"id": 1, "name": "Jane Doe", "email": "jane@gmail.com", "role": "user"}, "token": "1|AbCdEf...", "token_type": "Bearer", "created": false}
+     * @response 401 {"message": "Google sign-in failed. Please try again."}
+     */
+    public function google(Request $request)
+    {
+        $data = $request->validate(['credential' => 'required|string|max:4096']);
+        $clientId = config('services.google.client_id');
+        abort_unless($clientId, 503, 'Google sign-in is not set up.');
+
+        // Google checks the signature and expiry; the claims below tie the token to this app.
+        try {
+            $response = Http::connectTimeout(5)->timeout(10)
+                ->get('https://oauth2.googleapis.com/tokeninfo', ['id_token' => $data['credential']]);
+        } catch (ConnectionException) {
+            abort(503, 'Could not reach Google. Please try again.');
+        }
+        $claims = $response->successful() ? $response->json() : [];
+        $valid = ($claims['aud'] ?? null) === $clientId
+            && in_array($claims['iss'] ?? null, ['accounts.google.com', 'https://accounts.google.com'], true)
+            && (int) ($claims['exp'] ?? 0) > time()
+            && ! empty($claims['sub'])
+            && ! empty($claims['email'])
+            && in_array($claims['email_verified'] ?? null, [true, 'true'], true);
+        abort_unless($valid, 401, 'Google sign-in failed. Please try again.');
+
+        $created = false;
+        $user = DB::transaction(function () use ($claims, &$created) {
+            $user = User::where('google_id', $claims['sub'])->lockForUpdate()->first();
+            if ($user) {
+                return $user;
+            }
+
+            // Google has verified this address, so it may sign in to the account that uses it.
+            $user = User::where('email', $claims['email'])->lockForUpdate()->first();
+            if ($user) {
+                abort_if($user->google_id, 409, 'This email is linked to a different Google account.');
+                $user->forceFill(['google_id' => $claims['sub']])->save();
+
+                return $user;
+            }
+
+            $created = true;
+
+            return User::forceCreate([
+                'name' => Str::limit(trim($claims['name'] ?? '') ?: Str::before($claims['email'], '@'), 255, ''),
+                'email' => $claims['email'],
+                // Unusable until they set one with "Forgot password".
+                'password' => Hash::make(Str::random(64)),
+                'role' => 'user',
+                'google_id' => $claims['sub'],
+                'email_verified_at' => now(),
+            ]);
+        });
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+        ActivityLog::record('user_login', "User '{$user->name}' logged in with Google", $user);
+
+        return response()->json([
+            'user' => $user->fresh(),
+            'token' => $token,
+            'token_type' => 'Bearer',
+            'created' => $created,
+        ]);
     }
 
     /**

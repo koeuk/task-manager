@@ -41,6 +41,12 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    // Sign in with Google. Only the public client id is needed: Google's ID tokens
+    // are checked against it, so there is no client secret to keep.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         // Tried in order: the next one is used when a model is busy or unavailable.

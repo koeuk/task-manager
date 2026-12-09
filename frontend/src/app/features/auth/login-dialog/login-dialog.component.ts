@@ -9,6 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
+import { GoogleButtonComponent } from '../../../shared/components/google-button/google-button.component';
 import { ToastService } from '../../../core/services/toast.service';
 
 export interface LoginDialogData {
@@ -21,7 +22,8 @@ export interface LoginDialogData {
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule, MatDialogModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule
+    MatInputModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    GoogleButtonComponent
   ],
   templateUrl: './login-dialog.component.html',
   styles: [`
@@ -118,6 +120,22 @@ export class LoginDialogComponent {
       error: (error) => {
         this.loading = false;
         this.errorMessage = ToastService.extractError(error) || 'Registration failed. Please try again.';
+      }
+    });
+  }
+
+  signInWithGoogle(credential: string): void {
+    this.loading = true;
+    this.errorMessage = '';
+    this.authService.loginWithGoogle(credential).subscribe({
+      next: ({ created }) => {
+        this.loading = false;
+        this.toast.success(created ? 'Account created. Welcome!' : 'Welcome back!');
+        this.dialogRef.close(true);
+      },
+      error: (error) => {
+        this.loading = false;
+        this.errorMessage = ToastService.extractError(error) || 'Google sign-in failed. Please try again.';
       }
     });
   }
