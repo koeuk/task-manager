@@ -10,6 +10,22 @@
 // `.content` keeps its class: the global `body.dark-theme .content` rule in
 // styles.scss targets it to swap the page background in dark mode.
 
+:host {
+  --shell-text: #1e293b;
+  --shell-muted: #64748b;
+  --shell-hover: #f1f5f9;
+  --shell-active: #334155;
+  --shell-user-bg: #f8fafc;
+}
+
+:host-context(body.dark-theme) {
+  --shell-text: #e5e7eb;
+  --shell-muted: #94a3b8;
+  --shell-hover: #262c40;
+  --shell-active: #e2e8f0;
+  --shell-user-bg: #1e2538;
+}
+
 .sidenav-container {
   height: 100vh;
 }
@@ -26,11 +42,11 @@
 
 .sidenav {
   width: 264px;
-  background: linear-gradient(185deg, #1b2238 0%, #171d30 60%, #141a2a 100%);
-  color: #fff;
+  background: #fff;
+  color: var(--shell-text);
   display: flex;
   flex-direction: column;
-  border-right: none;
+  border-right: 1px solid #e2e8f0;
   transition: width 0.2s ease;
   overflow-x: hidden;
 
@@ -69,10 +85,10 @@
       span[matListItemTitle] { display: none; }
 
       &.active-link {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--shell-hover);
 
         &::before { display: none; }
-        &:hover { background: rgba(255, 255, 255, 0.14); }
+        &:hover { background: var(--shell-hover); }
       }
     }
 
@@ -90,15 +106,16 @@
   padding: 4px 0;
 
   // Material MDC drives label/icon colour through these custom properties
-  --mdc-list-list-item-label-text-color: rgba(255, 255, 255, 0.75);
-  --mdc-list-list-item-leading-icon-color: rgba(255, 255, 255, 0.6);
-  --mdc-list-list-item-hover-label-text-color: #fff;
-  --mdc-list-list-item-hover-leading-icon-color: #fff;
-  --mdc-list-list-item-focus-label-text-color: #fff;
-  --mat-list-list-item-leading-icon-color: rgba(255, 255, 255, 0.6);
+  --mdc-list-list-item-label-text-color: var(--shell-text);
+  --mdc-list-list-item-leading-icon-color: var(--shell-muted);
+  --mdc-list-list-item-hover-label-text-color: var(--shell-text);
+  --mdc-list-list-item-hover-leading-icon-color: var(--shell-text);
+  --mdc-list-list-item-focus-label-text-color: var(--shell-text);
+  --mdc-list-list-item-focus-leading-icon-color: var(--shell-text);
+  --mat-list-list-item-leading-icon-color: var(--shell-muted);
 
   a {
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--shell-text);
     padding: 0 16px;
     margin: 2px 0;
     height: 46px;
@@ -107,20 +124,20 @@
     transition: background 0.2s ease, color 0.2s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.07);
-      color: #fff;
+      background: var(--shell-hover);
+      color: var(--shell-text);
     }
 
     // Active = emphasized label + rail marker, not a filled button.
     &.active-link {
       background: transparent;
-      color: #fff;
+      color: var(--shell-active);
       font-weight: 600;
-      --mdc-list-list-item-label-text-color: #fff;
-      --mdc-list-list-item-leading-icon-color: #e2e8f0;
-      --mat-list-list-item-leading-icon-color: #e2e8f0;
+      --mdc-list-list-item-label-text-color: var(--shell-active);
+      --mdc-list-list-item-leading-icon-color: var(--shell-active);
+      --mat-list-list-item-leading-icon-color: var(--shell-active);
 
-      &:hover { background: rgba(255, 255, 255, 0.06); }
+      &:hover { background: var(--shell-hover); }
 
       &::before {
         content: '';
@@ -131,8 +148,7 @@
         width: 3px;
         height: 22px;
         border-radius: 0 4px 4px 0;
-        background: #e2e8f0;
-        box-shadow: 0 0 10px rgba(226, 232, 240, 0.6);
+        background: var(--shell-active);
       }
     }
 
@@ -157,26 +173,25 @@
   padding: 10px;
   border: none;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
+  background: var(--shell-user-bg);
+  color: var(--shell-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition: background 0.2s ease;
 
-  &:hover { background: rgba(255, 255, 255, 0.1); }
+  &:hover { background: var(--shell-hover); }
 }
 
 .toolbar {
   position: sticky;
   top: 0;
   z-index: 100;
-  color: #fff;
-  // Navy to match the sidebar — one continuous shell around the content.
-  background: linear-gradient(90deg, #1b2238 0%, #1e2540 100%);
-  box-shadow: 0 2px 10px rgba(8, 12, 24, 0.3);
+  color: var(--shell-text);
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 
-  button { color: #fff; }
+  button { color: var(--shell-text); }
 }
 
 // Page background. Kept here (not as a utility) because the global

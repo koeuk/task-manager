@@ -1,17 +1,17 @@
 <mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed && !isMobile">
   <mat-sidenav #sidenav [mode]="isMobile ? 'over' : 'side'" [opened]="!isMobile || drawerOpen" (openedChange)="drawerOpen = isMobile && $event" class="sidenav" [class.collapsed]="collapsed && !isMobile">
-    <div *ngIf="branding.branding$ | async as brand" class="sidenav-header flex items-center gap-3 border-b border-white/[0.08] px-5 py-[22px]">
+    <div *ngIf="branding.branding$ | async as brand" class="sidenav-header flex items-center gap-3 border-b border-slate-200 dark:border-white/[0.08] px-5 py-[22px]">
       <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] shadow-[0_6px_16px_rgba(100,116,139,0.45)]">
         <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="App logo" class="h-full w-full object-contain" (error)="brokenLogo = brand.appLogo">
         <ng-template #defaultBrandLogo><mat-icon class="!h-6 !w-6 !text-2xl text-white">task_alt</mat-icon></ng-template>
       </div>
       <div class="brand-text min-w-0 leading-[1.2]">
         <h2 class="m-0 whitespace-nowrap text-[17px] font-bold tracking-[-0.01em]">Task Manager</h2>
-        <span class="whitespace-nowrap text-xs font-normal text-white/50">Stay on top of your work</span>
+        <span class="whitespace-nowrap text-xs font-normal text-slate-500 dark:text-slate-400">Stay on top of your work</span>
       </div>
     </div>
 
-    <p class="nav-section-label mx-4 mb-1.5 mt-[18px] text-[11px] font-semibold uppercase tracking-[0.08em] text-white/35">Menu</p>
+    <p class="nav-section-label mx-4 mb-1.5 mt-[18px] text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Menu</p>
 
     <mat-nav-list class="nav-list" (click)="drawerOpen = false">
       <a mat-list-item
@@ -25,7 +25,7 @@
       </a>
     </mat-nav-list>
 
-    <div class="sidenav-footer border-t border-white/[0.08] p-3">
+    <div class="sidenav-footer border-t border-slate-200 dark:border-white/[0.08] p-3">
       <button class="user-info" *ngIf="currentUser$ | async as user"
               [matMenuTriggerFor]="userMenu"
               type="button">
@@ -36,9 +36,9 @@
         </span>
         <span class="user-details flex min-w-0 flex-col leading-[1.3]">
           <span class="overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold">{{ user.name }}</span>
-          <span class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-white/50">{{ user.email }}</span>
+          <span class="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">{{ user.email }}</span>
         </span>
-        <mat-icon class="user-caret !ml-auto !h-5 !w-5 !text-xl text-white/50">expand_less</mat-icon>
+        <mat-icon class="user-caret !ml-auto !h-5 !w-5 !text-xl text-slate-500 dark:text-slate-400">expand_less</mat-icon>
       </button>
 
       <div *ngIf="!(currentUser$ | async)" class="flex items-center">
