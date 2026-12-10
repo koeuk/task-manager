@@ -11,19 +11,24 @@ class GoogleLoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    private array $googleClaims = [];
+
+    private int $googleStatus = 200;
+
     protected function setUp(): void
     {
         parent::setUp();
         Http::preventStrayRequests();
+        Http::fake(['oauth2.googleapis.com/*' => fn () => Http::response($this->googleClaims, $this->googleStatus)]);
         config(['services.google.client_id' => 'my-client']);
     }
 
     private function google(array $claims = []): void
     {
-        Http::fake(['oauth2.googleapis.com/*' => Http::response($claims + [
+        $this->googleClaims = $claims + [
             'aud' => 'my-client', 'iss' => 'https://accounts.google.com', 'exp' => (string) (time() + 600),
             'sub' => 'g-123', 'email' => 'jane@gmail.com', 'email_verified' => 'true', 'name' => 'Jane',
-        ])]);
+        ];
     }
 
     private function signIn()
@@ -64,7 +69,8 @@ class GoogleLoginTest extends TestCase
             $this->google($bad);
             $this->signIn()->assertUnauthorized();
         }
-        Http::fake(['*' => Http::response(['error' => 'invalid_token'], 400)]);
+        $this->googleClaims = ['error' => 'invalid_token'];
+        $this->googleStatus = 400;
         $this->signIn()->assertUnauthorized();
         $this->assertSame(0, User::count());
     }
