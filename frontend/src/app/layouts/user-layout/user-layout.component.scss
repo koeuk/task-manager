@@ -136,7 +136,7 @@ a:focus-visible,button:focus-visible {
 }
 @media (max-width: 768px) {
   .sidenav { width: min(280px, 85vw); }
-  .content { min-height: calc(100dvh - 24px); padding-top: 64px !important; }
+  .content { min-height: 100dvh; padding-top: 64px !important; }
 }
 
 .brand-row { display: flex; align-items: center; min-height: 52px; flex-shrink: 0; padding-right: 24px; }
