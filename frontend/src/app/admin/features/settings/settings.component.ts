@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -80,6 +81,7 @@ export class SettingsComponent implements OnInit {
   profileForm!: FormGroup;
   passwordForm!: FormGroup;
   appNameControl!: FormGroup;
+  savingAppName = false;
 
   appName = (environment as any).appName || 'Task Manager Admin';
   version = (environment as any).version || '1.0.0';
@@ -87,6 +89,7 @@ export class SettingsComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
+    private destroyRef: DestroyRef,
     private authService: AuthService,
     private toast: ToastService,
     public themeService: ThemeService,
@@ -112,7 +115,11 @@ export class SettingsComponent implements OnInit {
     }, { validators: this.matchPasswords });
 
     this.appNameControl = this.fb.group({
-      appName: [this.appSettings.current.appName, [Validators.required]]
+      appName: [this.appSettings.current.appName, [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]]
+    });
+
+    this.appSettings.settings$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(settings => {
+      if (!this.appNameControl.dirty) this.appNameControl.patchValue({ appName: settings.appName });
     });
 
     // Open a specific section when navigated with ?section=... (e.g. from the bell)
@@ -286,9 +293,17 @@ export class SettingsComponent implements OnInit {
 
   // ---- Appearance ----
   saveAppName(): void {
-    if (this.appNameControl.invalid) return;
-    this.appSettings.update({ appName: this.appNameControl.value.appName.trim() });
-    this.toast.success('App name updated');
+    if (this.appNameControl.invalid || this.savingAppName) return;
+    const appName = this.appNameControl.value.appName.trim();
+    this.savingAppName = true;
+    this.appSettings.saveName(appName).pipe(finalize(() => this.savingAppName = false)).subscribe({
+      next: () => {
+        this.appNameControl.patchValue({ appName: this.appSettings.current.appName });
+        this.appNameControl.markAsPristine();
+        this.toast.success('System name updated for everyone');
+      },
+      error: error => this.toast.error(error)
+    });
   }
 
   onLogoSelected(event: Event): void {

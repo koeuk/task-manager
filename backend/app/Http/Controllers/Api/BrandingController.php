@@ -18,9 +18,19 @@ class BrandingController extends Controller
 
         return response()->json([
             'appLogo' => $this->resolveLogoUrl($branding),
+            'appName' => $branding->app_name ?? 'Task Manager',
             'accent' => $branding->accent ?? null,
             'background' => $branding->background ?? null,
         ]);
+    }
+
+    public function updateName(Request $request)
+    {
+        $data = $request->validate(['appName' => 'required|string|max:100']);
+        DB::table('app_branding')->insertOrIgnore(['id' => 1, 'logo' => '']);
+        DB::table('app_branding')->where('id', 1)->update(['app_name' => $data['appName']]);
+
+        return $this->show();
     }
 
     /** Set the colors everyone sees. Either one can be sent alone. */

@@ -15,8 +15,8 @@
         <img *ngIf="s.appLogo" [src]="s.appLogo" alt="Logo" class="h-full w-full object-cover">
         <mat-icon *ngIf="!s.appLogo" class="!h-6 !w-6 !text-2xl text-white">admin_panel_settings</mat-icon>
       </div>
-      <div class="brand-text leading-[1.2]">
-        <h2 class="m-0 text-[17px] font-bold tracking-[-0.01em]">{{ s.appName }}</h2>
+      <div class="brand-text min-w-0 leading-[1.2]">
+        <h2 class="m-0 truncate text-[17px] font-bold tracking-[-0.01em]">{{ s.appName }}</h2>
         <span class="app-subtitle text-xs font-normal text-white/50">Task Management</span>
       </div>
     </div>
@@ -66,7 +66,7 @@
         <mat-icon>menu</mat-icon>
       </button>
 
-      <span class="ml-4 min-w-0 truncate text-xl max-[480px]:ml-1 max-[480px]:text-base font-semibold tracking-[-0.01em]">Task Management System</span>
+      <span class="ml-4 min-w-0 truncate text-xl max-[480px]:ml-1 max-[480px]:text-base font-semibold tracking-[-0.01em]">{{ (appSettings.settings$ | async)?.appName }}</span>
 
       <span class="flex-1"></span>
 

@@ -5,7 +5,7 @@
         <mat-icon class="!h-8 !w-8 !text-[32px] !text-[#94a3b8]">person_add</mat-icon>
         Create Account
       </mat-card-title>
-      <mat-card-subtitle class="!text-base">Join Task Manager today</mat-card-subtitle>
+      <mat-card-subtitle class="!text-base">Join {{ (branding.branding$ | async)?.appName }} today</mat-card-subtitle>
     </mat-card-header>
     
     <mat-card-content>

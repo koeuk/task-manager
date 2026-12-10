@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { BrandingService } from '../../core/services/branding.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ActivityService, ActivityFilters } from '../../core/services/activity.service';
@@ -57,7 +58,7 @@ export class SettingsComponent implements OnInit {
   readonly sections: SectionDef[] = [
     { id: 'account', label: 'Account', icon: 'person', description: 'Your photo, name, email and phone number.' },
     { id: 'security', label: 'Security', icon: 'lock', description: 'Change your password and sign out of this device.' },
-    { id: 'appearance', label: 'Appearance', icon: 'palette', description: 'Choose how Task Manager looks on this device.' },
+    { id: 'appearance', label: 'Appearance', icon: 'palette', description: 'Choose how the app looks on this device.' },
     { id: 'activity', label: 'Activity', icon: 'history', description: 'A read-only record of actions taken in your workspaces.' },
     { id: 'about', label: 'About', icon: 'info', description: 'Version and app information.' }
   ];
@@ -70,7 +71,7 @@ export class SettingsComponent implements OnInit {
     { value: 'comment_added', label: 'Comments' }
   ];
 
-  readonly appName = environment.appName;
+  get appName(): string { return this.branding.current.appName; }
   readonly appVersion = environment.version;
 
   section: SettingsSection = 'account';
@@ -89,6 +90,7 @@ export class SettingsComponent implements OnInit {
 
   constructor(
     public themeService: ThemeService,
+    private branding: BrandingService,
     private authService: AuthService,
     private activityService: ActivityService,
     private toast: ToastService,
@@ -147,7 +149,7 @@ export class SettingsComponent implements OnInit {
   signOut(): void {
     const data: ConfirmDialogData = {
       title: 'Sign out?',
-      message: 'You will need to sign in again to use Task Manager on this device.',
+      message: `You will need to sign in again to use ${this.appName} on this device.`,
       confirmText: 'Sign out'
     };
     this.dialog.open(ConfirmDialogComponent, { width: '420px', data })

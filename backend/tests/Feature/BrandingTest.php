@@ -147,4 +147,36 @@ class BrandingTest extends TestCase
         $this->putJson('/api/admin/branding/colors', ['background' => '#ffffff'])->assertOk();
         $this->getJson('/api/branding')->assertJsonPath('accent', '#2563eb')->assertJsonPath('background', '#ffffff');
     }
+    public function test_only_admins_can_change_the_shared_system_name(): void
+    {
+        $this->getJson('/api/branding')->assertOk()->assertJsonPath('appName', 'Task Manager');
+        $this->putJson('/api/admin/branding/name', ['appName' => 'Team Desk'])->assertUnauthorized();
+        Sanctum::actingAs(User::factory()->create(['role' => 'user']));
+        $this->putJson('/api/admin/branding/name', ['appName' => 'Team Desk'])->assertForbidden();
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $this->putJson('/api/admin/branding/name', ['appName' => '  Team Desk  '])
+            ->assertOk()->assertJsonPath('appName', 'Team Desk');
+        $this->assertDatabaseHas('app_branding', ['id' => 1, 'app_name' => 'Team Desk']);
+        Sanctum::actingAs(User::factory()->create(['role' => 'user']));
+        $this->getJson('/api/branding')->assertOk()->assertJsonPath('appName', 'Team Desk');
+    }
+
+    public function test_system_name_validation_and_other_branding_changes_preserve_the_name(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        foreach (['', '   ', str_repeat('x', 101), ['invalid']] as $name) {
+            $this->putJson('/api/admin/branding/name', ['appName' => $name])
+                ->assertUnprocessable()->assertJsonValidationErrors('appName');
+        }
+        $this->putJson('/api/admin/branding/name', [])->assertUnprocessable();
+        $this->putJson('/api/admin/branding/name', ['appName' => 'ក្រុមការងារ'])
+            ->assertOk()->assertJsonPath('appName', 'ក្រុមការងារ');
+        $this->putJson('/api/admin/branding/colors', ['accent' => '#2563eb'])->assertOk();
+        $this->putJson('/api/admin/branding', ['appLogo' => $this->logo()])->assertOk();
+        $this->getJson('/api/branding')->assertJsonPath('appName', 'ក្រុមការងារ');
+        $this->putJson('/api/admin/branding/name', ['appName' => 'New name'])->assertOk();
+        $this->getJson('/api/branding')->assertJsonPath('accent', '#2563eb');
+        $this->assertCount(1, Storage::disk('public')->allFiles('logos'));
+    }
+
 }

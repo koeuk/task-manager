@@ -67,11 +67,13 @@
           <!-- App name -->
           <form [formGroup]="appNameControl" (ngSubmit)="saveAppName()" class="flex flex-row items-start gap-3">
             <mat-form-field appearance="outline" class="w-full">
-              <mat-label>App name</mat-label>
-              <input matInput formControlName="appName">
+              <mat-label>System name</mat-label>
+              <input matInput formControlName="appName" maxlength="100" [readonly]="savingAppName">
+              <mat-hint>Shown in the sidebar and browser tab for everyone.</mat-hint>
+              <mat-error>Enter a name between 1 and 100 characters.</mat-error>
             </mat-form-field>
-            <button mat-flat-button color="primary" type="submit" [disabled]="appNameControl.invalid"
-                    class="!mt-1.5 !h-10">Save</button>
+            <button mat-flat-button color="primary" type="submit" [disabled]="appNameControl.invalid || savingAppName"
+                    class="!mt-1.5 !h-10">{{ savingAppName ? 'Saving…' : 'Save' }}</button>
           </form>
 
           <mat-divider class="!my-5"></mat-divider>

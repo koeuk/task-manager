@@ -114,8 +114,8 @@
   width: 76px;
   .brand-text, .nav-section-label, .user-details, .user-caret { display: none; }
   .brand-row { position: relative; align-items: center; margin-bottom: 12px; }
-  .sidenav-header { flex: none; min-height: 52px; width: 76px; padding: 0; justify-content: center; }
-  .brand-mark { width: 28px; height: 28px; }
+  .sidenav-header { flex: none; min-height: 52px; width: 60px; padding: 0; justify-content: center; }
+  .brand-mark { width: 40px; height: 40px; }
   .sidebar-toggle { position: absolute; right: 0; top: 14px; margin: 0; --mdc-icon-button-state-layer-size: 24px; --mdc-icon-button-icon-size: 18px; mat-icon { width: 18px; height: 18px; font-size: 18px; } }
   .nav-list {
     padding: 6px 16px;

@@ -15,7 +15,7 @@ export interface AccentPreset {
 }
 
 const DEFAULTS: AppSettings = {
-  appName: 'Admin Panel',
+  appName: 'Task Manager',
   appLogo: ''
 };
 
@@ -47,6 +47,7 @@ export class AppSettingsService {
   constructor(private branding: BrandingService, private auth: AuthService, private toast: ToastService) {
     this.apply(this.subject.value);
     this.branding.branding$.subscribe(branding => {
+      this.update({ appName: branding.appName });
       if (branding.appLogo !== null) {
         this.update({ appLogo: branding.appLogo });
         return;
@@ -68,6 +69,8 @@ export class AppSettingsService {
   get colors$() { return this.branding.branding$; }
 
   saveColors(colors: Partial<BrandColors>) { return this.branding.saveColors(colors); }
+
+  saveName(appName: string) { return this.branding.saveName(appName); }
 
   saveLogo(logo: string) { return this.branding.save(logo); }
 

@@ -106,6 +106,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     // Admin routes
     Route::middleware([IsAdmin::class])->prefix('admin')->group(function () {
         Route::put('/branding', [BrandingController::class, 'update']);
+        Route::put('/branding/name', [BrandingController::class, 'updateName']);
         Route::put('/branding/colors', [BrandingController::class, 'updateColors']);
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index']);

@@ -2,12 +2,12 @@
   <mat-sidenav #sidenav [mode]="isMobile ? 'over' : 'side'" [opened]="!isMobile || drawerOpen" (openedChange)="drawerOpen = isMobile && $event" class="sidenav" [class.collapsed]="collapsed && !isMobile">
     <div class="sidebar-body my-3.5 flex min-h-0 w-full flex-1 flex-col overflow-hidden">
     <div class="brand-row">
-    <a routerLink="/dashboard" *ngIf="branding.branding$ | async as brand" class="sidenav-header" aria-label="Task Manager home">
-      <span class="brand-mark flex items-center justify-center shrink-0 overflow-hidden bg-[var(--app-accent,#64748b)] text-white w-7 h-7 rounded-lg [&_img]:w-full [&_img]:h-full [&_img]:object-contain">
+    <a routerLink="/dashboard" *ngIf="branding.branding$ | async as brand" class="sidenav-header" [attr.aria-label]="brand.appName + ' home'">
+      <span class="brand-mark flex items-center justify-center shrink-0 overflow-hidden bg-[var(--app-accent,#64748b)] text-white w-10 h-10 rounded-xl [&_img]:w-full [&_img]:h-full [&_img]:object-contain">
         <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="" (error)="brokenLogo = brand.appLogo">
         <ng-template #defaultBrandLogo><mat-icon>task_alt</mat-icon></ng-template>
       </span>
-      <span class="brand-text min-w-0 [&_strong]:block [&_strong]:text-[14px] [&_strong]:tracking-[-0.4px] [&_small]:block [&_small]:mt-[3px] [&_small]:text-[11px] [&_small]:text-[var(--shell-muted)]"><strong>Task Manager</strong></span>
+      <span class="brand-text min-w-0 [&_strong]:block [&_strong]:text-[14px] [&_strong]:tracking-[-0.4px] [&_small]:block [&_small]:mt-[3px] [&_small]:text-[11px] [&_small]:text-[var(--shell-muted)]"><strong class="truncate" [title]="brand.appName">{{ brand.appName }}</strong></span>
     </a>
     <button mat-icon-button class="sidebar-toggle" (click)="toggleSidenav()" [attr.aria-label]="isMobile ? 'Close navigation' : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')" [matTooltip]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"><mat-icon>{{ isMobile ? 'close' : (collapsed ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left') }}</mat-icon></button>
     </div>
