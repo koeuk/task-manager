@@ -167,8 +167,11 @@
                     [matTooltip]="'Due ' + (task.due_date | date:'mediumDate':'UTC')">
                 <mat-icon>{{ isOverdue(task) ? 'event_busy' : 'event' }}</mat-icon>{{ task.due_date | date:dueFormat(task):'UTC' }}
               </span>
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[linear-gradient(135deg,#94a3b8_0%,#64748b_100%)] text-xs font-semibold text-white" *ngIf="task.assignee" [matTooltip]="task.assignee.name">
-                {{ (task.assignee.name || '?')[0] | uppercase }}
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#94a3b8_0%,#64748b_100%)] text-xs font-semibold text-white" *ngIf="task.assignee" [matTooltip]="task.assignee.name" role="img" [attr.aria-label]="task.assignee.name">
+                <img *ngIf="task.assignee.avatar && !brokenMemberAvatars.has(task.assignee.avatar); else taskAssigneeFallback"
+                     [src]="task.assignee.avatar" alt="" class="h-full w-full object-cover"
+                     (error)="brokenMemberAvatars.add(task.assignee.avatar!)">
+                <ng-template #taskAssigneeFallback>{{ (task.assignee.name || '?')[0] | uppercase }}</ng-template>
               </span>
             </div>
           </div>
@@ -434,9 +437,12 @@
                       [style.background]="'color-mix(in srgb, ' + statusColor(t.status) + ' 14%, transparent)'">
                   {{ statusLabel(t.status) }}
                 </span>
-                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-white"
-                      *ngIf="t.assignee" [matTooltip]="t.assignee.name">
-                  {{ (t.assignee.name || '?')[0] | uppercase }}
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-xs font-semibold text-white"
+                      *ngIf="t.assignee" [matTooltip]="t.assignee.name" role="img" [attr.aria-label]="t.assignee.name">
+                  <img *ngIf="t.assignee.avatar && !brokenMemberAvatars.has(t.assignee.avatar); else detailAssigneeFallback"
+                       [src]="t.assignee.avatar" alt="" class="h-full w-full object-cover"
+                       (error)="brokenMemberAvatars.add(t.assignee.avatar!)">
+                  <ng-template #detailAssigneeFallback>{{ (t.assignee.name || '?')[0] | uppercase }}</ng-template>
                 </span>
                 <mat-icon class="!h-4 !w-4 !text-[16px] text-slate-400 group-hover:translate-x-0.5 transition-transform">chevron_right</mat-icon>
               </div>
