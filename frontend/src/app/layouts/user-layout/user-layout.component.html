@@ -9,7 +9,7 @@
       </span>
       <span class="brand-text min-w-0 [&_strong]:block [&_strong]:text-[14px] [&_strong]:tracking-[-0.4px] [&_small]:block [&_small]:mt-[3px] [&_small]:text-[11px] [&_small]:text-[var(--shell-muted)]"><strong class="truncate" [title]="brand.appName">{{ brand.appName }}</strong></span>
     </a>
-    <button mat-icon-button class="sidebar-toggle" (click)="toggleSidenav()" [attr.aria-label]="isMobile ? 'Close navigation' : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')" [matTooltip]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"><mat-icon>{{ isMobile ? 'close' : (collapsed ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left') }}</mat-icon></button>
+    <button *ngIf="isMobile" mat-icon-button (click)="toggleSidenav()" aria-label="Close navigation"><mat-icon>close</mat-icon></button>
     </div>
 
     <div class="sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
@@ -94,4 +94,12 @@
         class="assistant-launcher !fixed right-8 bottom-[max(2rem,env(safe-area-inset-bottom))] z-[100] !rounded-full !bg-[var(--app-accent,#64748b)] !text-white shadow-lg max-[768px]:right-5 max-[768px]:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
         (click)="openAssistant()" matTooltip="AI Assistant" matTooltipPosition="left" aria-label="AI Assistant">
   <mat-icon>auto_awesome</mat-icon>
+</button>
+
+<button *ngIf="!isMobile" mat-icon-button type="button"
+        class="sidebar-toggle !fixed top-[26px] !z-[110] !rounded-lg !bg-white !text-[var(--shell-muted)] shadow-sm dark:!bg-[#262c40]"
+        [style.left.px]="collapsed ? 60 : 208" (click)="toggleSidenav()"
+        [attr.aria-label]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'" [attr.aria-expanded]="!collapsed"
+        [matTooltip]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'" matTooltipPosition="right">
+  <mat-icon>{{ collapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
 </button>

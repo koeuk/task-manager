@@ -113,10 +113,10 @@
 .sidenav.collapsed {
   width: 76px;
   .brand-text, .nav-section-label, .user-details, .user-caret { display: none; }
-  .brand-row { position: relative; align-items: center; margin-bottom: 12px; }
-  .sidenav-header { flex: none; min-height: 52px; width: 60px; padding: 0; justify-content: center; }
+  .brand-row { position: relative; align-items: center; margin-bottom: 12px; padding-right: 0; }
+  .sidenav-header { flex: none; min-height: 52px; width: 76px; padding: 0; justify-content: center; }
   .brand-mark { width: 40px; height: 40px; }
-  .sidebar-toggle { position: absolute; right: 0; top: 14px; margin: 0; --mdc-icon-button-state-layer-size: 24px; --mdc-icon-button-icon-size: 18px; mat-icon { width: 18px; height: 18px; font-size: 18px; } }
+
   .nav-list {
     padding: 6px 16px;
     a {
@@ -139,6 +139,6 @@ a:focus-visible,button:focus-visible {
   .content { min-height: calc(100dvh - 24px); padding-top: 64px !important; }
 }
 
-.brand-row { display: flex; align-items: center; min-height: 52px; flex-shrink: 0; }
+.brand-row { display: flex; align-items: center; min-height: 52px; flex-shrink: 0; padding-right: 24px; }
 .sidenav-header { flex: 1; min-width: 0; gap: 8px; }
-.sidebar-toggle { --mdc-icon-button-state-layer-size: 32px; color: var(--shell-muted); margin-right: 8px; }
+.sidebar-toggle { --mdc-icon-button-state-layer-size: 28px; --mdc-icon-button-icon-size: 20px; mat-icon { width: 20px; height: 20px; font-size: 20px; } }
