@@ -113,10 +113,10 @@
 .sidenav.collapsed {
   width: 76px;
   .brand-text, .nav-section-label, .user-details, .user-caret { display: none; }
-  .brand-row { flex-direction: column; align-items: center; gap: 4px; }
-  .sidenav-header { flex: none; min-height: 44px; width: 44px; padding: 0; justify-content: center; }
-  .brand-mark { width: 32px; height: 32px; }
-  .sidebar-toggle { margin: 0 0 12px; --mdc-icon-button-state-layer-size: 40px; }
+  .brand-row { position: relative; align-items: center; margin-bottom: 12px; }
+  .sidenav-header { flex: none; min-height: 52px; width: 76px; padding: 0; justify-content: center; }
+  .brand-mark { width: 28px; height: 28px; }
+  .sidebar-toggle { position: absolute; right: 0; top: 14px; margin: 0; --mdc-icon-button-state-layer-size: 24px; --mdc-icon-button-icon-size: 18px; mat-icon { width: 18px; height: 18px; font-size: 18px; } }
   .nav-list {
     padding: 6px 16px;
     a {
