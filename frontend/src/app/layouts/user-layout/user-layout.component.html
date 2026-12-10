@@ -26,24 +26,9 @@
     </ng-container>
 
     </div>
-    <div class="sidebar-actions shrink-0 flex justify-start px-3 py-1 text-[var(--shell-muted)] [&_button]:[--mdc-icon-button-state-layer-size:32px] [&_mat-icon]:!text-[18px]">
-      <button mat-icon-button (click)="toggleTheme()"
-              [attr.aria-label]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'"
-              [matTooltip]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'">
-        <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
-      </button>
-
-      <button *ngIf="currentUser$ | async" mat-icon-button (click)="openAssistant()" matTooltip="AI Assistant" aria-label="AI Assistant">
-        <mat-icon>auto_awesome</mat-icon>
-      </button>
-
-
-
-    </div>
-
     <div class="sidenav-footer px-3 pb-1 pt-2">
       <p class="nav-section-label !mx-2 !mb-2">Account</p>
-      <button class="user-info" *ngIf="currentUser$ | async as user"
+      <button class="user-info cursor-pointer" *ngIf="currentUser$ | async as user"
               [matMenuTriggerFor]="userMenu"
               type="button" aria-label="Open account menu" [matTooltip]="collapsed && !isMobile ? user.name : ''" matTooltipPosition="right">
         <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] text-base font-semibold text-white">
@@ -58,15 +43,23 @@
         <mat-icon class="user-caret !ml-auto !h-5 !w-5 !text-xl text-slate-500 dark:text-slate-400">expand_less</mat-icon>
       </button>
 
-      <button *ngIf="!(currentUser$ | async)" type="button" class="user-info" (click)="openAuthDialog('login')" aria-label="Sign in" [matTooltip]="collapsed && !isMobile ? 'Sign in' : ''" matTooltipPosition="right">
+      <button *ngIf="!(currentUser$ | async)" type="button" class="user-info cursor-pointer" [matMenuTriggerFor]="userMenu" aria-label="Open account menu" [matTooltip]="collapsed && !isMobile ? 'Sign in' : ''" matTooltipPosition="right">
         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 dark:bg-white/10"><mat-icon>person_outline</mat-icon></span>
         <span class="user-details flex min-w-0 flex-1 flex-col gap-1"><strong class="text-xs font-semibold">Your workspace</strong><span class="text-[11px] text-[var(--shell-muted)]">Sign in to get started</span></span>
-        <mat-icon class="user-caret !text-lg">arrow_forward</mat-icon>
+        <mat-icon class="user-caret !text-lg">expand_less</mat-icon>
       </button>
     </div>
     </div>
 
     <mat-menu #userMenu="matMenu" yPosition="above" xPosition="after">
+      <button mat-menu-item (click)="toggleTheme()">
+        <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        <span>{{ (themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode' }}</span>
+      </button>
+      <button *ngIf="!(currentUser$ | async)" mat-menu-item (click)="openAuthDialog('login')">
+        <mat-icon>login</mat-icon><span>Sign in</span>
+      </button>
+      <ng-container *ngIf="currentUser$ | async">
       <button mat-menu-item routerLink="/profile">
         <mat-icon>person</mat-icon>
         <span>Profile</span>
@@ -84,14 +77,21 @@
         <mat-icon>logout</mat-icon>
         <span>Logout</span>
       </button>
+      </ng-container>
     </mat-menu>
   </mat-sidenav>
 
   <mat-sidenav-content class="!bg-[var(--app-bg,#f4f6f8)] dark:!bg-[#0f1420]">
     <button *ngIf="isMobile" mat-icon-button class="mobile-menu !absolute top-3 left-4 z-[2] text-[var(--shell-text)]" (click)="toggleSidenav()" aria-label="Open navigation" [attr.aria-expanded]="drawerOpen"><mat-icon>menu</mat-icon></button>
 
-    <div class="content my-3.5 mx-3.5 rounded-2xl border border-[var(--shell-border)] !bg-white p-6 dark:!bg-[#171d2e] max-[768px]:mx-3 max-[768px]:my-3 max-[768px]:!p-4">
+    <div class="content my-3.5 mx-3.5 rounded-2xl border border-[var(--shell-border)] !bg-white p-6 !pb-24 dark:!bg-[#171d2e] max-[768px]:mx-3 max-[768px]:my-3 max-[768px]:!p-4">
       <router-outlet *ngIf="showPage"></router-outlet>
     </div>
   </mat-sidenav-content>
 </mat-sidenav-container>
+
+<button *ngIf="currentUser$ | async" mat-fab color="primary" type="button"
+        class="assistant-launcher !fixed right-8 bottom-[max(2rem,env(safe-area-inset-bottom))] z-[100] !rounded-full !bg-[var(--app-accent,#64748b)] !text-white shadow-lg max-[768px]:right-5 max-[768px]:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
+        (click)="openAssistant()" matTooltip="AI Assistant" matTooltipPosition="left" aria-label="AI Assistant">
+  <mat-icon>auto_awesome</mat-icon>
+</button>
