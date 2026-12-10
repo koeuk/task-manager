@@ -4,19 +4,16 @@ import { filter } from 'rxjs';
 import { Component, DestroyRef, Injector, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { NotificationService, AppNotification } from '../../core/services/notification.service';
 import { LoginDialogComponent } from '../../features/auth/login-dialog/login-dialog.component';
 import { Observable } from 'rxjs';
 import { User } from '../../core/models/user.model';
@@ -36,13 +33,11 @@ interface MenuItem {
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
-    MatToolbarModule,
     MatSidenavModule,
     MatListModule,
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
-    MatBadgeModule,
     MatTooltipModule,
     MatDividerModule
   ],
@@ -70,13 +65,16 @@ export class UserLayoutComponent implements OnInit {
     { icon: 'notifications', label: 'Notifications', route: '/notifications' }
   ];
 
-  notifications: AppNotification[] = [];
+  menuSections = [
+    { label: 'Main menu', items: this.menuItems.slice(0, 4) },
+    { label: 'Insights', items: this.menuItems.slice(4) }
+  ];
+
   showPage = true;
 
   constructor(
     private authService: AuthService,
     public themeService: ThemeService,
-    public notificationService: NotificationService,
     private destroyRef: DestroyRef,
     private injector: Injector,
     private breakpoints: BreakpointObserver,
@@ -97,7 +95,6 @@ export class UserLayoutComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(() => this.drawerOpen = false);
 
-    this.notificationService.items$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items => this.notifications = items);
   }
 
   openAuthDialog(mode: 'login' | 'register' = 'login'): void {

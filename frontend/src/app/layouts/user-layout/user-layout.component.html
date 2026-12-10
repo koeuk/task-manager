@@ -1,34 +1,51 @@
 <mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed && !isMobile">
   <mat-sidenav #sidenav [mode]="isMobile ? 'over' : 'side'" [opened]="!isMobile || drawerOpen" (openedChange)="drawerOpen = isMobile && $event" class="sidenav" [class.collapsed]="collapsed && !isMobile">
-    <div *ngIf="branding.branding$ | async as brand" class="sidenav-header flex items-center gap-3 border-b border-slate-200 dark:border-white/[0.08] px-5 py-[22px]">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1]">
-        <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="App logo" class="h-full w-full object-contain" (error)="brokenLogo = brand.appLogo">
-        <ng-template #defaultBrandLogo><mat-icon class="!h-6 !w-6 !text-2xl text-white">task_alt</mat-icon></ng-template>
-      </div>
-      <div class="brand-text min-w-0 leading-[1.2]">
-        <h2 class="m-0 whitespace-nowrap text-[17px] font-bold tracking-[-0.01em]">Task Manager</h2>
-        <span class="whitespace-nowrap text-xs font-normal text-slate-500 dark:text-slate-400">Stay on top of your work</span>
-      </div>
+    <div class="sidebar-body my-3.5 flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+    <div class="brand-row">
+    <a routerLink="/dashboard" *ngIf="branding.branding$ | async as brand" class="sidenav-header" aria-label="Task Manager home">
+      <span class="brand-mark flex items-center justify-center shrink-0 overflow-hidden bg-[var(--app-accent,#64748b)] text-white w-7 h-7 rounded-lg [&_img]:w-full [&_img]:h-full [&_img]:object-contain">
+        <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="" (error)="brokenLogo = brand.appLogo">
+        <ng-template #defaultBrandLogo><mat-icon>task_alt</mat-icon></ng-template>
+      </span>
+      <span class="brand-text min-w-0 [&_strong]:block [&_strong]:text-[14px] [&_strong]:tracking-[-0.4px] [&_small]:block [&_small]:mt-[3px] [&_small]:text-[11px] [&_small]:text-[var(--shell-muted)]"><strong>Task Manager</strong></span>
+    </a>
+    <button mat-icon-button class="sidebar-toggle" (click)="toggleSidenav()" [attr.aria-label]="isMobile ? 'Close navigation' : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')" [matTooltip]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"><mat-icon>{{ isMobile ? 'close' : (collapsed ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left') }}</mat-icon></button>
     </div>
 
-    <p class="nav-section-label mx-4 mb-1.5 mt-[18px] text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Menu</p>
+    <div class="sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+    <ng-container *ngFor="let section of menuSections">
+      <p class="nav-section-label">{{ section.label }}</p>
+      <mat-nav-list class="nav-list" (click)="drawerOpen = false">
+        <a mat-list-item *ngFor="let item of section.items" [routerLink]="item.route"
+           routerLinkActive="active-link" ariaCurrentWhenActive="page" [attr.aria-label]="item.label"
+           [matTooltip]="collapsed && !isMobile ? item.label : ''" matTooltipPosition="right">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      </mat-nav-list>
+    </ng-container>
 
-    <mat-nav-list class="nav-list" (click)="drawerOpen = false">
-      <a mat-list-item
-         *ngFor="let item of menuItems"
-         [routerLink]="item.route"
-         routerLinkActive="active-link"
-         [matTooltip]="collapsed && !isMobile ? item.label : ''"
-         matTooltipPosition="right">
-        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-        <span matListItemTitle>{{ item.label }}</span>
-      </a>
-    </mat-nav-list>
+    </div>
+    <div class="sidebar-actions shrink-0 flex justify-start px-3 py-1 text-[var(--shell-muted)] [&_button]:[--mdc-icon-button-state-layer-size:32px] [&_mat-icon]:!text-[18px]">
+      <button mat-icon-button (click)="toggleTheme()"
+              [attr.aria-label]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'"
+              [matTooltip]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'">
+        <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
 
-    <div class="sidenav-footer border-t border-slate-200 dark:border-white/[0.08] p-3">
+      <button *ngIf="currentUser$ | async" mat-icon-button (click)="openAssistant()" matTooltip="AI Assistant" aria-label="AI Assistant">
+        <mat-icon>auto_awesome</mat-icon>
+      </button>
+
+
+
+    </div>
+
+    <div class="sidenav-footer px-3 pb-1 pt-2">
+      <p class="nav-section-label !mx-2 !mb-2">Account</p>
       <button class="user-info" *ngIf="currentUser$ | async as user"
               [matMenuTriggerFor]="userMenu"
-              type="button">
+              type="button" aria-label="Open account menu" [matTooltip]="collapsed && !isMobile ? user.name : ''" matTooltipPosition="right">
         <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] text-base font-semibold text-white">
           <img *ngIf="user.avatar && !avatarBroken" [src]="user.avatar"
                (error)="avatarBroken = true" alt="" class="h-full w-full object-cover">
@@ -41,16 +58,12 @@
         <mat-icon class="user-caret !ml-auto !h-5 !w-5 !text-xl text-slate-500 dark:text-slate-400">expand_less</mat-icon>
       </button>
 
-      <div *ngIf="!(currentUser$ | async)" class="flex items-center">
-        <button *ngIf="!collapsed || isMobile" mat-flat-button color="primary" class="!w-full !rounded-xl !py-2.5 !text-xs !font-semibold" (click)="openAuthDialog('login')">
-          <mat-icon class="!mr-1 !h-4 !w-4 !text-base">login</mat-icon>
-          Sign In / Register
-        </button>
-        <button *ngIf="collapsed && !isMobile" mat-icon-button (click)="openAuthDialog('login')" matTooltip="Sign In / Register" matTooltipPosition="right"
-                class="!mx-auto !flex !h-10 !w-10 !items-center !justify-center !rounded-xl !bg-[var(--app-accent,#64748b)] !text-white">
-          <mat-icon>login</mat-icon>
-        </button>
-      </div>
+      <button *ngIf="!(currentUser$ | async)" type="button" class="user-info" (click)="openAuthDialog('login')" aria-label="Sign in" [matTooltip]="collapsed && !isMobile ? 'Sign in' : ''" matTooltipPosition="right">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 dark:bg-white/10"><mat-icon>person_outline</mat-icon></span>
+        <span class="user-details flex min-w-0 flex-1 flex-col gap-1"><strong class="text-xs font-semibold">Your workspace</strong><span class="text-[11px] text-[var(--shell-muted)]">Sign in to get started</span></span>
+        <mat-icon class="user-caret !text-lg">arrow_forward</mat-icon>
+      </button>
+    </div>
     </div>
 
     <mat-menu #userMenu="matMenu" yPosition="above" xPosition="after">
@@ -74,70 +87,10 @@
     </mat-menu>
   </mat-sidenav>
 
-  <mat-sidenav-content>
-    <mat-toolbar class="toolbar">
-      <button mat-icon-button (click)="toggleSidenav()" aria-label="Toggle menu" matTooltip="Toggle menu">
-        <mat-icon>menu</mat-icon>
-      </button>
+  <mat-sidenav-content class="!bg-[var(--app-bg,#f4f6f8)] dark:!bg-[#0f1420]">
+    <button *ngIf="isMobile" mat-icon-button class="mobile-menu !absolute top-3 left-4 z-[2] text-[var(--shell-text)]" (click)="toggleSidenav()" aria-label="Open navigation" [attr.aria-expanded]="drawerOpen"><mat-icon>menu</mat-icon></button>
 
-      <span class="flex-[1_1_auto]"></span>
-
-      <button mat-icon-button (click)="toggleTheme()"
-              [attr.aria-label]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'"
-              [matTooltip]="(themeService.isDark$ | async) ? 'Switch to light mode' : 'Switch to dark mode'">
-        <mat-icon>{{ (themeService.isDark$ | async) ? 'light_mode' : 'dark_mode' }}</mat-icon>
-      </button>
-
-      <button *ngIf="currentUser$ | async" mat-icon-button (click)="openAssistant()" matTooltip="AI Assistant" aria-label="AI Assistant">
-        <mat-icon>auto_awesome</mat-icon>
-      </button>
-
-      <button *ngIf="currentUser$ | async" mat-icon-button matTooltip="Notifications" [matMenuTriggerFor]="notifMenu">
-        <mat-icon aria-hidden="false" aria-label="Notifications"
-                  [matBadgeDescription]="((notificationService.unreadCount$ | async) || 0) + ' unread notifications'"
-                  [matBadge]="(notificationService.unreadCount$ | async) || 0"
-                  [matBadgeHidden]="!(notificationService.unreadCount$ | async)"
-                  matBadgeColor="warn" matBadgeSize="small">
-          notifications
-        </mat-icon>
-      </button>
-
-      <button *ngIf="!(currentUser$ | async)" mat-flat-button color="primary" class="!ml-2 !rounded-xl" (click)="openAuthDialog('login')">
-        <mat-icon class="!mr-1 !h-4 !w-4 !text-base">login</mat-icon>
-        <span class="max-[640px]:hidden">Sign In</span>
-      </button>
-
-      <mat-menu #notifMenu="matMenu" class="notif-menu">
-        <div class="notif-header">
-          <span class="notif-title">Notifications</span>
-          <span class="notif-count" *ngIf="notifications.length">{{ notificationService.unreadCount$ | async }}</span>
-        </div>
-        <mat-divider></mat-divider>
-
-        <div class="notif-empty" *ngIf="!notifications.length">
-          <mat-icon>notifications_none</mat-icon>
-          <p>You're all caught up</p>
-        </div>
-
-        <button mat-menu-item *ngFor="let n of notifications" class="notif-item" routerLink="/notifications">
-          <mat-icon [class.overdue]="n.overdue">{{ n.icon }}</mat-icon>
-          <div class="notif-item-text">
-            <span class="notif-item-title">{{ n.title }}</span>
-            <span class="notif-item-sub" [class.overdue]="n.overdue">
-              {{ n.subtitle }}<ng-container *ngIf="n.dueDate"> · {{ n.dueDate | date:'MMM d':'UTC' }}</ng-container>
-            </span>
-          </div>
-        </button>
-
-        <mat-divider *ngIf="notifications.length"></mat-divider>
-        <button mat-menu-item routerLink="/notifications">
-          <mat-icon>open_in_new</mat-icon>
-          <span>View all notifications</span>
-        </button>
-      </mat-menu>
-    </mat-toolbar>
-
-    <div class="content min-h-[calc(100vh-64px)] p-6 max-[768px]:!p-4">
+    <div class="content my-3.5 mx-3.5 rounded-2xl border border-[var(--shell-border)] !bg-white p-6 dark:!bg-[#171d2e] max-[768px]:mx-3 max-[768px]:my-3 max-[768px]:!p-4">
       <router-outlet *ngIf="showPage"></router-outlet>
     </div>
   </mat-sidenav-content>

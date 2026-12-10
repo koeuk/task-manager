@@ -1,206 +1,145 @@
-// Like the admin layout, this file stays large on purpose. Most of it is not
-// layout — it is Material internals reached via ::ng-deep, MDC custom
-// properties, and the `.collapsed` rail state that restyles a dozen descendants
-// at once. The collapsed overrides also need component-style specificity (0,3,0)
-// to beat the base utilities now on those elements.
-//
-// Static leaf styling (header, brand, avatar, content padding) now lives as
-// Tailwind utilities in the template.
-//
-// `.content` keeps its class: the global `body.dark-theme .content` rule in
-// styles.scss targets it to swap the page background in dark mode.
-
 :host {
-  --shell-text: #1e293b;
-  --shell-muted: #64748b;
-  --shell-hover: #f1f5f9;
-  --shell-active: #334155;
-  --shell-user-bg: #f8fafc;
+  --shell-text:#263443;
+  --shell-muted:#697889;
+  --shell-hover:#edf1f4;
+  --shell-border:#e5eaee;
+  --shell-user-bg:#f5f7f9;
+  --shell-active-bg:#ffffff;
 }
-
 :host-context(body.dark-theme) {
-  --shell-text: #e5e7eb;
-  --shell-muted: #94a3b8;
-  --shell-hover: #262c40;
-  --shell-active: #e2e8f0;
-  --shell-user-bg: #1e2538;
+  --shell-text:#e5e7eb;
+  --shell-muted:#a1aec0;
+  --shell-hover:#262c40;
+  --shell-border:#2b3345;
+  --shell-user-bg:#1e2538;
+  --shell-active-bg:color-mix(in srgb,var(--app-accent,#64748b) 24%,#171d2e);
 }
-
 .sidenav-container {
-  height: 100vh;
+  height:100dvh;
 }
-
-// Material sets the content's left margin to the sidenav's original width and
-// doesn't recompute it when we resize the rail via CSS — follow it manually.
-::ng-deep .mat-sidenav-content {
-  transition: margin-left 0.2s ease;
+.sidenav-container.collapsed ::ng-deep > .mat-sidenav-content {
+  margin-left:76px !important;
 }
-
-.sidenav-container.collapsed ::ng-deep .mat-sidenav-content {
-  margin-left: 76px !important;
-}
-
 .sidenav {
-  width: 264px;
-  background: #fff;
-  color: var(--shell-text);
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid #e2e8f0;
-  transition: width 0.2s ease;
-  overflow-x: hidden;
-
-  // Material wraps projected sidenav content in `.mat-drawer-inner-container`.
-  // Make it a full-height flex column so `.nav-list` can grow and pin the footer.
+  width:224px;
+  background:linear-gradient(155deg, #e7f1ef 0%, #f1f3f5 55%, #eceff5 100%);
+  color:var(--shell-text);
+  border-right:0;
+  overflow-x:hidden;
   ::ng-deep .mat-drawer-inner-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  // ---- Collapsed icon-only rail ----
-  &.collapsed {
-    width: 76px;
-
-    .sidenav-header {
-      justify-content: center;
-      padding: 22px 0;
-    }
-
-    .brand-text,
-    .nav-section-label,
-    .user-details,
-    .user-caret {
-      display: none;
-    }
-
-    .nav-list a {
-      justify-content: center;
-      margin: 4px 12px;
-      padding: 0;
-      border-radius: 12px;
-
-      mat-icon { margin-right: 0; }
-      span[matListItemTitle] { display: none; }
-
-      &.active-link {
-        background: var(--shell-hover);
-
-        &::before { display: none; }
-        &:hover { background: var(--shell-hover); }
-      }
-    }
-
-    .sidenav-footer .user-info {
-      justify-content: center;
-      padding: 10px 0;
-    }
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    overflow:hidden;
   }
 }
+.sidenav-header {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-height:52px;
+  padding:0 12px;
+  color:inherit;
+  text-decoration:none;
+  flex-shrink:0;
+}
 
+.nav-section-label {
+  margin:16px 22px 8px;
+  font-size:10px;
+  font-weight:600;
+  text-transform:none;
+  letter-spacing:.2px;
+  color:var(--shell-muted);
+}
 .nav-list {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 4px 0;
-
-  // Material MDC drives label/icon colour through these custom properties
-  --mdc-list-list-item-label-text-color: var(--shell-text);
-  --mdc-list-list-item-leading-icon-color: var(--shell-muted);
-  --mdc-list-list-item-hover-label-text-color: var(--shell-text);
-  --mdc-list-list-item-hover-leading-icon-color: var(--shell-text);
-  --mdc-list-list-item-focus-label-text-color: var(--shell-text);
-  --mdc-list-list-item-focus-leading-icon-color: var(--shell-text);
-  --mat-list-list-item-leading-icon-color: var(--shell-muted);
-
+  padding:0 12px 8px;
+  --mdc-list-list-item-label-text-color:var(--shell-text);
+  --mdc-list-list-item-leading-icon-color:var(--shell-muted);
+  --mat-list-list-item-leading-icon-color:var(--shell-muted);
   a {
-    color: var(--shell-text);
-    padding: 0 16px;
-    margin: 2px 0;
-    height: 46px;
-    border-radius: 0;
-    position: relative;
-    transition: background 0.2s ease, color 0.2s ease;
-
+    width:auto;
+    margin:2px 0;
+    padding:0 12px;
+    height:36px;
+    border-radius:18px;
     &:hover {
-      background: var(--shell-hover);
-      color: var(--shell-text);
+      background:var(--shell-hover);
     }
-
-    // Active = emphasized label + rail marker, not a filled button.
     &.active-link {
-      background: transparent;
-      color: var(--shell-active);
-      font-weight: 600;
-      --mdc-list-list-item-label-text-color: var(--shell-active);
-      --mdc-list-list-item-leading-icon-color: var(--shell-active);
-      --mat-list-list-item-leading-icon-color: var(--shell-active);
-
-      &:hover { background: var(--shell-hover); }
-
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 3px;
-        height: 22px;
-        border-radius: 0 4px 4px 0;
-        background: var(--shell-active);
+      background:var(--shell-active-bg);
+      --mdc-list-list-item-leading-icon-color:var(--shell-text);
+      --mat-list-list-item-leading-icon-color:var(--shell-text);
+      span[matListItemTitle] {
+        font-weight:600;
       }
     }
-
     mat-icon {
-      margin-right: 14px;
-      transition: color 0.2s ease;
+      margin-right:10px;
+      font-size:18px;
+      width:18px;
+      height:18px;
     }
-
     span[matListItemTitle] {
-      font-size: 14px;
-      font-weight: 500;
+      font-size:13px;
+      letter-spacing:.1px;
     }
   }
 }
-
-// Interactive state; the static layout is on the element as utilities
-.sidenav-footer .user-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px;
-  border: none;
-  border-radius: 12px;
-  background: var(--shell-user-bg);
-  color: var(--shell-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.2s ease;
-
-  &:hover { background: var(--shell-hover); }
+.sidenav-footer {
+  border-color:var(--shell-border);
+  flex-shrink:0;
+}
+.user-info {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:10px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:var(--shell-text);
+  font:inherit;
+  text-align:left;
+  &:hover {
+    background:var(--shell-hover);
+  }
 }
 
-.toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  color: var(--shell-text);
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
-
-  button { color: var(--shell-text); }
-}
-
-// Page background. Kept here (not as a utility) because the global
-// `body.dark-theme .content` rule swaps it in dark mode.
 .content {
-  background: var(--app-bg, #f4f6f8);
+  min-height:calc(100dvh - 28px);
 }
-
-// Slide-over drawer: leave a strip of backdrop to tap to close.
+.sidenav.collapsed {
+  width: 76px;
+  .brand-text, .nav-section-label, .user-details, .user-caret { display: none; }
+  .brand-row { flex-direction: column; align-items: center; gap: 4px; }
+  .sidenav-header { flex: none; min-height: 44px; width: 44px; padding: 0; justify-content: center; }
+  .brand-mark { width: 32px; height: 32px; }
+  .sidebar-toggle { margin: 0 0 12px; --mdc-icon-button-state-layer-size: 40px; }
+  .nav-list {
+    padding: 6px 16px;
+    a {
+      width: 44px; height: 44px; margin: 4px auto; padding: 0; border-radius: 12px;
+      mat-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; font-size: 21px; width: 21px; height: 21px; }
+      ::ng-deep .mdc-list-item__content { display: none; }
+      &.active-link { box-shadow: 0 2px 5px rgb(15 23 42 / 5%); }
+    }
+  }
+  .sidebar-scroll .nav-list ~ .nav-list { margin-top: 8px; border-top: 1px solid var(--shell-border); padding-top: 12px; }
+  .sidebar-actions { flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; }
+  .sidenav-footer { padding: 8px 0 4px; }
+  .user-info { justify-content: center; width: 44px; height: 44px; margin: 0 auto; padding: 0; }
+}
+a:focus-visible,button:focus-visible {
+  outline:2px solid var(--app-accent,#64748b);
+  outline-offset:-2px;
+}
 @media (max-width: 768px) {
   .sidenav { width: min(280px, 85vw); }
+  .content { min-height: calc(100dvh - 24px); padding-top: 64px !important; }
 }
+
+.brand-row { display: flex; align-items: center; min-height: 52px; flex-shrink: 0; }
+.sidenav-header { flex: 1; min-width: 0; gap: 8px; }
+.sidebar-toggle { --mdc-icon-button-state-layer-size: 32px; color: var(--shell-muted); margin-right: 8px; }
