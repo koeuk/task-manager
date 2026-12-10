@@ -1,7 +1,7 @@
 <mat-sidenav-container class="sidenav-container" [class.collapsed]="collapsed && !isMobile">
   <mat-sidenav #sidenav [mode]="isMobile ? 'over' : 'side'" [opened]="!isMobile || drawerOpen" (openedChange)="drawerOpen = isMobile && $event" class="sidenav" [class.collapsed]="collapsed && !isMobile">
     <div *ngIf="branding.branding$ | async as brand" class="sidenav-header flex items-center gap-3 border-b border-slate-200 dark:border-white/[0.08] px-5 py-[22px]">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1] shadow-[0_6px_16px_rgba(100,116,139,0.45)]">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#94a3b8] to-[#cbd5e1]">
         <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="App logo" class="h-full w-full object-contain" (error)="brokenLogo = brand.appLogo">
         <ng-template #defaultBrandLogo><mat-icon class="!h-6 !w-6 !text-2xl text-white">task_alt</mat-icon></ng-template>
       </div>

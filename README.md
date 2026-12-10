@@ -99,7 +99,7 @@ php artisan migrate
 
 7. Start the server:
 ```bash
-php artisan serve --port=8000
+php artisan serve --port=8001
 ```
 
 ### Frontend Setup
