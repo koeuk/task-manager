@@ -179,7 +179,7 @@ export class TaskDetailDialogComponent implements OnInit {
     this.assigneesError = false;
     this.collaboration.members(this.task.project_id).subscribe({
       next: result => {
-        this.assignees = [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(user => [user.id, user])).values()];
+        this.assignees = result.assignees ?? [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(user => [user.id, user])).values()];
         this.loadingAssignees = false;
       },
       error: () => { this.assigneesError = true; this.loadingAssignees = false; }

@@ -17,6 +17,7 @@ export const EDITOR_PERMISSIONS: ProjectPermission[] = ['create_tasks', 'edit_ta
 export interface ProjectMember extends User { pivot?: { role: 'member' | 'editor'; permissions?: ProjectPermission[] | null }; }
 export interface MembersResponse {
   owner: User | null;
+  assignees?: User[];
   members: ProjectMember[];
   can_manage: boolean;
   grantable_permissions: ProjectPermission[];

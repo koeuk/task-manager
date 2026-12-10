@@ -47,6 +47,7 @@ class ProjectMemberController extends Controller
         return response()->json([
             'owner' => $project->owner,
             'members' => $project->members,
+            'assignees' => $project->assigneesFor($request->user()),
             'can_manage' => $manage,
             'grantable_permissions' => $project->permissionsFor($request->user()),
             'invitations' => $manage ? ProjectInvitation::where('project_id', $project->id)

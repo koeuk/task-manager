@@ -72,6 +72,13 @@ class Project extends Model
             || $this->members()->where('users.id', $user->id)->exists();
     }
 
+    /** Project participants, plus the acting administrator for self-assignment. */
+    public function assigneesFor(User $actor)
+    {
+        return collect([$actor->isAdmin() ? $actor : null, $this->owner])
+            ->filter()->concat($this->members)->unique('id')->values();
+    }
+
     public const PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project', 'manage_members'];
 
     public const EDITOR_PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project'];

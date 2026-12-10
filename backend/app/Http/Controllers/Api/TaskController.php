@@ -158,7 +158,7 @@ class TaskController extends Controller
         // may add to it — without this check anyone could plant tasks in any project.
         return DB::transaction(function () use ($validated, $request) {
             $project = $this->authorizeProject($validated['project_id'], $request, 'create_tasks');
-            $this->validateRelations($project, $validated);
+            $this->validateRelations($project, $validated, $request->user());
             if (($validated['status'] ?? 'todo') === 'completed') {
                 $validated['completed_at'] = now();
             }
@@ -262,7 +262,7 @@ class TaskController extends Controller
                 'position' => 'nullable|integer',
             ]);
 
-            $this->validateRelations($task->project, $validated);
+            $this->validateRelations($task->project, $validated, $request->user());
             if (($validated['status'] ?? null) === 'completed' && $task->dependencies()->where('status', '!=', 'completed')->exists()) {
                 throw ValidationException::withMessages(['status' => 'Complete the blocking tasks first.']);
             }
@@ -406,13 +406,13 @@ class TaskController extends Controller
         return $project;
     }
 
-    private function validateRelations(Project $project, array $data): void
+    private function validateRelations(Project $project, array $data, User $actor): void
     {
         if (! empty($data['task_list_id']) && ! $project->taskLists()->whereKey($data['task_list_id'])->exists()) {
             throw ValidationException::withMessages(['task_list_id' => 'Choose a list in this project.']);
         }
-        if (! empty($data['assigned_to']) && $project->owner_id !== (int) $data['assigned_to']
-            && ! $project->members()->where('users.id', $data['assigned_to'])->exists()) {
+        if (! empty($data['assigned_to'])
+            && ! $project->assigneesFor($actor)->contains('id', (int) $data['assigned_to'])) {
             throw ValidationException::withMessages(['assigned_to' => 'Choose a project member.']);
         }
     }

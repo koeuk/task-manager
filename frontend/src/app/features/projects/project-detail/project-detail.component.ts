@@ -118,6 +118,12 @@ export class ProjectDetailComponent implements OnInit {
     return [...new Map(people.filter((person): person is User => !!person).map(person => [person.id, person])).values()];
   }
 
+  get currentUserId(): number | null { return this.authService.currentUserValue?.id ?? null; }
+
+  get currentUserName(): string { return this.authService.currentUserValue?.name ?? ''; }
+
+  get otherBoardMembers(): User[] { return this.joinedMembers.filter(member => member.id !== this.currentUserId); }
+
   memberInitials(name: string): string {
     return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || '?';
   }

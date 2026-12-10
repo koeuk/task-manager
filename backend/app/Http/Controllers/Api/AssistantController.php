@@ -216,7 +216,7 @@ class AssistantController extends Controller
 
         $assignee = null;
         if (! empty($args['assignee_id'])) {
-            $assignee = $this->people($project)->firstWhere('id', $args['assignee_id']);
+            $assignee = $project->assigneesFor($user)->firstWhere('id', $args['assignee_id']);
             if (! $assignee) {
                 return "That person isn't a member of {$project->name}. Add them to the project first.";
             }
@@ -261,13 +261,7 @@ class AssistantController extends Controller
         ];
     }
 
-    /** Who a task in this project can be assigned to. */
-    private function people(Project $project)
-    {
-        return collect([$project->owner])->filter()->concat($project->members)->unique('id')->values();
-    }
-
-    /** What Gemini may know: visible projects and tasks, without emails or other contact details. */
+    /** What Gemini may know: visible projects and tasks, without contact details. */
     private function context(User $user, string $today): array
     {
         $tasks = fn () => Task::visibleTo($user);
@@ -287,7 +281,7 @@ class AssistantController extends Controller
                 ->latest('id')->limit(self::MAX_PROJECTS)->get()
                 ->map(fn ($p) => [
                     'id' => $p->id,
-                    'people' => $this->people($p)->map(fn ($u) => ['id' => $u->id, 'name' => $u->name.($u->id === $user->id ? ' (me)' : '')]),
+                    'people' => $p->assigneesFor($user)->map(fn ($u) => ['id' => $u->id, 'name' => $u->name.($u->id === $user->id ? ' (me)' : '')]),
                     'name' => $p->name,
                     'description' => Str::limit((string) $p->description, 200),
                     'status' => $p->status,

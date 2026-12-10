@@ -98,8 +98,9 @@
         <mat-label>Assigned to</mat-label>
         <mat-select [(value)]="boardAssignee" [disabled]="reordering" (selectionChange)="filterBoard()">
           <mat-option value="all">All users</mat-option>
+          <mat-option *ngIf="currentUserId" [value]="currentUserId">{{ currentUserName }}</mat-option>
           <mat-option value="unassigned">Unassigned</mat-option>
-          <mat-option *ngFor="let member of joinedMembers" [value]="member.id">{{ member.name }}</mat-option>
+          <mat-option *ngFor="let member of otherBoardMembers" [value]="member.id">{{ member.name }}</mat-option>
         </mat-select>
       </mat-form-field>
 

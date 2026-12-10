@@ -109,7 +109,7 @@ export class TaskFormDialogComponent implements OnInit {
       switchMap(id => id ? this.collaboration.members(id).pipe(catchError(() => of(null))) : of(null)),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(result => {
-      this.assignees = result ? [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(u => [u.id, u])).values()] : [];
+      this.assignees = result ? (result.assignees ?? [...new Map([...(result.owner ? [result.owner] : []), ...result.members].map(u => [u.id, u])).values()]) : [];
       if (result && !this.assignees.some(u => u.id === this.form.value.assigned_to)) this.form.patchValue({ assigned_to: null });
     });
 
