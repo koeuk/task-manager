@@ -3,7 +3,7 @@
     <div class="sidebar-body my-3.5 flex min-h-0 w-full flex-1 flex-col overflow-hidden">
     <div class="brand-row">
     <a routerLink="/dashboard" *ngIf="branding.branding$ | async as brand" class="sidenav-header" [attr.aria-label]="brand.appName + ' home'">
-      <span class="brand-mark flex items-center justify-center shrink-0 overflow-hidden bg-[var(--app-accent,#64748b)] text-white w-10 h-10 rounded-xl [&_img]:w-full [&_img]:h-full [&_img]:object-contain">
+      <span class="brand-mark flex items-center justify-center shrink-0 overflow-hidden bg-[var(--app-accent,#64748b)] text-white w-10 h-10 rounded-full [&_img]:w-full [&_img]:h-full [&_img]:object-contain">
         <img *ngIf="brand.appLogo && brokenLogo !== brand.appLogo; else defaultBrandLogo" [src]="brand.appLogo" alt="" (error)="brokenLogo = brand.appLogo">
         <ng-template #defaultBrandLogo><mat-icon>task_alt</mat-icon></ng-template>
       </span>
