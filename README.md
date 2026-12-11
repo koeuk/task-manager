@@ -242,7 +242,7 @@ project memberships or task data.
   currently hold. Pending invitations are rechecked against the inviter's current
   access when accepted. Existing viewer/editor access is preserved by the permissions
   migration; project deletion remains restricted to the owner and admins. Removing a member unassigns
-  their project tasks. Invitations are in-app; this release does not send email.
+  their project tasks. Invitations appear in-app and queue an email to the recipient.
 - Both notification bells show the persisted unread count and refresh every minute.
   The inbox supports individual and bulk read actions. Assignment and comment
   notifications are delivered to the assignee/creator where applicable, excluding
@@ -259,6 +259,21 @@ project memberships or task data.
   to stop a series.
 - A task cannot depend on itself, another project's task, or a dependency that
   creates a cycle. All blockers must be completed before the task can be completed.
+
+For invitation emails, set `FRONTEND_URL` to the public website URL (for example,
+`https://ticklist.site`) in `backend/.env`. Set `MAIL_MAILER=smtp`, your provider's
+`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` (as required
+by your provider), and a verified `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME`.
+The default `MAIL_MAILER=log` only writes emails to the application log; it does
+not deliver them. Use `QUEUE_CONNECTION=database`, run the migrations, and keep
+`php artisan queue:work --tries=3 --timeout=60` running under a process manager.
+After changing settings, run `php artisan config:cache` and `php artisan queue:restart`.
+Email jobs are dispatched after the invitation transaction commits and retry
+delivery failures. Cancelled, answered, expired, or deleted invitations are skipped
+when the worker processes them. Check `php artisan queue:failed` for failed delivery
+and use `php artisan queue:retry <id>` after fixing the mail configuration.
+The email links to Notifications; signing in with the invited account is required
+to accept. Only registered accounts can be invited.
 
 Enable Laravel's scheduler on the deployment host for deadline reminders:
 

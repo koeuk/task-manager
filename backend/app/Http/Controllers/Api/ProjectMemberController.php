@@ -8,6 +8,7 @@ use App\Models\AppNotification;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\User;
+use App\Notifications\ProjectInvitationNotification;
 use App\Services\CollaborationNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +82,7 @@ class ProjectMemberController extends Controller
                 'project_id' => $project->id, 'invitation_id' => $invite->id,
             ]);
             ActivityLog::record('member_invited', "Invited {$user->name} to the project", $project, ['role' => $data['role']], $project->id);
+            $user->notify(new ProjectInvitationNotification($invite->id, $invite->expires_at->toIso8601String()));
 
             return response()->json(['message' => 'Invitation sent. It expires in seven days.'], 201);
         });

@@ -9,7 +9,7 @@
     <ng-container *ngIf="members as result">
       <div *ngIf="result.can_manage" class="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
         <h3 class="mb-1 text-sm font-semibold">Invite a teammate</h3>
-        <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Use their registered email. They can accept in Notifications within seven days.</p>
+        <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Use their registered email. They'll also receive an email invitation and can accept in Notifications within seven days.</p>
         <form (ngSubmit)="invite()" class="flex flex-wrap items-start gap-2">
           <mat-form-field appearance="outline" class="min-w-[180px] flex-1" subscriptSizing="dynamic"><mat-label>Email address</mat-label><input matInput type="email" name="email" [(ngModel)]="email" required maxlength="255" [disabled]="busy"></mat-form-field>
           <div class="grid w-full gap-1 sm:grid-cols-2">
