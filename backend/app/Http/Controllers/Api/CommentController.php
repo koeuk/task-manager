@@ -133,6 +133,7 @@ class CommentController extends Controller
     public function update(Request $request, string $id)
     {
         $comment = Comment::findOrFail($id);
+        $this->authorizeTask($comment->task_id, $request);
 
         // Only the author may edit their comment
         if ($comment->user_id !== $request->user()->id) {
@@ -166,6 +167,7 @@ class CommentController extends Controller
     public function destroy(Request $request, string $id)
     {
         $comment = Comment::findOrFail($id);
+        $this->authorizeTask($comment->task_id, $request);
 
         // Only the author may delete their comment
         if ($comment->user_id !== $request->user()->id) {

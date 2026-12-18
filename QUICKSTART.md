@@ -104,7 +104,7 @@ curl -X POST http://localhost:8000/api/auth/login \
 
 - PHP 8.3+
 - Composer
-- Node.js 18+ and npm
+- Node.js 22.12+ (22.x LTS) and npm
 - MySQL
 
 ---

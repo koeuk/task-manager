@@ -28,6 +28,20 @@ class CollaborationTest extends TestCase
         return [$owner, $member, $project, $task];
     }
 
+    public function test_comment_author_loses_write_access_after_leaving_project(): void
+    {
+        [, $member, $project, $task] = $this->setupProject();
+        $project->members()->attach($member->id, ['role' => 'member']);
+        $comment = $task->comments()->create(['user_id' => $member->id, 'comment' => 'Initial']);
+        Sanctum::actingAs($member);
+        $url = "/api/comments/{$comment->id}";
+        $this->putJson($url, ['comment' => 'Updated'])->assertOk();
+        $project->members()->detach($member->id);
+        $this->putJson($url, ['comment' => 'Later'])->assertNotFound();
+        $this->deleteJson($url)->assertNotFound();
+        $this->assertSame('Updated', $comment->fresh()->comment);
+    }
+
     public function test_invitation_acceptance_permissions_and_removal(): void
     {
         [$owner, $member, $project, $task] = $this->setupProject();

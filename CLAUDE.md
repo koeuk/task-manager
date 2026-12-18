@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Task management monorepo: a Laravel REST API plus one Angular 18 app in `frontend/`. The app
+Task management monorepo: a Laravel REST API plus one Angular 21 app in `frontend/`. The app
 serves both regular users and admins; the admin area lives inside it, separated by role.
 There is no workspace tooling — backend and frontend are installed and run independently.
 
@@ -9,7 +9,7 @@ There is no workspace tooling — backend and frontend are installed and run ind
 | Path | What | Runs on |
 |---|---|---|
 | `backend/` | Laravel 13.8 API (PHP 8.3, Sanctum, MySQL) | `:8000` |
-| `frontend/` | Angular 18 app (Material, Tailwind, chart.js) | `:4200`, calls `:8000` |
+| `frontend/` | Angular 21 app (Material, Tailwind, chart.js) | `:4200`, calls `:8000` |
 | `frontend/src/app/admin/` | Admin area, routed at `/admin/*` | same app |
 
 **Production is a single Laravel deployment.** `npm run build` writes the app to

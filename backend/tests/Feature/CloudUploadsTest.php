@@ -62,7 +62,8 @@ class CloudUploadsTest extends TestCase
         $this->assertSame('private', Storage::disk('s3')->getVisibility($attachment->path));
         config(['uploads.attachment_disk' => 'local']);
         $url = "/api/tasks/{$task->id}/attachments/{$attachment->id}";
-        $this->getJson($url)->assertOk()->assertDownload('notes.txt');
+        $this->getJson($url)->assertOk()->assertDownload('notes.txt')
+            ->assertHeader('Cache-Control', 'no-store, private');
         Sanctum::actingAs(User::factory()->create());
         $this->getJson($url)->assertNotFound();
         Sanctum::actingAs($owner);

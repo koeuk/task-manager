@@ -7,7 +7,7 @@ A full-stack task management application built with Laravel (Backend) and Angula
 ```
 task-management/
 ├── backend/       # Laravel REST API (also serves the built frontend)
-└── frontend/      # Angular 18 app — user pages + admin area (/admin, admins only)
+└── frontend/      # Angular 21 app — user pages + admin area (/admin, admins only)
 ```
 
 ## Features
@@ -44,7 +44,7 @@ task-management/
 - **API**: RESTful JSON API
 
 ### Frontend (Angular)
-- **Framework**: Angular 18
+- **Framework**: Angular 21
 - **One app, two roles**: regular users get the task app; admins also get the admin area at `/admin`
 - **UI Library**: Angular Material
 - **HTTP Client**: Angular HttpClient
@@ -56,7 +56,7 @@ task-management/
 ### Prerequisites
 - PHP 8.2+
 - Composer
-- Node.js 18+
+- Node.js 22.12+ (22.x LTS)
 - npm
 - MySQL
 

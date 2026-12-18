@@ -73,7 +73,10 @@ class TaskCollaborationController extends Controller
         $file = $this->task($request, $task, false)->attachments()->findOrFail($attachment);
         abort_unless(Storage::disk($file->disk)->exists($file->path), 404);
 
-        return Storage::disk($file->disk)->download($file->path, $file->name, ['X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk($file->disk)->download($file->path, $file->name, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function deleteAttachment(Request $request, int $task, int $attachment)
