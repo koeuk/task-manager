@@ -58,7 +58,7 @@ class TaskController extends Controller
 
         if ($request->filled('column_name')) {
             $name = $request->validate(['column_name' => 'string|max:255'])['column_name'];
-            $query->whereHas('taskList', fn ($list) => $list->where('name', $name));
+            $query->whereHas('taskList', fn ($list) => $list->whereRaw('LOWER(TRIM(name)) = LOWER(?)', [trim($name)]));
         }
 
         // Filter by status

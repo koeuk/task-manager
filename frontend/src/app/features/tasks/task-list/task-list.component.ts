@@ -95,13 +95,18 @@ export class TaskListComponent implements OnInit {
           this.loadProjects();
           this.lists.getColumnOptions().subscribe({
             next: columns => {
-              this.columnNames = [...new Set(columns.map(column => column.name))];
+              const labels = new Map<string, string>();
               this.projectColumns.clear();
               for (const column of columns) {
+                const label = column.name.trim();
+                const key = label.toLowerCase();
+                if (label && !labels.has(key)) labels.set(key, label);
+
                 const group = this.projectColumns.get(column.project_id) ?? [];
                 group.push(column);
                 this.projectColumns.set(column.project_id, group);
               }
+              this.columnNames = [...labels.values()];
             },
             error: err => this.toast.error(err)
           });
