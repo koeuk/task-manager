@@ -56,6 +56,11 @@ class TaskController extends Controller
             $query->where('task_list_id', $request->task_list_id);
         }
 
+        if ($request->filled('column_name')) {
+            $name = $request->validate(['column_name' => 'string|max:255'])['column_name'];
+            $query->whereHas('taskList', fn ($list) => $list->where('name', $name));
+        }
+
         // Filter by status
         if ($request->has('status')) {
             $query->where('status', $request->status);

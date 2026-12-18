@@ -77,18 +77,15 @@
         <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
           <mat-label>Status</mat-label>
           <mat-select formControlName="status">
-            <mat-select-trigger>
-              <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full shrink-0" [style.background]="statusColor(form.get('status')?.value)"></span>
-                <span>{{ statusLabel(form.get('status')?.value) }}</span>
-              </div>
-            </mat-select-trigger>
-            <mat-option *ngFor="let s of statuses" [value]="s.value">
+            <mat-option *ngFor="let s of (columnsReady && !columns.length ? statuses : [])" [value]="s.value">
               <div class="flex items-center gap-2">
                 <span class="h-2 w-2 rounded-full shrink-0" [style.background]="statusColor(s.value)"></span>
                 <span>{{ s.label }}</span>
               </div>
             </mat-option>
+            <mat-optgroup *ngIf="columns.length" label="Project columns">
+              <mat-option *ngFor="let column of columns" [value]="column.id">{{ column.name }}</mat-option>
+            </mat-optgroup>
           </mat-select>
         </mat-form-field>
       </div>
@@ -121,7 +118,7 @@
               class="!min-w-[88px] !h-9 !rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800">
         Cancel
       </button>
-      <button mat-flat-button color="primary" type="submit" [disabled]="saving || describing"
+      <button mat-flat-button color="primary" type="submit" [disabled]="saving || describing || !columnsReady"
               class="!min-w-[128px] !h-9 !rounded-lg !px-5 shadow-sm">
         <mat-progress-spinner *ngIf="saving" diameter="16" mode="indeterminate" class="mr-2 inline-block"></mat-progress-spinner>
         <span>{{ isEdit ? 'Save changes' : 'Create task' }}</span>

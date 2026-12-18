@@ -25,6 +25,12 @@ export class TaskListService {
     return this.http.get<TaskList[]>(this.apiUrl, { params });
   }
 
+  getColumnOptions(projectId?: number): Observable<TaskList[]> {
+    let params = new HttpParams().set('options_only', true);
+    if (projectId != null) params = params.set('project_id', projectId);
+    return this.http.get<TaskList[]>(this.apiUrl, { params });
+  }
+
   createTaskList(payload: { project_id: number; name: string; position?: number }): Observable<TaskListResponse> {
     return this.http.post<TaskListResponse>(this.apiUrl, payload);
   }

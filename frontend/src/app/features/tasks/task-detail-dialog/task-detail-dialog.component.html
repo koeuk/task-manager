@@ -42,7 +42,9 @@
             <textarea #inlineInput *ngSwitchCase="'textarea'" matInput [formControl]="fieldControl" rows="5" (keydown.control.enter)="$event.preventDefault(); saveField()"></textarea>
             <mat-select #inlineSelect *ngSwitchCase="'select'" [formControl]="fieldControl">
               <ng-container [ngSwitch]="field.key">
-                <ng-container *ngSwitchCase="'status'"><mat-option *ngFor="let option of statusOptions" [value]="option.value">{{ option.label }}</mat-option></ng-container>
+                <ng-container *ngSwitchCase="'status'"><mat-option *ngFor="let option of (columnsReady && !columns.length ? statusOptions : [])" [value]="option.value">{{ option.label }}</mat-option>
+                  <mat-optgroup *ngIf="columns.length" label="Project columns"><mat-option *ngFor="let column of columns" [value]="column.id">{{ column.name }}</mat-option></mat-optgroup>
+                </ng-container>
                 <ng-container *ngSwitchCase="'priority'"><mat-option *ngFor="let option of priorityOptions" [value]="option.value">{{ option.label }}</mat-option></ng-container>
                 <ng-container *ngSwitchCase="'assigned_to'">
                   <mat-option [value]="null">Unassigned</mat-option>

@@ -25,6 +25,7 @@ export interface Project {
 }
 
 export interface TaskList {
+  project?: Pick<Project, 'id' | 'name'>;
   id: number;
   project_id: number;
   name: string;

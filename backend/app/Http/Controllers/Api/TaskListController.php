@@ -26,7 +26,7 @@ class TaskListController extends Controller
     {
         $user = $request->user();
 
-        $query = TaskList::with(['tasks'])
+        $query = TaskList::query()
             ->whereHas('project', fn ($p) => $p->visibleTo($user));
 
         // Filter by project
@@ -34,7 +34,13 @@ class TaskListController extends Controller
             $query->where('project_id', $request->project_id);
         }
 
-        $taskLists = $query->orderBy('position')->get();
+        if ($request->boolean('options_only')) {
+            $query->select('id', 'project_id', 'name', 'position')->with('project:id,name')->orderBy('project_id');
+        } else {
+            $query->with('tasks');
+        }
+
+        $taskLists = $query->orderBy('position')->orderBy('id')->get();
 
         return response()->json($taskLists);
     }

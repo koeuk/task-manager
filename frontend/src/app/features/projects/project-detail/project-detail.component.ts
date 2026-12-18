@@ -386,8 +386,11 @@ export class ProjectDetailComponent implements OnInit {
     if (this.project) this.buildColumns(this.project);
   }
 
+  columnNames = new Map<number, string>();
+
   buildColumns(project: Project): void {
     const lists = (project.task_lists ?? []).slice().sort((a, b) => a.position - b.position);
+    this.columnNames = new Map(lists.map(list => [list.id, list.name]));
     const tasks = (project.tasks ?? lists.flatMap(list => list.tasks ?? [])).filter(task =>
       this.boardAssignee === 'all' || (this.boardAssignee === 'unassigned'
         ? task.assigned_to == null : task.assigned_to === this.boardAssignee));

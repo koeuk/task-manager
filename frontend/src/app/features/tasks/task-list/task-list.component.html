@@ -23,7 +23,7 @@
       <mat-label>Status</mat-label>
       <mat-select [(value)]="statusFilter" (selectionChange)="onFilterChange()">
         <mat-option [value]="''">All</mat-option>
-        <mat-option *ngFor="let s of statusOptions" [value]="s.value">{{ s.label }}</mat-option>
+        <mat-option *ngFor="let name of columnNames" [value]="name">{{ name }}</mat-option>
       </mat-select>
     </mat-form-field>
 
@@ -78,16 +78,15 @@
               type="button"
               [style.color]="statusColor(task.status)"
               [style.borderColor]="statusColor(task.status)"
+              [disabled]="!projectColumns.has(task.project_id)"
               [matMenuTriggerFor]="statusMenu"
               (click)="$event.stopPropagation()">
-        {{ statusLabel(task.status) }}
-        <mat-icon>arrow_drop_down</mat-icon>
+        {{ task.task_list?.name || (projectColumns.has(task.project_id) ? 'Unassigned' : statusLabel(task.status)) }}
+        <mat-icon *ngIf="projectColumns.has(task.project_id)">arrow_drop_down</mat-icon>
       </button>
       <mat-menu #statusMenu="matMenu">
-        <button mat-menu-item *ngFor="let s of statusOptions"
-                (click)="changeStatus(task, s.value)">
-          <span class="mr-2.5 h-2 w-2 shrink-0 rounded-full" [style.background]="statusColor(s.value)"></span>
-          <span>{{ s.label }}</span>
+        <button mat-menu-item *ngFor="let column of projectColumns.get(task.project_id)" (click)="changeStatus(task, column.id)">
+          {{ column.name }}
         </button>
       </mat-menu>
 

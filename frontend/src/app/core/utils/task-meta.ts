@@ -1,4 +1,4 @@
-import { TaskStatus, TaskPriority, ProjectStatus } from '../models/project.model';
+import { TaskList, TaskStatus, TaskPriority, ProjectStatus } from '../models/project.model';
 
 export const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: 'todo', label: 'To Do' },
@@ -21,6 +21,16 @@ export const PROJECT_STATUS_OPTIONS: { value: ProjectStatus; label: string }[] =
   { value: 'completed', label: 'Completed' },
   { value: 'archived', label: 'Archived' }
 ];
+
+/** Status menus carry a numeric board column ID or a built-in task status. */
+export function taskStatusPatch(selection: TaskStatus | number, columns: TaskList[], currentStatus: TaskStatus = 'todo') {
+  if (typeof selection === 'number') {
+    const column = columns.find(item => item.id === selection);
+    return { task_list_id: selection, status: column ? columnStatus(column.name) ?? currentStatus : currentStatus };
+  }
+  const column = columns.find(item => columnStatus(item.name) === selection);
+  return { task_list_id: column?.id ?? null, status: selection };
+}
 
 /** Board column names that stand for a status. Any other column leaves the status alone. */
 const COLUMN_STATUS: Record<string, TaskStatus> = {

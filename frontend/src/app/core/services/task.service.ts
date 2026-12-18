@@ -6,6 +6,7 @@ import { NotificationService } from './notification.service';
 import { environment } from '../../../environments/environment';
 
 export interface TaskFilters {
+  column_name?: string;
   project_id?: number;
   task_list_id?: number;
   status?: TaskStatus | '';

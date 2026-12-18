@@ -1,3 +1,4 @@
+import { TaskListService } from '../../../core/services/task-list.service';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, startWith, distinctUntilChanged, switchMap, catchError, finalize } from 'rxjs';
@@ -16,11 +17,11 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { AssistantService } from '../../../core/services/assistant.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { Task, Project, TaskStatus, TaskPriority } from '../../../core/models/project.model';
+import { Task, Project, TaskList } from '../../../core/models/project.model';
 import { TaskService, TaskPayload } from '../../../core/services/task.service';
 import { toDateString, parseApiDate } from '../../../core/utils/date-utils';
 import {
-  STATUS_OPTIONS,
+  taskStatusPatch, STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   statusLabel,
   priorityLabel,
@@ -64,6 +65,8 @@ export class TaskFormDialogComponent implements OnInit {
 
   assignees: User[] = [];
   priorities = PRIORITY_OPTIONS;
+  columnsReady = false;
+  columns: TaskList[] = [];
   statuses = STATUS_OPTIONS;
 
   priorityColor = priorityColor;
@@ -72,6 +75,7 @@ export class TaskFormDialogComponent implements OnInit {
   statusLabel = statusLabel;
 
   constructor(
+    private lists: TaskListService,
     private fb: FormBuilder,
     private taskService: TaskService,
     private collaboration: CollaborationService,
@@ -99,12 +103,40 @@ export class TaskFormDialogComponent implements OnInit {
       recurrence: [t?.recurrence ?? null],
       project_id: [t?.project_id ?? this.data?.projectId ?? null],
       priority: [t?.priority ?? 'medium', Validators.required],
-      status: [t?.status ?? 'todo', Validators.required],
+      status: [t?.task_list_id ?? this.data.taskListId ?? t?.status ?? 'todo', Validators.required],
       due_date: [parseApiDate(t?.due_date)],
       estimated_hours: [t?.estimated_hours ?? null]
     });
 
     const projectControl = this.form.get('project_id')!;
+    projectControl.valueChanges.pipe(
+      startWith(projectControl.value), distinctUntilChanged(),
+      switchMap(id => {
+        this.columnsReady = false;
+        this.columns = [];
+        if (typeof this.form.value.status === 'number' && id !== (t?.project_id ?? this.data.projectId)) {
+          this.form.patchValue({ status: 'todo' });
+        }
+        return id ? this.lists.getColumnOptions(id).pipe(catchError(err => {
+          this.toast.error(err);
+          return of(null);
+        })) : of([]);
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(columns => {
+      if (!columns) return;
+      this.columns = columns;
+      this.columnsReady = !!projectControl.value;
+      const selected = this.form.value.status;
+      if (columns.length && !columns.some(column => column.id === selected)) {
+        this.form.patchValue({ status: t ? null : columns[0].id });
+        // An older task may still be outside the board. Editing its title
+        // should preserve that assignment until the user chooses a column.
+        if (t && !t.task_list_id) this.form.get('status')!.clearValidators();
+        this.form.get('status')!.updateValueAndValidity();
+      }
+    });
+
     projectControl.valueChanges.pipe(startWith(projectControl.value), distinctUntilChanged(),
       switchMap(id => id ? this.collaboration.members(id).pipe(catchError(() => of(null))) : of(null)),
       takeUntilDestroyed(this.destroyRef)
@@ -140,7 +172,7 @@ export class TaskFormDialogComponent implements OnInit {
   }
 
   save(): void {
-    if (this.describing) return;
+    if (this.describing || !this.columnsReady) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -159,7 +191,8 @@ export class TaskFormDialogComponent implements OnInit {
       recurrence: v.recurrence,
       description: v.description || null,
       priority: v.priority,
-      status: v.status,
+      ...(this.isEdit && (v.status == null || v.status === (this.data.task!.task_list_id ?? this.data.task!.status))
+        ? {} : taskStatusPatch(v.status, this.columns, this.data.task?.status)),
       due_date: toDateString(v.due_date),
       estimated_hours: v.estimated_hours != null && v.estimated_hours !== '' ? Number(v.estimated_hours) : null
     };
@@ -168,8 +201,7 @@ export class TaskFormDialogComponent implements OnInit {
       ? this.taskService.updateTask(this.data.task.id, base)
       : this.taskService.createTask({
           ...base,
-          project_id: projectId,
-          task_list_id: this.data.taskListId ?? null
+          project_id: projectId
         } as TaskPayload);
 
     request$.subscribe({

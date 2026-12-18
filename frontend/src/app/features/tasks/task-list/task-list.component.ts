@@ -1,3 +1,4 @@
+import { TaskListService } from '../../../core/services/task-list.service';
 import { Component, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -18,7 +19,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { ComponentType } from '@angular/cdk/portal';
-import { Task, Project, TaskStatus, TaskPriority } from '../../../core/models/project.model';
+import { Task, Project, TaskList, TaskStatus, TaskPriority } from '../../../core/models/project.model';
 import { TaskService } from '../../../core/services/task.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -28,7 +29,7 @@ import { TaskFormDialogComponent } from '../task-form-dialog/task-form-dialog.co
 import { TaskDetailDialogComponent, TASK_DETAIL_DRAWER } from '../task-detail-dialog/task-detail-dialog.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
-  STATUS_OPTIONS, PRIORITY_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor
+  taskStatusPatch, PRIORITY_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor
 } from '../../../core/utils/task-meta';
 import { daysFromToday, isPastDay } from '../../../core/utils/date-utils';
 
@@ -62,11 +63,12 @@ export class TaskListComponent implements OnInit {
   displayedColumns = ['title', 'project', 'priority', 'status', 'due_date', 'actions'];
 
   searchControl = new FormControl('');
-  statusFilter: TaskStatus | '' = '';
+  projectColumns = new Map<number, TaskList[]>();
+  columnNames: string[] = [];
+  statusFilter = '';
   priorityFilter: TaskPriority | '' = '';
 
   // Re-exported for the template.
-  statusOptions = STATUS_OPTIONS;
   priorityOptions = PRIORITY_OPTIONS;
   statusLabel = statusLabel;
   priorityLabel = priorityLabel;
@@ -74,6 +76,7 @@ export class TaskListComponent implements OnInit {
   priorityColor = priorityColor;
 
   constructor(
+    private lists: TaskListService,
     private taskService: TaskService,
     private projectService: ProjectService,
     private authService: AuthService,
@@ -90,9 +93,24 @@ export class TaskListComponent implements OnInit {
         if (user) {
           this.loadTasks();
           this.loadProjects();
+          this.lists.getColumnOptions().subscribe({
+            next: columns => {
+              this.columnNames = [...new Set(columns.map(column => column.name))];
+              this.projectColumns.clear();
+              for (const column of columns) {
+                const group = this.projectColumns.get(column.project_id) ?? [];
+                group.push(column);
+                this.projectColumns.set(column.project_id, group);
+              }
+            },
+            error: err => this.toast.error(err)
+          });
         } else {
           this.tasks = [];
           this.projects = [];
+          this.columnNames = [];
+          this.statusFilter = '';
+          this.projectColumns.clear();
           this.total = 0;
           this.loading = false;
         }
@@ -128,7 +146,7 @@ export class TaskListComponent implements OnInit {
     this.loading = true;
     this.taskService.getTasks({
       search: this.searchControl.value || '',
-      status: this.statusFilter,
+      column_name: this.statusFilter,
       priority: this.priorityFilter,
       per_page: this.pageSize,
       page: this.pageIndex + 1
@@ -236,7 +254,7 @@ export class TaskListComponent implements OnInit {
     });
   }
 
-  changeStatus(task: Task, status: TaskStatus): void {
+  changeStatus(task: Task, status: TaskStatus | number): void {
     this.writeGuard.requireWrite().subscribe(allowed => {
       // The select already moved optimistically; reload to put it back.
       if (!allowed) {
@@ -292,9 +310,9 @@ export class TaskListComponent implements OnInit {
     return ref.afterClosed().pipe(filter(Boolean));
   }
 
-  private applyStatus(task: Task, status: TaskStatus): void {
-    this.taskService.updateStatus(task.id, status).subscribe({
-      next: (res) => (task.status = res.task.status),
+  private applyStatus(task: Task, status: TaskStatus | number): void {
+    this.taskService.updateTask(task.id, taskStatusPatch(status, this.projectColumns.get(task.project_id) ?? [], task.status)).subscribe({
+      next: () => this.loadTasks(),
       error: () => this.toast.error('Failed to update status')
     });
   }

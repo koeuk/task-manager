@@ -1,3 +1,4 @@
+import { TaskListService } from '../../../core/services/task-list.service';
 import { hasProjectPermission } from '../../../core/utils/project-permissions';
 import { TaskToolsComponent } from '../../../shared/components/task-tools/task-tools.component';
 import { Component, ElementRef, Inject, OnInit, ViewChild } from '@angular/core';
@@ -15,12 +16,12 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastService } from '../../../core/services/toast.service';
-import { Task, Comment } from '../../../core/models/project.model';
+import { Task, TaskList, TaskStatus, Comment } from '../../../core/models/project.model';
 import { TaskService, TaskPayload } from '../../../core/services/task.service';
 import { CommentService } from '../../../core/services/comment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { STATUS_OPTIONS, PRIORITY_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor } from '../../../core/utils/task-meta';
+import { taskStatusPatch, STATUS_OPTIONS, PRIORITY_OPTIONS, statusLabel, priorityLabel, statusColor, priorityColor } from '../../../core/utils/task-meta';
 import { ActivityService } from '../../../core/services/activity.service';
 import { ActivityLog } from '../../../core/models/activity.model';
 import { ActivityDetailDialogComponent, ACTIVITY_DETAIL_DRAWER } from '../../activity/activity-detail-dialog/activity-detail-dialog.component';
@@ -106,6 +107,8 @@ export class TaskDetailDialogComponent implements OnInit {
     return hasProjectPermission(this.task?.project, this.authService.currentUserValue, 'delete_tasks');
   }
 
+  columnsReady = false;
+  columns: TaskList[] = [];
   statusOptions = STATUS_OPTIONS;
   priorityOptions = PRIORITY_OPTIONS;
   statusLabel = statusLabel;
@@ -114,6 +117,7 @@ export class TaskDetailDialogComponent implements OnInit {
   priorityColor = priorityColor;
 
   constructor(
+    private lists: TaskListService,
     private taskService: TaskService,
     private collaboration: CollaborationService,
     private commentService: CommentService,
@@ -127,6 +131,10 @@ export class TaskDetailDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadTask();
+    this.lists.getColumnOptions(this.data.task.project_id).subscribe({
+      next: columns => { this.columns = columns; this.columnsReady = true; },
+      error: err => this.toast.error(err)
+    });
   }
 
   loadTask(): void {
@@ -194,7 +202,7 @@ export class TaskDetailDialogComponent implements OnInit {
   fieldValue(field: TaskField): string {
     const value = this.task[field.key];
     switch (field.key) {
-      case 'status': return statusLabel(this.task.status);
+      case 'status': return this.task.task_list?.name || (this.columns.length ? 'Unassigned' : statusLabel(this.task.status));
       case 'priority': return priorityLabel(this.task.priority);
       case 'assigned_to': return this.task.assignee?.name || this.assignees.find(user => user.id === value)?.name || 'Unassigned';
       case 'due_date': return value ? parseApiDate(String(value))?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) || 'Not set' : 'Not set';
@@ -211,6 +219,7 @@ export class TaskDetailDialogComponent implements OnInit {
     this.editingField = field.key;
     this.fieldError = '';
     let value: string | number | Date | null = this.task[field.key] ?? null;
+    if (field.key === 'status') value = this.task.task_list_id ?? this.task.status;
     if (field.key === 'due_date') value = parseApiDate(this.task.due_date);
     if (field.key === 'estimated_hours') value = value === null || value === '' ? null : Number(value);
     this.minDueDate = parseApiDate(this.task.start_date);
@@ -242,8 +251,11 @@ export class TaskDetailDialogComponent implements OnInit {
     if (field === 'description') value = value === '' ? null : value;
     if (value instanceof Date) value = toDateString(value);
     if (field === 'estimated_hours') value = value === '' || value === null ? null : Number(value);
-    if (value === (this.task[field] ?? null)) { this.cancelField(); return; }
-    const patch = { [field]: value } as Partial<TaskPayload>;
+    const original = field === 'status' ? this.task.task_list_id ?? this.task.status : this.task[field];
+    if (value === (original ?? null)) { this.cancelField(); return; }
+    const patch = field === 'status'
+      ? taskStatusPatch(value as TaskStatus | number, this.columns, this.task.status)
+      : { [field]: value } as Partial<TaskPayload>;
     this.savingField = true;
     this.fieldError = '';
     this.fieldControl.disable();
