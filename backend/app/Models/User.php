@@ -54,6 +54,15 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (User $user) {
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+        });
+    }
+
     public function createdTasks()
     {
         return $this->hasMany(Task::class, 'created_by');

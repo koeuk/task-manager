@@ -104,12 +104,14 @@ export class SettingsComponent implements OnInit {
   ngOnInit(): void {
     const user = this.authService.currentUserValue;
     this.profileForm = this.fb.group({
+      current_password: [''],
       name: [user?.name || '', [Validators.required]],
       email: [user?.email || '', [Validators.required, Validators.email]],
       phone: [user?.phone || '']
     });
 
     this.passwordForm = this.fb.group({
+      current_password: ['', Validators.required],
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', [Validators.required]]
     }, { validators: this.matchPasswords });
@@ -269,6 +271,7 @@ export class SettingsComponent implements OnInit {
     this.savingProfile = true;
     this.authService.updateProfile(this.profileForm.value).subscribe({
       next: () => {
+        this.profileForm.get('current_password')?.reset('');
         this.toast.success('Profile updated');
         this.savingProfile = false;
       },

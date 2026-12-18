@@ -53,12 +53,14 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit(): void {
     this.profileForm = this.fb.group({
+      current_password: [''],
       name: ['', [Validators.required, Validators.maxLength(255)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['']
     });
 
     this.passwordForm = this.fb.group({
+      current_password: ['', Validators.required],
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', Validators.required]
     }, { validators: passwordsMatch });
@@ -116,12 +118,14 @@ export class ProfileComponent implements OnInit {
     this.savingProfile = true;
     const v = this.profileForm.value;
     this.authService.updateProfile({
+      current_password: v.current_password,
       name: v.name,
       email: v.email,
       phone: v.phone || null
     }).subscribe({
       next: () => {
         this.savingProfile = false;
+        this.profileForm.get('current_password')?.reset('');
         this.toast.success('Profile updated');
       },
       error: (err) => {

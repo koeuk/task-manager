@@ -59,12 +59,7 @@ export class ForgotPasswordComponent implements OnInit {
       next: (res) => {
         this.loading = false;
         this.emailValue = email;
-        if (res.token) {
-          this.resetForm.patchValue({ token: res.token });
-          this.toast.info('Reset token generated — enter a new password.');
-        } else {
-          this.toast.info(res.message);
-        }
+        this.toast.info(res.message);
         this.step = 2;
       },
       error: (error) => {

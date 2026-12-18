@@ -63,6 +63,19 @@ class GoogleLoginTest extends TestCase
         $this->signIn()->assertStatus(409);
     }
 
+    public function test_first_google_link_requires_verified_local_and_google_hosted_email(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'jane@gmail.com']);
+        $this->google();
+        $this->signIn()->assertConflict();
+        $user->update(['email' => 'jane@example.test']);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $this->google(['email' => $user->email]);
+        $this->signIn()->assertConflict();
+        $this->google(['email' => $user->email, 'hd' => 'example.test']);
+        $this->signIn()->assertOk()->assertJsonPath('user.id', $user->id);
+    }
+
     public function test_tokens_for_other_apps_or_unverified_emails_are_rejected(): void
     {
         foreach ([['aud' => 'other-app'], ['email_verified' => 'false'], ['iss' => 'evil.com'], ['exp' => '1']] as $bad) {

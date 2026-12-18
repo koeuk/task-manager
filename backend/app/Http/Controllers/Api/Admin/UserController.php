@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Validation\Rules\Password;
 
 /**
@@ -212,14 +213,11 @@ class UserController extends Controller
             'password' => ['required', Password::min(8)],
         ]);
 
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        // Sign out all of that user's sessions. An admin resetting a password is
-        // usually responding to a compromised account, so leaving the existing
-        // tokens alive would leave the intruder logged in.
-        $user->tokens()->delete();
+        DB::transaction(function () use ($user, $validated) {
+            $user->update(['password' => Hash::make($validated['password'])]);
+            $user->tokens()->delete();
+            PasswordBroker::deleteToken($user);
+        });
 
         return response()->json([
             'message' => 'Password reset successfully',

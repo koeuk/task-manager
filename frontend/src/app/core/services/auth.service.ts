@@ -125,7 +125,7 @@ export class AuthService {
     return this.http.get<User>(`${this.apiUrl}/me`);
   }
 
-  updateProfile(data: { name?: string; email?: string; phone?: string | null }): Observable<User> {
+  updateProfile(data: { current_password?: string; name?: string; email?: string; phone?: string | null }): Observable<User> {
     return this.http.put<{ message: string; user: User }>(`${this.apiUrl}/profile`, data)
       .pipe(
         map(response => response.user),
@@ -133,7 +133,7 @@ export class AuthService {
       );
   }
 
-  changePassword(data: { password: string; password_confirmation: string }): Observable<{ message: string }> {
+  changePassword(data: { current_password: string; password: string; password_confirmation: string }): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.apiUrl}/change-password`, data);
   }
 
@@ -145,8 +145,8 @@ export class AuthService {
     );
   }
 
-  forgotPassword(email: string): Observable<{ message: string; email?: string; token?: string }> {
-    return this.http.post<{ message: string; email?: string; token?: string }>(`${this.apiUrl}/forgot-password`, { email });
+  forgotPassword(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/forgot-password`, { email });
   }
 
   resetPassword(data: { email: string; token: string; password: string; password_confirmation: string }): Observable<{ message: string }> {

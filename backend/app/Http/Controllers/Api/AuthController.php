@@ -8,12 +8,13 @@ use App\Models\User;
 use App\Services\FileCleanup;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use App\Notifications\PasswordResetCode;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -122,10 +123,12 @@ class AuthController extends Controller
                 return $user;
             }
 
-            // Google has verified this address, so it may sign in to the account that uses it.
+            $hostedEmail = str_ends_with(strtolower($claims['email']), '@gmail.com') || ! empty($claims['hd']);
+            abort_unless($hostedEmail, 409, 'Please use email and password to sign in with this address.');
             $user = User::where('email', $claims['email'])->lockForUpdate()->first();
             if ($user) {
                 abort_if($user->google_id, 409, 'This email is linked to a different Google account.');
+                abort_unless($user->email_verified_at, 409, 'Use Forgot password to verify your email before linking Google.');
                 $user->forceFill(['google_id' => $claims['sub']])->save();
 
                 return $user;
@@ -250,6 +253,10 @@ class AuthController extends Controller
             'avatar' => 'nullable|string',
         ]);
 
+        if (isset($validated['email']) && $validated['email'] !== $user->email) {
+            $request->validate(['current_password' => 'required|string|current_password:sanctum']);
+        }
+
         $user->update($validated);
 
         return response()->json([
@@ -261,7 +268,7 @@ class AuthController extends Controller
     /**
      * Change password
      *
-     * Sets a new password for the signed-in user (no current-password check).
+     * Requires the current password before changing credentials.
      * All other sessions are signed out on success; the session making the
      * request stays active.
      *
@@ -275,24 +282,16 @@ class AuthController extends Controller
     public function changePassword(Request $request)
     {
         $validated = $request->validate([
+            'current_password' => 'required|string|current_password:sanctum',
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        // Product decision: the current password is not asked for. Being signed
-        // in is treated as sufficient, so a stolen or unattended session can
-        // change the password.
         $user = $request->user();
-
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        // Sign out every other session. Changing a password is how someone locks
-        // out a thief who already has a token — without this the old token keeps
-        // working and the change achieves nothing against them. The current
-        // session is spared so the user is not logged out of the device they are
-        // sitting at.
-        $user->tokens()->where('id', '!=', $request->user()->currentAccessToken()->id)->delete();
+        DB::transaction(function () use ($user, $validated) {
+            $user->update(['password' => Hash::make($validated['password'])]);
+            $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+            PasswordBroker::deleteToken($user);
+        });
 
         return response()->json([
             'message' => 'Password changed successfully',
@@ -302,13 +301,7 @@ class AuthController extends Controller
     /**
      * Request a password reset token
      *
-     * Generates a reset token and delivers it out of band. The token is only echoed
-     * in the response on a local environment, as a development convenience — returning
-     * it anywhere else would let anyone reset any account, including an admin's.
-     *
-     * TODO: configure a real mailer and send the token from here. Until then, on a
-     * non-local environment the token must be read from the mail log and pasted into
-     * the reset form manually.
+     * Emails a one-time code to the registered address.
      *
      * @unauthenticated
      *
@@ -318,44 +311,18 @@ class AuthController extends Controller
      */
     public function forgotPassword(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-        ]);
+        $credentials = $request->validate(['email' => 'required|email']);
+        $mailer = config('mail.default');
+        // A log or failover-to-log transport would persist the plaintext code.
+        abort_unless(in_array(config("mail.mailers.$mailer.transport"), [
+            'smtp', 'sendmail', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun',
+        ], true), 503, 'Password reset email is unavailable.');
 
-        // Identical response whether or not the account exists, so this endpoint
-        // cannot be used to enumerate registered email addresses.
-        $response = [
-            'message' => 'If an account exists for that email, a reset token has been generated.',
-        ];
+        PasswordBroker::sendResetLink($credentials, function (User $user, string $token) use ($mailer) {
+            Notification::route('mail', $user->email)->notify(new PasswordResetCode($token, $mailer));
+        });
 
-        $user = User::where('email', $request->email)->first();
-
-        if (! $user) {
-            return response()->json($response);
-        }
-
-        $token = Str::random(64);
-
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $request->email],
-            [
-                'email' => $request->email,
-                'token' => Hash::make($token),
-                'created_at' => now(),
-            ]
-        );
-
-        Log::info('Password reset token generated', [
-            'email' => $request->email,
-            'token' => $token,
-        ]);
-
-        if (app()->environment('local')) {
-            $response['email'] = $request->email;
-            $response['token'] = $token;
-        }
-
-        return response()->json($response);
+        return response()->json(['message' => 'If an account exists, check your email for a reset code.']);
     }
 
     /**
@@ -379,46 +346,21 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        $record = DB::table('password_reset_tokens')
-            ->where('email', $validated['email'])
-            ->first();
+        $result = DB::transaction(function () use ($validated) {
+            $user = User::where('email', $validated['email'])->lockForUpdate()->first();
+            if (! $user) {
+                return PasswordBroker::INVALID_USER;
+            }
 
-        if (! $record || ! Hash::check($validated['token'], $record->token)) {
-            return response()->json([
-                'message' => 'Invalid password reset token.',
-            ], 422);
+            return PasswordBroker::reset($validated, function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password), 'email_verified_at' => now()])->save();
+                $user->tokens()->delete();
+            });
+        });
+
+        if ($result !== PasswordBroker::PASSWORD_RESET) {
+            return response()->json(['message' => 'Invalid or expired password reset code.'], 422);
         }
-
-        // Tokens are valid for 60 minutes
-        if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
-            DB::table('password_reset_tokens')->where('email', $validated['email'])->delete();
-
-            return response()->json([
-                'message' => 'Password reset token has expired.',
-            ], 422);
-        }
-
-        $user = User::where('email', $validated['email'])->first();
-
-        // The account can be deleted between issuing the token and using it.
-        if (! $user) {
-            DB::table('password_reset_tokens')->where('email', $validated['email'])->delete();
-
-            return response()->json([
-                'message' => 'Invalid password reset token.',
-            ], 422);
-        }
-
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        // Sign out every existing session. A password reset is the standard way to
-        // recover a compromised account, so any session opened with the old
-        // password must stop working.
-        $user->tokens()->delete();
-
-        DB::table('password_reset_tokens')->where('email', $validated['email'])->delete();
 
         return response()->json([
             'message' => 'Password has been reset successfully. You can now log in.',

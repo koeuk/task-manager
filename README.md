@@ -102,6 +102,10 @@ php artisan migrate
 php artisan serve --port=8001
 ```
 
+### Password recovery
+
+Configure a delivery mailer such as SMTP and a verified sender in `backend/.env`. The log mailer disables password recovery. With a database queue, run `php artisan queue:work` to deliver reset codes. Codes expire after 60 minutes by default. Google-only users can use this flow to set their first password.
+
 ### Frontend Setup
 
 ```bash

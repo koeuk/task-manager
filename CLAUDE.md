@@ -95,7 +95,7 @@ inline and Eloquent models are returned directly. Match that style rather than i
 resource layer for one endpoint. Scribe docblocks (`@group`, `@bodyParam`, `@response`) on the
 controllers are the source for `/docs`.
 
-Mail driver is `log`, so password-reset tokens land in `storage/logs`, not an inbox.
+Password recovery requires a delivery mailer. The default log mailer disables recovery.
 
 ## Frontend conventions
 
@@ -129,8 +129,7 @@ One sign-in for everyone (landing page / login dialog). Admins land on `/admin` 
 
 The Sanctum bearer token is stored in `localStorage` under `auth_token`. The `AuthInterceptor`
 injects `Injector` rather than `AuthService` to break a construction cycle, and skips 401-logout
-for `/auth/*` URLs — both intentional. Changing a password does not ask for the current password
-(product decision); it signs out every other session.
+for `/auth/*` URLs — both intentional. Changing a password requires the current password and signs out every other session.
 
 ## Known gaps
 
