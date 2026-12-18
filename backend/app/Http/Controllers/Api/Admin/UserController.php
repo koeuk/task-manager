@@ -123,7 +123,7 @@ class UserController extends Controller
             'phone' => 'nullable|string|max:20',
         ]);
 
-        $user->update($validated);
+        $this->saveUser($user, $validated);
 
         return response()->json($user);
     }
@@ -142,17 +142,10 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        // Prevent deleting the last admin
-        if ($user->role === 'admin') {
-            $adminCount = User::where('role', 'admin')->count();
-            if ($adminCount <= 1) {
-                return response()->json([
-                    'message' => 'Cannot delete the last admin user',
-                ], 403);
-            }
-        }
-
-        DB::transaction(fn () => $user->delete());
+        DB::transaction(function () use ($user) {
+            $this->guardLastAdmin($user, 'Cannot delete the last admin user');
+            $user->delete();
+        });
 
         return response()->json([
             'message' => 'User deleted successfully',
@@ -178,19 +171,26 @@ class UserController extends Controller
             'role' => 'required|in:admin,user',
         ]);
 
-        // Prevent removing the last admin
-        if ($user->role === 'admin' && $validated['role'] === 'user') {
-            $adminCount = User::where('role', 'admin')->count();
-            if ($adminCount <= 1) {
-                return response()->json([
-                    'message' => 'Cannot remove admin role from the last admin user',
-                ], 403);
-            }
-        }
-
-        $user->update(['role' => $validated['role']]);
+        $this->saveUser($user, $validated);
 
         return response()->json($user);
+    }
+
+    private function saveUser(User $user, array $attributes): void
+    {
+        DB::transaction(function () use ($user, $attributes) {
+            if (($attributes['role'] ?? null) === 'user') {
+                $this->guardLastAdmin($user, 'Cannot remove admin role from the last admin user');
+            }
+            $user->update($attributes);
+        });
+    }
+
+    private function guardLastAdmin(User $user, string $message): void
+    {
+        // Serialize demotions and deletions on the same set of administrator rows.
+        $admins = User::where('role', 'admin')->orderBy('id')->lockForUpdate()->pluck('id');
+        abort_if($admins->count() === 1 && $admins->contains($user->id), 403, $message);
     }
 
     /**

@@ -314,9 +314,10 @@ class ProjectController extends Controller
             ")
             ->first();
 
-        // Get task statistics
-        $taskStats = Task::where('created_by', $userId)
-            ->orWhere('assigned_to', $userId)
+        $personalTasks = Task::whereIn('project_id', $projectIds)
+            ->where(fn ($query) => $query->where('created_by', $userId)->orWhere('assigned_to', $userId));
+
+        $taskStats = (clone $personalTasks)
             ->selectRaw("
                 COUNT(*) as total_tasks,
                 SUM(CASE WHEN status = 'todo' THEN 1 ELSE 0 END) as pending_tasks,
@@ -333,10 +334,7 @@ class ProjectController extends Controller
             ->select(['id', 'name', 'status', 'updated_at'])->withEffectiveStatus()->get();
 
         // Get upcoming tasks
-        $upcomingTasks = Task::where(function ($q) use ($userId) {
-            $q->where('assigned_to', $userId)
-                ->orWhere('created_by', $userId);
-        })
+        $upcomingTasks = (clone $personalTasks)
             ->where('status', '!=', 'completed')
             ->whereNotNull('due_date')
             ->orderBy('due_date', 'asc')
@@ -344,10 +342,7 @@ class ProjectController extends Controller
             ->get(['id', 'title', 'priority', 'due_date', 'status']);
 
         // Get recent tasks
-        $recentTasks = Task::where(function ($q) use ($userId) {
-            $q->where('assigned_to', $userId)
-                ->orWhere('created_by', $userId);
-        })
+        $recentTasks = (clone $personalTasks)
             ->orderBy('updated_at', 'desc')
             ->limit(5)
             ->get(['id', 'title', 'status', 'updated_at']);
@@ -414,7 +409,7 @@ class ProjectController extends Controller
                 'tasks as total' => $createdInWindow,
                 'tasks as completed' => fn ($q) => $createdInWindow($q)->where('status', 'completed'),
             ])
-            ->having('total', '>', 0)
+            ->whereHas('tasks', $createdInWindow)
             ->orderByDesc('total')
             ->limit(6)
             ->withEffectiveStatus()->get()

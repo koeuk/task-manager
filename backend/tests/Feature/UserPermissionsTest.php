@@ -64,4 +64,35 @@ class UserPermissionsTest extends TestCase
         $this->deleteJson("/api/admin/users/{$user->id}")->assertForbidden();
         $this->assertSame('user', $user->fresh()->role);
     }
+
+    public function test_last_admin_is_protected_on_both_update_routes_and_delete(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Sanctum::actingAs($admin);
+        $url = "/api/admin/users/{$admin->id}";
+        $this->putJson($url, ['role' => 'user'])->assertForbidden();
+        $this->putJson("$url/role", ['role' => 'user'])->assertForbidden();
+        $this->deleteJson($url)->assertForbidden();
+        $this->assertTrue($admin->fresh()->isAdmin());
+        User::factory()->create(['role' => 'admin']);
+        $this->putJson($url, ['role' => 'user'])->assertOk();
+    }
+
+    public function test_dashboard_only_shows_personal_tasks_in_visible_projects(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        Sanctum::actingAs($user);
+        $visible = Project::factory()->create(['owner_id' => $user->id]);
+        $hidden = Project::factory()->create();
+        foreach ([$visible, $hidden] as $project) {
+            Task::factory()->create([
+                'project_id' => $project->id, 'created_by' => $user->id,
+                'assigned_to' => $user->id, 'due_date' => now()->addDay(), 'status' => 'todo',
+            ]);
+        }
+
+        $this->getJson('/api/dashboard')->assertOk()->assertJsonPath('total_tasks', 1)
+            ->assertJsonCount(1, 'upcoming_tasks')->assertJsonCount(1, 'recent_tasks')
+            ->assertJsonPath('recent_tasks.0.id', $visible->tasks()->firstOrFail()->id);
+    }
 }
