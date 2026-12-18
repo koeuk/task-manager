@@ -453,9 +453,7 @@ export class ProjectDetailComponent implements OnInit {
       this.reordering = true;
       this.taskService.updateStatus(moved.id, status).pipe(finalize(() => this.reordering = false)).subscribe({
         next: () => {
-          // Completing a recurring task creates the next one, so reload to show it.
-          const reload = status === 'completed' && !!(moved as { recurrence?: string | null }).recurrence;
-          this.persistColumns(columns, reload);
+          this.persistColumns(columns, true);
         },
         error: err => {
           this.toast.error(err);

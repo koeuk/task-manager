@@ -35,7 +35,7 @@ class ProjectController extends Controller
 
         // Filter by status if provided
         if ($request->has('status')) {
-            $query->where('status', $request->status);
+            $query->whereRaw(Project::STATUS_SQL.' = ?', [$request->status]);
         }
 
         // Search by name
@@ -57,9 +57,9 @@ class ProjectController extends Controller
      * @bodyParam icon string An icon name. Example: folder
      * @bodyParam start_date date Start date (Y-m-d). Example: 2026-07-01
      * @bodyParam due_date date Due date (Y-m-d), on/after start_date. Example: 2026-08-01
-     * @bodyParam status string One of: planning, active, on_hold, completed, archived. Example: active
+     * @bodyParam status string Use automatic to follow tasks, or select on_hold or archived. Example: automatic
      *
-     * @response 201 {"message": "Project created successfully", "project": {"id": 1, "name": "Website Redesign", "status": "active"}}
+     * @response 201 {"message": "Project created successfully", "project": {"id": 1, "name": "Website Redesign", "status": "planning"}}
      */
     public function store(Request $request)
     {
@@ -70,9 +70,11 @@ class ProjectController extends Controller
             'icon' => 'nullable|string|max:50',
             'start_date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:start_date',
-            'status' => 'nullable|in:planning,active,on_hold,completed,archived',
+            'status' => 'nullable|in:automatic,planning,active,on_hold,completed,archived',
         ]);
 
+        $validated['status'] = in_array($validated['status'] ?? null, ['on_hold', 'archived'], true)
+            ? $validated['status'] : 'planning';
         $validated['owner_id'] = $request->user()->id;
 
         $project = Project::create($validated);
@@ -130,7 +132,7 @@ class ProjectController extends Controller
      * @bodyParam icon string An icon name. Example: rocket
      * @bodyParam start_date date Start date (Y-m-d). Example: 2026-07-01
      * @bodyParam due_date date Due date (Y-m-d), on/after start_date. Example: 2026-09-01
-     * @bodyParam status string One of: planning, active, on_hold, completed, archived. Example: completed
+     * @bodyParam status string Use automatic to follow tasks, or select on_hold or archived. Example: on_hold
      *
      * @response 200 {"message": "Project updated successfully", "project": {"id": 1, "name": "Website Redesign v2"}}
      */
@@ -147,14 +149,21 @@ class ProjectController extends Controller
             'icon' => 'nullable|string|max:50',
             'start_date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:start_date',
-            'status' => 'nullable|in:planning,active,on_hold,completed,archived',
+            'status' => 'nullable|in:automatic,planning,active,on_hold,completed,archived',
         ]);
+
+        if (array_key_exists('status', $validated) && ! in_array($validated['status'], ['on_hold', 'archived'], true)) {
+            $validated['status'] = 'planning';
+        }
 
         $original = array_intersect_key($project->getOriginal(), $validated);
         $project->update($validated);
 
         $changes = $project->getChanges();
         unset($changes['updated_at']);
+        if (isset($changes['status'])) {
+            $changes['status'] = $project->status;
+        }
 
         $diff = [];
         foreach ($changes as $key => $newValue) {
@@ -297,7 +306,7 @@ class ProjectController extends Controller
         $today = now()->toDateString();
 
         // Get project statistics
-        $projectStats = Project::whereIn('id', $projectIds)
+        $projectStats = DB::query()->fromSub(Project::whereIn('id', $projectIds)->selectRaw(Project::STATUS_SQL.' AS status'), 'project_statuses')
             ->selectRaw("
                 COUNT(*) as total_projects,
                 SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_projects,
@@ -321,7 +330,7 @@ class ProjectController extends Controller
         $recentProjects = Project::whereIn('id', $projectIds)
             ->orderBy('updated_at', 'desc')
             ->limit(5)
-            ->get(['id', 'name', 'status', 'updated_at']);
+            ->select(['id', 'name', 'status', 'updated_at'])->withEffectiveStatus()->get();
 
         // Get upcoming tasks
         $upcomingTasks = Task::where(function ($q) use ($userId) {
@@ -408,7 +417,7 @@ class ProjectController extends Controller
             ->having('total', '>', 0)
             ->orderByDesc('total')
             ->limit(6)
-            ->get(['id', 'name', 'color', 'status'])
+            ->withEffectiveStatus()->get()
             ->map(fn ($p) => [
                 'id' => $p->id,
                 'name' => $p->name,

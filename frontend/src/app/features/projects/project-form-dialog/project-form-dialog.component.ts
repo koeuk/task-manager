@@ -10,10 +10,9 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastService } from '../../../core/services/toast.service';
-import { Project, ProjectStatus } from '../../../core/models/project.model';
+import { Project } from '../../../core/models/project.model';
 import { ProjectService } from '../../../core/services/project.service';
 import { toDateString, parseApiDate } from '../../../core/utils/date-utils';
-import { PROJECT_STATUS_OPTIONS, projectStatusColor, statusLabel } from '../../../core/utils/task-meta';
 
 @Component({
   selector: 'app-project-form-dialog',
@@ -31,9 +30,6 @@ export class ProjectFormDialogComponent implements OnInit {
   saving = false;
   isEdit = false;
 
-  statuses = PROJECT_STATUS_OPTIONS;
-  projectStatusColor = projectStatusColor;
-  statusLabel = statusLabel;
 
   constructor(
     private fb: FormBuilder,
@@ -53,7 +49,7 @@ export class ProjectFormDialogComponent implements OnInit {
     this.form = this.fb.group({
       name: [p?.name ?? '', [Validators.required, Validators.maxLength(255)]],
       description: [p?.description ?? ''],
-      status: [p?.status ?? 'planning', Validators.required],
+      status: [p?.status === 'archived' || p?.status === 'on_hold' ? p.status : 'automatic'],
       color: [p?.color ?? '#2196f3'],
       start_date: [parseApiDate(p?.start_date)],
       due_date: [parseApiDate(p?.due_date)]

@@ -18,7 +18,7 @@ export interface ProjectPayload {
   icon?: string | null;
   start_date?: string | null;
   due_date?: string | null;
-  status?: ProjectStatus;
+  status?: ProjectStatus | 'automatic';
 }
 
 interface ProjectResponse {

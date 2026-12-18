@@ -50,7 +50,7 @@ export class ProjectDialogComponent implements OnInit {
     this.form = this.fb.group({
       name: [this.data?.name || '', [Validators.required]],
       description: [this.data?.description || ''],
-      status: [this.data?.status || 'planning'],
+      status: [this.data?.status === 'archived' || this.data?.status === 'on_hold' ? this.data.status : 'automatic'],
       color: [this.data?.color || '#6366f1'],
       start_date: [this.data?.start_date || null],
       due_date: [this.data?.due_date || null]

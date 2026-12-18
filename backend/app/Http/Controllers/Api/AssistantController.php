@@ -278,7 +278,7 @@ class AssistantController extends Controller
             ],
             'projects' => Project::visibleTo($user)->with(['owner', 'members'])
                 ->withCount(['tasks', 'tasks as completed_count' => fn ($q) => $q->where('status', 'completed')])
-                ->latest('id')->limit(self::MAX_PROJECTS)->get()
+                ->withEffectiveStatus()->latest('id')->limit(self::MAX_PROJECTS)->get()
                 ->map(fn ($p) => [
                     'id' => $p->id,
                     'people' => $p->assigneesFor($user)->map(fn ($u) => ['id' => $u->id, 'name' => $u->name.($u->id === $user->id ? ' (me)' : '')]),

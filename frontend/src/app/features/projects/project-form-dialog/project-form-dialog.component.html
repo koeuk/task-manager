@@ -37,18 +37,9 @@
         <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
           <mat-label>Status</mat-label>
           <mat-select formControlName="status">
-            <mat-select-trigger>
-              <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full shrink-0" [style.background]="projectStatusColor(form.get('status')?.value)"></span>
-                <span>{{ statusLabel(form.get('status')?.value) }}</span>
-              </div>
-            </mat-select-trigger>
-            <mat-option *ngFor="let s of statuses" [value]="s.value">
-              <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full shrink-0" [style.background]="projectStatusColor(s.value)"></span>
-                <span>{{ s.label }}</span>
-              </div>
-            </mat-option>
+            <mat-option value="automatic">Automatic (based on tasks)</mat-option>
+            <mat-option value="on_hold">On Hold</mat-option>
+            <mat-option value="archived">Archived</mat-option>
           </mat-select>
         </mat-form-field>
 

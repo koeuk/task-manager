@@ -32,7 +32,7 @@ class DashboardController extends Controller
             'total_projects' => Project::count(),
             'total_tasks' => Task::count(),
             'completed_tasks' => Task::where('status', 'completed')->count(),
-            'active_projects' => Project::where('status', 'active')->count(),
+            'active_projects' => Project::whereRaw(Project::STATUS_SQL.' = ?', ['active'])->count(),
             'tasks_by_status' => Task::select('status', DB::raw('count(*) as count'))
                 ->groupBy('status')
                 ->get(),
