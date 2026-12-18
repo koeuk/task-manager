@@ -180,6 +180,12 @@ export class SettingsComponent implements OnInit {
     this.loadActivities(1);
   }
 
+  clearActivityFilters(): void {
+    this.activityActionFilter = '';
+    this.activitySearchQuery = '';
+    this.setAdminScope('all');
+  }
+
   onActivitySearch(): void {
     this.loadActivities(1);
   }

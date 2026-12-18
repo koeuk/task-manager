@@ -23,7 +23,7 @@ import { UserDialogComponent } from '../user-dialog/user-dialog.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ResetPasswordDialogComponent } from '../reset-password-dialog/reset-password-dialog.component';
 import { exportToCsv } from '../../../core/utils/csv-export';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime } from 'rxjs';
 import { ToastService } from '../../../core/services/toast.service';
 
 /** How long to wait after the last keystroke before re-querying. */
@@ -76,6 +76,11 @@ export class UserListComponent implements OnInit {
     private destroyRef: DestroyRef
   ) {}
 
+  clearFilters(): void {
+    this.filterForm.reset({ search: '', role: '' }, { emitEvent: false });
+    this.onFilterChange();
+  }
+
   ngOnInit(): void {
     this.initFilterForm();
     this.loadUsers();
@@ -93,7 +98,6 @@ export class UserListComponent implements OnInit {
     this.filterForm.get('search')?.valueChanges
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => this.onFilterChange());

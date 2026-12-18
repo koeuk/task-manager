@@ -18,7 +18,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
-import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, expand, of, reduce, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, expand, of, reduce, switchMap } from 'rxjs';
 import { TaskFilters, TaskService } from '../../../core/services/task.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Task } from '../../../core/models/project.model';
@@ -92,6 +92,11 @@ export class TaskListComponent implements OnInit {
     private destroyRef: DestroyRef
   ) {}
 
+  clearFilters(): void {
+    this.filterForm.reset({ search: '', status: '', priority: '' }, { emitEvent: false });
+    this.reloadFromFirstPage();
+  }
+
   ngOnInit(): void {
     // Allow deep-linking with a search term (e.g. from a notification)
     const initialSearch = this.route.snapshot.queryParamMap.get('search') || '';
@@ -132,7 +137,6 @@ export class TaskListComponent implements OnInit {
     this.filterForm.get('search')?.valueChanges
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => this.reloadFromFirstPage());

@@ -321,6 +321,7 @@
                 </button>
               </div>
 
+              <button mat-button type="button" *ngIf="activityActionFilter || activitySearchQuery || adminScope === 'mine'" (click)="clearActivityFilters()">Clear</button>
               <button mat-icon-button (click)="loadActivities(activityPage)" [disabled]="loadingActivities" matTooltip="Refresh">
                 <mat-icon class="!h-4 !w-4 !text-base" [class.animate-spin]="loadingActivities">refresh</mat-icon>
               </button>

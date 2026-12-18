@@ -28,6 +28,7 @@
         <mat-icon>refresh</mat-icon>
         Apply
       </button>
+    <button mat-button type="button" *ngIf="hasDateFilter" (click)="clearDateFilter()">Clear</button>
     </form>
   </mat-card>
 

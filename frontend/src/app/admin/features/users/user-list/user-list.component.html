@@ -33,6 +33,7 @@
             <mat-option value="user">User</mat-option>
           </mat-select>
         </mat-form-field>
+      <button mat-button type="button" *ngIf="filterForm.value.search || filterForm.value.role" (click)="clearFilters()">Clear</button>
       </form>
 
       <!-- Loading -->

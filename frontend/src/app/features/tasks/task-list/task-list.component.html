@@ -34,6 +34,7 @@
         <mat-option *ngFor="let p of priorityOptions" [value]="p.value">{{ p.label }}</mat-option>
       </mat-select>
     </mat-form-field>
+    <button mat-button type="button" *ngIf="searchControl.value || statusFilter || priorityFilter" (click)="clearFilters()">Clear</button>
   </div>
 
   <div class="flex justify-center p-14" *ngIf="loading">

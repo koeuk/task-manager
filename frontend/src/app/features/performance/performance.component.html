@@ -43,6 +43,7 @@
         </mat-date-range-input>
         <mat-date-range-picker #rangePicker xPosition="end"></mat-date-range-picker>
       </div>
+      <button mat-button type="button" *ngIf="projectId != null || preset !== 30" (click)="projectId = null; applyPreset(30)">Clear</button>
     </div>
   </div>
 

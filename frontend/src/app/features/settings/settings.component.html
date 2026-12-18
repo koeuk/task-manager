@@ -144,6 +144,7 @@
               <input type="search" name="search" [(ngModel)]="searchQuery" placeholder="Search activity…"
                      class="h-9 w-56 rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-[13px] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-slate-400 dark:border-[#262c40] dark:bg-[#171d2e] dark:text-white max-[520px]:w-40">
             </form>
+            <button mat-button type="button" *ngIf="actionFilter || searchQuery || (currentUser?.role === 'admin' && adminScope === 'mine')" (click)="clearFilters()">Clear</button>
             <button mat-icon-button (click)="loadActivities(activityPage)" [disabled]="loadingActivities" matTooltip="Refresh" aria-label="Refresh">
               <mat-icon [class.animate-spin]="loadingActivities">refresh</mat-icon>
             </button>
@@ -198,7 +199,7 @@
             <div *ngIf="activitiesLoaded && !rows.length" class="px-6 py-14 text-center">
               <mat-icon class="!mx-auto !h-10 !w-10 !text-[40px] text-slate-300 dark:text-slate-600">history</mat-icon>
               <p class="mb-3 mt-2 text-sm text-slate-500 dark:text-slate-400">No activity matches these filters.</p>
-              <button mat-stroked-button *ngIf="actionFilter || searchQuery" (click)="clearFilters()">Clear filters</button>
+
             </div>
             <div *ngIf="!activitiesLoaded" class="h-40"></div>
           </div>

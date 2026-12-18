@@ -104,6 +104,7 @@
         </mat-select>
       </mat-form-field>
 
+      <button mat-button type="button" *ngIf="activeTab === 'board' && boardAssignee !== 'all'" (click)="boardAssignee = 'all'; filterBoard()">Clear</button>
       <!-- Due date indicator -->
       <div class="flex items-center gap-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
         <mat-icon class="!h-4 !w-4 !text-[16px]" [ngClass]="isProjectOverdue ? 'text-red-500' : ''">event</mat-icon>
@@ -397,6 +398,7 @@
                   <mat-option value="low">Low</mat-option>
                 </mat-select>
               </mat-form-field>
+              <button mat-button type="button" *ngIf="overviewSearch || overviewStatusFilter || overviewPriorityFilter" (click)="clearOverviewFilters()">Clear</button>
             </div>
           </div>
 
@@ -507,6 +509,7 @@
               <mat-option *ngFor="let member of joinedMembers" [value]="member.id">{{ member.name }}</mat-option>
             </mat-select>
           </mat-form-field>
+          <button mat-button type="button" *ngIf="activityActionFilter || activityUser !== 'all'" (click)="activityActionFilter = ''; activityUser = 'all'; loadActivities(1)">Clear</button>
           <button mat-stroked-button (click)="loadActivities(activityPage)" [disabled]="loadingActivities">
             <mat-icon [class.animate-spin]="loadingActivities">refresh</mat-icon>
             Refresh

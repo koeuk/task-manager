@@ -16,7 +16,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime } from 'rxjs';
 import { ProjectService } from '../../../core/services/project.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Project } from '../../../core/models/project.model';
@@ -67,13 +67,17 @@ export class ProjectListComponent implements OnInit {
     private destroyRef: DestroyRef
   ) {}
 
+  clearFilters(): void {
+    this.filterForm.reset({ search: '', status: '' }, { emitEvent: false });
+    this.reloadFromFirstPage();
+  }
+
   ngOnInit(): void {
     this.filterForm = this.fb.group({ search: [''], status: [''] });
 
     this.filterForm.get('search')?.valueChanges
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => this.reloadFromFirstPage());

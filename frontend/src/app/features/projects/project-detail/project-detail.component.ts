@@ -382,6 +382,12 @@ export class ProjectDetailComponent implements OnInit {
 
   private byPosition = (a: Task, b: Task) => (a.position ?? 0) - (b.position ?? 0);
 
+  clearOverviewFilters(): void {
+    this.overviewSearch = '';
+    this.overviewStatusFilter = '';
+    this.overviewPriorityFilter = '';
+  }
+
   filterBoard(): void {
     if (this.project) this.buildColumns(this.project);
   }

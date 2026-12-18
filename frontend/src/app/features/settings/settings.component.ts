@@ -219,6 +219,7 @@ export class SettingsComponent implements OnInit {
   }
 
   clearFilters(): void {
+    this.adminScope = this.currentUser?.role === 'admin' ? 'all' : 'mine';
     this.actionFilter = '';
     this.searchQuery = '';
     this.loadActivities(1);

@@ -39,6 +39,7 @@
             <mat-option *ngFor="let p of priorityOptions" [value]="p[0]">{{ p[1] }}</mat-option>
           </mat-select>
         </mat-form-field>
+      <button mat-button type="button" *ngIf="filterForm.value.search || filterForm.value.status || filterForm.value.priority" (click)="clearFilters()">Clear</button>
       </form>
 
       <!-- The table stays mounted while loading so the page never collapses;

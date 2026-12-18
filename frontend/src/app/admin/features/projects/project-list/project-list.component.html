@@ -29,6 +29,7 @@
             <mat-option value="archived">Archived</mat-option>
           </mat-select>
         </mat-form-field>
+      <button mat-button type="button" *ngIf="filterForm.value.search || filterForm.value.status" (click)="clearFilters()">Clear</button>
       </form>
 
       <div *ngIf="loading" class="flex justify-center p-10">

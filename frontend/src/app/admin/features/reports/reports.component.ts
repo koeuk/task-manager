@@ -35,6 +35,7 @@ import { toDateString } from '../../core/utils/date-utils';
 })
 export class ReportsComponent implements OnInit {
   rangeForm!: FormGroup;
+  private defaultRange!: { start: Date; end: Date };
   loading = false;
   report?: ReportData;
   productivityColumns = ['name', 'email', 'completed_tasks'];
@@ -56,7 +57,19 @@ export class ReportsComponent implements OnInit {
     const end = new Date();
     const start = new Date();
     start.setMonth(start.getMonth() - 1);
+    this.defaultRange = { start, end };
     this.rangeForm = this.fb.group({ start: [start], end: [end] });
+    this.loadReport();
+  }
+
+  get hasDateFilter(): boolean {
+    const { start, end } = this.rangeForm.value;
+    return this.toDate(start) !== this.toDate(this.defaultRange.start)
+      || this.toDate(end) !== this.toDate(this.defaultRange.end);
+  }
+
+  clearDateFilter(): void {
+    this.rangeForm.reset(this.defaultRange);
     this.loadReport();
   }
 
