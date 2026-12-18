@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { Observable, Subscription } from 'rxjs';
+import { debounceTime, filter } from 'rxjs/operators';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,6 +45,7 @@ const SEARCH_DEBOUNCE_MS = 350;
 })
 export class ProjectListComponent implements OnInit {
   projects: Project[] = [];
+  private projectsRequest?: Subscription;
   loading = true;
   total = 0;
   pageSize = 12;
@@ -73,6 +74,7 @@ export class ProjectListComponent implements OnInit {
         if (user) {
           this.loadProjects();
         } else {
+          this.projectsRequest?.unsubscribe();
           this.projects = [];
           this.total = 0;
           this.loading = false;
@@ -82,7 +84,6 @@ export class ProjectListComponent implements OnInit {
     this.searchControl.valueChanges
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => {
@@ -105,12 +106,13 @@ export class ProjectListComponent implements OnInit {
     }
 
     this.loading = true;
-    this.projectService.getProjects({
+    this.projectsRequest?.unsubscribe();
+    this.projectsRequest = this.projectService.getProjects({
       search: this.searchControl.value || '',
       status: this.statusFilter,
       per_page: this.pageSize,
       page: this.pageIndex + 1
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.projects = res.data;
         this.total = res.total;
@@ -199,6 +201,15 @@ export class ProjectListComponent implements OnInit {
   progress(p: Project): number {
     const total = this.taskCount(p);
     return total ? Math.round((this.completedCount(p) / total) * 100) : 0;
+  }
+
+  clearFilters(): void {
+    this.statusFilter = '';
+    if (this.searchControl.value) {
+      this.clearSearch();
+    } else {
+      this.reloadFromFirstPage();
+    }
   }
 
   clearSearch(): void {

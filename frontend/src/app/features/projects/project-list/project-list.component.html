@@ -14,7 +14,7 @@
       <mat-icon matPrefix>search</mat-icon>
       <mat-label>Search projects</mat-label>
       <input matInput [formControl]="searchControl" placeholder="Search by name">
-      <button *ngIf="searchControl.value" matSuffix mat-icon-button (click)="clearSearch()">
+      <button *ngIf="searchControl.value" matSuffix mat-icon-button aria-label="Clear search" (click)="clearSearch()">
         <mat-icon>close</mat-icon>
       </button>
     </mat-form-field>
@@ -26,6 +26,10 @@
         <mat-option *ngFor="let s of statusOptions" [value]="s.value">{{ s.label }}</mat-option>
       </mat-select>
     </mat-form-field>
+
+    <button *ngIf="searchControl.value || statusFilter" mat-button type="button" (click)="clearFilters()">
+      Clear
+    </button>
   </div>
 
   <div class="flex justify-center p-14" *ngIf="loading">
