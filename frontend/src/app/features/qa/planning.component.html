@@ -286,7 +286,8 @@
         </section>
       }
     }
-  } @else if (detail; as d) {
+  } @else if (detail) {
+    @let d = detail;
     @let r = d.release;
     @let report = d.report;
     <section>

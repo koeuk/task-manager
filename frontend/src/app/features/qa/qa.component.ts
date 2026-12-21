@@ -63,7 +63,7 @@ export class QaComponent implements OnInit {
   duplicateId?: number;
   reason = '';
   build = '';
-  transitions: Record<string, string[]> = {
+  transitions: Partial<Record<string, string[]>> = {
     new: ['confirmed', 'duplicate', 'rejected'],
     confirmed: ['in_progress', 'duplicate', 'rejected'],
     in_progress: ['ready_for_retest'],
