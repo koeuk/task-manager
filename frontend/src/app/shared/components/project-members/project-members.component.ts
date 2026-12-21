@@ -23,7 +23,9 @@ export class ProjectMembersComponent implements OnInit {
   qaPresets: {name: string; grants: ProjectPermission[]}[] = [
     { name: 'Tester', grants: ['view_qa', 'manage_test_cases', 'execute_tests', 'report_bugs', 'verify_bugs', 'create_tasks', 'edit_tasks'] },
     { name: 'Developer', grants: ['view_qa', 'fix_bugs', 'report_bugs', 'create_tasks', 'edit_tasks'] },
-    { name: 'QA lead', grants: ['view_qa', 'manage_test_cases', 'approve_test_cases', 'manage_test_runs', 'execute_tests', 'report_bugs', 'verify_bugs', 'manage_bugs', 'create_tasks', 'edit_tasks'] }
+    { name: 'QA lead', grants: ['view_qa', 'manage_test_cases', 'approve_test_cases', 'manage_test_runs', 'execute_tests', 'report_bugs', 'verify_bugs', 'manage_bugs', 'manage_test_plans', 'create_tasks', 'edit_tasks'] },
+    { name: 'UAT approver', grants: ['view_qa', 'approve_uat'] },
+    { name: 'Release manager', grants: ['view_qa', 'manage_releases', 'manage_test_runs'] }
   ];
   canGrant(grants: ProjectPermission[]) {
     return grants.every(key => this.members?.grantable_permissions.includes(key));

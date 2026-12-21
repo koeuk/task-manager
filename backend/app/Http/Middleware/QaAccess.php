@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Project;
+use App\Services\Qa\ReleaseReadiness;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,10 @@ class QaAccess
             // Laravel's routing pipeline renders exceptions before returning to middleware.
             if ($write && isset($response->exception)) {
                 throw $response->exception;
+            }
+
+            if ($write && $response->isSuccessful()) {
+                app(ReleaseReadiness::class)->invalidateChanged($project->id);
             }
 
             return $response;

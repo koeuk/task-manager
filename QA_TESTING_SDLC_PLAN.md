@@ -1,6 +1,6 @@
 # QA Testing and SDLC Implementation Plan
 
-**Status** — Phase 1 implemented locally. Phase 2 and Phase 3 remain planned.  
+**Status** — Phases 1 and 2 implemented locally. Phase 3 automation remains planned.<br>
 **Scope** — 9 new tables for manual QA, 7 more for release management, 16 total  
 **Stack** — Laravel 13, Sanctum, Angular 21, Angular Material, Chart.js
 
@@ -24,7 +24,22 @@ Build a project-level **QA & Testing** area. A tester should be able to open a c
 - Existing deployments need the new migration before serving this version. Run the Angular production build from `frontend` to update the Laravel-served app.
 - In addition to the schema below, a result and its attachments carry a project key. Runs and bugs store a request hash. A bug references its verified result so a retry or cancellation cannot invalidate the evidence. Use a separate run for further testing.
 - Each attempt accepts up to ten files. Project removal schedules private evidence cleanup. Removing a user who created a linked bug task is blocked to preserve the task. Ownership transfer currently requires administrative maintenance.
-- Phase 1 uses project permissions for access. The project allowlist, release controls, large-scale performance validation and CI automation described later are future rollout work.
+- Phase 1 uses project permissions for access. The project allowlist, large-scale performance validation and CI automation described later are future rollout work.
+
+## Phase 2 quick start
+
+1. Under **QA & Testing → Planning → Requirements**, create a requirement with acceptance criteria and link approved cases. Include a delivery task ID when relevant. **Coverage** shows missing and stale links alongside the latest results and open bugs.
+2. Add an environment under **Environments**. Under **Plans**, select active requirements and cases. Search by tag to select a regression suite. Mark required cases, assign testers and save. Approve the reviewed draft to freeze the criteria, links and test steps. Clone an approved plan to change scope.
+3. Under **Releases**, select **New release**, enter the version and build, choose an approved plan and select the required environments. UAT is enabled by default. Save and choose **Start testing**.
+4. Select an environment and choose **Plan candidate run**. Start the run, execute the cases and complete the run. Repeat for every required environment. Standalone Phase 1 runs do not count toward a release.
+5. Open the candidate to review missing evidence and defects. Report a bug from a failed result or choose a release when reporting a standalone bug. Open critical and blocker bugs prevent approval. Acknowledge any lower-severity risks before signing off.
+6. Select **Request UAT** when checks pass. A member with UAT permission can accept the build or reject it with feedback. Rejection returns it to testing. A new version, build, plan, environment selection or UAT policy starts a new candidate with fresh runs.
+7. Select **Approve release** after acceptance. Use **Record deployment** after the build has actually shipped. This records the event and preserves its approval snapshot. Deployment is performed separately.
+8. Use **Export traceability CSV** for a spreadsheet of the candidate evidence. **Print / PDF** opens a printable report. Choose Save as PDF in the browser. Use **Print approval snapshot** to reproduce a previous sign-off after the candidate changes.
+
+**Permissions** — The QA lead preset adds planning access. The UAT approver and release manager presets add their respective project grants. Presets retain previous grants, including existing project-wide task permissions. Review the final selection before saving. Existing members are not automatically upgraded.
+
+**Implementation** — [Phase 2 migration](backend/database/migrations/2026_12_21_000002_create_qa_planning_and_releases.php) · [Planning API](backend/app/Http/Controllers/Api/Qa/PlanningController.php) · [Release API](backend/app/Http/Controllers/Api/Qa/ReleaseController.php) · [Readiness checks](backend/app/Services/Qa/ReleaseReadiness.php) · [Angular planning and releases](frontend/src/app/features/qa/planning.component.ts)
 
 ## 1. Delivery checklist
 
@@ -35,8 +50,8 @@ Each milestone includes migrations where applicable, authorization, API document
 | [x] 1A · Case library | Project navigation, permission editor, suites, cases, ordered steps, review and approval | A tester drafts a login case. A reviewer approves it. Another project cannot access it. |
 | [x] 1B · Manual execution | Run selection, snapshots, assignment, step results, evidence, retests | Two testers can resume separate cases. Revisions leave previous attempts intact. |
 | [x] 1C · Defects and dashboard | Failed result to bug to task, verification, notifications, charts and CSV | One failure produces one linked task. A passing retest closes it and both attempts remain visible. |
-| [ ] 2A · Planning and coverage | Requirements, acceptance criteria, traceability, plans, regression selection | A lead finds an uncovered requirement, adds a case and freezes the approved plan. |
-| [ ] 2B · Releases and UAT | Environments, build selection, release checks, user acceptance testing (UAT), sign-off, exports | A failed required test blocks release. A replacement build requires fresh evidence and approval. |
+| [x] 2A · Planning and coverage | Requirements, acceptance criteria, traceability, plans, regression selection | A lead finds an uncovered requirement, adds a case and freezes the approved plan. |
+| [x] 2B · Releases and UAT | Environments, build selection, release checks, user acceptance testing (UAT), sign-off, exports | A failed required test blocks release. A replacement build requires fresh evidence and approval. |
 | [ ] 3 · Optional automation | CI result imports, browser test integration, scheduled regression and trend analysis | Replaying an import creates no duplicate results. Manual and automated results have clear origins. |
 
 **First production milestone** — Deliver 1A through 1C together. Projects can use manual QA without a requirement, formal plan, release or environment record. Phase 3 needs a separate schema and capacity review before implementation.
@@ -120,11 +135,11 @@ Use Laravel IDs, foreign keys, UTC timestamps and project-scoped queries. Fields
 | # | Table | Main fields | Integrity and indexes |
 |---|---|---|---|
 | 10 | `requirements` | project_id, task_id?, title, description, acceptance_criteria, priority, status, revision, created_by | Index project and status. Keep acceptance criteria versioned in frozen scope. |
-| 11 | `test_case_requirements` | test_case_id, requirement_id, requirement_revision | Unique case and requirement. Index requirement. Flag links to stale revisions. |
+| 11 | `test_case_requirements` | test_case_id, requirement_id, requirement_revision, case_revision | Unique case and requirement. Index requirement. Flag links to stale revisions. |
 | 12 | `test_plans` | project_id, name, scope, owner_id, starts_on?, ends_on?, status, approved_by?, approved_at?, scope_snapshot | Freeze required requirements and revisions, including uncovered requirements. Check date order. |
 | 13 | `test_plan_cases` | test_plan_id, test_case_id, case_revision, required, assigned_to?, case_snapshot | Unique plan and case. Freeze the approved definition and links. |
 | 14 | `test_environments` | project_id, name, base_url?, description?, archived_at? | Unique project and name. Store no passwords, tokens or private keys. |
-| 15 | `releases` | project_id, test_plan_id, version, build, status, candidate_revision, required_environment_ids, uat_required, target_date?, approved_by?, approved_at?, released_at?, decision_snapshot? | Unique project and version. Validate environment IDs as a nonempty project-local set. |
+| 15 | `releases` | project_id, test_plan_id, version, build, status, candidate_revision, required_environment_ids, environment_snapshot, uat_required, target_date?, approved_by?, approved_at?, released_at?, decision_snapshot?, decision_history?, cancellation_reason? | Unique project and version. Validate environment IDs as a nonempty project-local set. |
 | 16 | `uat_approvals` | release_id, candidate_revision, build, decided_by, decision, comment?, decided_at, evidence_snapshot | Append decisions. Index release, candidate revision and decision time. Require rejection feedback. |
 
 Add nullable `test_plan_id`, `release_id`, `environment_id` and `candidate_revision` to runs. Add nullable `release_id` to bugs for direct reporting. A bug linked through any included run also counts against that release. Keep historical labels and build numbers. Prior runs remain standalone until explicitly reviewed. Never infer release acceptance from old data.
@@ -132,7 +147,7 @@ Add nullable `test_plan_id`, `release_id`, `environment_id` and `candidate_revis
 ### Data integrity and retention
 
 - Scope every lookup through the authorized project, including indirect children and every submitted ID. Use foreign keys, unique constraints and composite project keys where practical. Reject cross-project links before any writes.
-- Serialize run starts, attempts and transitions with transactions and row locks. Lock the release first for operations affecting its readiness. Reject stale versions. Allocate attempt numbers under the run lock. Test locking on the deployment database.
+- Serialize run starts, attempts and transitions with transactions and row locks. Lock the project first for QA writes, including operations affecting release readiness. Reject stale versions. Allocate attempt numbers under the run lock. Test locking on the deployment database.
 - Archive suites, cases, plans and environments in use. Preserve finalized results and approval history. Record corrections as new attempts or decisions. Allow hard deletion only for unused drafts or authorized project removal.
 - Keep optional user references nullable on account removal and retain an audit reference according to retention policy. Existing tasks cascade on creator deletion. Cover that path explicitly by reassigning retained bug tasks before account removal or blocking deletion until reassigned.
 - Before project deletion, collect evidence paths and remove dependent records in foreign-key order. Schedule storage deletion through [FileCleanup](backend/app/Services/FileCleanup.php) inside the transaction. Include account-driven project deletion. Retry failed storage cleanup and clean up orphaned uploads after failed writes.
@@ -165,7 +180,7 @@ Require `view_qa` for all QA operations. Include prerequisite grants in presets 
 
 ## 5. Laravel API
 
-Register authenticated endpoints under `/api/projects/{project}/qa` in [routes/api.php](backend/routes/api.php). Use scoped bindings, Form Requests, policies, API Resources and small transactional services. Document examples and error responses using the installed Scribe tooling. The phase 1 routes are registered in [qa.php](backend/routes/qa.php). Planning, coverage, release and decision endpoints are proposed for phase 2.
+Register authenticated endpoints under `/api/projects/{project}/qa` in [routes/api.php](backend/routes/api.php). Use scoped bindings, Form Requests, policies, API Resources and small transactional services. Document examples and error responses using the installed Scribe tooling. The routes for both phases are registered in [qa.php](backend/routes/qa.php).
 
 | Resource | Relative endpoints | Behavior |
 |---|---|---|
@@ -176,10 +191,17 @@ Register authenticated endpoints under `/api/projects/{project}/qa` in [routes/a
 | Evidence | `POST /results/{result}/attachments`, `GET/DELETE /attachments/{attachment}` | Multipart upload, authorized download and audited removal. |
 | Bugs | `GET/POST /bugs`, `GET/PATCH /bugs/{bug}`, `POST /bugs/{bug}/results`, `POST /bugs/{bug}/transition` | Create a task, link existing failures or verification results and enforce transitions. |
 | Analytics | `GET /dashboard`, `GET /reports/execution`, `GET /reports/defects` | Share filter definitions between charts, drill-downs and exports. |
-| Planning | `GET/POST /requirements`, `/plans`, `/environments` and detail reads/edits | Manage resources, replace links through validated ID lists and approve plans using `POST /plans/{plan}/approve`. |
+| Planning | `GET/POST /requirements`, `/plans`, `/environments` with PATCH updates, `GET /plans/catalog` and `GET /plans/{plan}` | Manage resources, replace links through validated ID lists and approve plans using `POST /plans/{plan}/approve`. |
 | Coverage | `GET /reports/coverage` | Return each requirement, linked cases, latest results and unresolved bugs. Include uncovered rows. |
 | Releases | `GET/POST /releases`, `GET/PATCH /releases/{release}`, `GET /releases/{release}/readiness` | Manage candidates and return individual blocking reasons with links. |
 | Decisions | `POST /releases/{release}/uat`, `POST /releases/{release}/transition` | Record acceptance or rejection and enforce release checks on the server. |
+
+### Candidate API conventions
+
+- Requirement updates can include `case_ids` to confirm the links against current revisions. Omitting that field retains existing links and exposes stale revisions in the coverage report.
+- Submit `requirement_ids` and a `cases` array of objects with `id`, `required` and optional `assigned_to` when saving a plan. Read `lock_version` from the current resource before edits and transitions.
+- For a release run, submit `release_id`, `candidate_revision` and `environment_id` with matching build, environment label and selected plan case IDs. The server retrieves frozen case snapshots.
+- Read the current release detail before a decision. Send `release.lock_version` as `lock_version` and `report.fingerprint` as `fingerprint`. The UAT endpoint accepts a `decision` of `approved` or `rejected` plus a comment. Release transitions use `status`. Approval with outstanding lower-severity defects requires `acknowledge_risks` set to true. A conflict requires a fresh review.
 
 ### Failure to bug example
 
@@ -267,7 +289,7 @@ Show **N/A** for zero denominators. Display counts with percentages. Example wit
 
 ### Export package
 
-Offer filtered CSV for results and bugs in phase 1. In phase 2, add a printable release summary and spreadsheet traceability matrix. Include project, build, environment, report time, filters, counts, unresolved risks and decisions. Link to authorized evidence. Select PDF and spreadsheet libraries during implementation after compatibility checks.
+Offer filtered CSV for results and bugs in phase 1. In phase 2, add a printable release summary and spreadsheet traceability matrix. Include project, build, environment, report time, filters, counts, unresolved risks and decisions. Link to authorized evidence. The current implementation uses spreadsheet-compatible UTF-8 CSV and the browser print dialog for PDF output.
 
 ## 8. Verification plan
 

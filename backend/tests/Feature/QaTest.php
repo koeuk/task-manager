@@ -152,4 +152,154 @@ class QaTest extends TestCase
         $this->getJson("$this->api/dashboard")->assertJsonPath('pass_rate', 100)->assertJsonPath('total', 1);
         $this->getJson("$this->api/results/$next")->assertJsonPath('retest_of_id', $id)->assertJsonPath('outcome', 'failed');
     }
+
+    private function candidate(bool $uat = true): array
+    {
+        $case = $this->approved();
+        $req = $this->postJson("$this->api/requirements", [
+            'title' => 'Sign in', 'acceptance_criteria' => 'See home', 'status' => 'active', 'priority' => 'high', 'case_ids' => [$case],
+        ])->assertSuccessful()->json('id');
+        $env = $this->postJson("$this->api/environments", ['name' => 'Staging'])->assertSuccessful()->json('id');
+        $plan = $this->postJson("$this->api/plans", [
+            'name' => 'Smoke', 'scope' => 'Auth', 'requirement_ids' => [$req], 'cases' => [['id' => $case, 'required' => true]],
+        ])->assertSuccessful()->json('id');
+        $this->postJson("$this->api/plans/$plan/approve", ['lock_version' => 1])->assertOk();
+        $body = ['version' => '1.0', 'build' => 'b1', 'test_plan_id' => $plan, 'required_environment_ids' => [$env], 'uat_required' => $uat];
+        $release = $this->postJson("$this->api/releases", $body)->assertSuccessful()->json('id');
+        $url = "$this->api/releases/$release";
+        $this->postJson("$url/transition", ['status' => 'testing', 'lock_version' => 1])->assertOk();
+        $this->getJson("$url/readiness")->assertOk()->assertJsonPath('ready', false)->assertJsonPath('matrix.0.outcome', 'not_run');
+        $this->getJson("$this->api/reports/coverage")->assertOk()->assertJsonPath('0.covered', true);
+
+        return compact('case', 'req', 'env', 'plan', 'body', 'release', 'url');
+    }
+
+    private function executeCandidate(array $c): string
+    {
+        $run = $this->postJson("$this->api/runs", [
+            'name' => 'Release tests', 'request_id' => (string) Str::uuid(), 'selected_case_ids' => [$c['case']],
+            'release_id' => $c['release'], 'candidate_revision' => 1, 'environment_id' => $c['env'], 'environment_label' => 'Staging', 'build' => 'b1',
+        ])->assertSuccessful()->json('id');
+        $this->postJson("$this->api/runs/$run/start", ['lock_version' => 1])->assertOk();
+        $id = $this->getJson("$this->api/runs/$run")->assertOk()->json('results.data.0.id');
+        $this->finish($id, 'passed');
+        $this->getJson($c['url'].'/readiness')->assertJsonPath('matrix.0.passed', false);
+        $this->postJson("$this->api/runs/$run/complete", ['lock_version' => 2])->assertOk();
+
+        return $this->getJson($c['url'])->assertOk()->assertJsonPath('report.blockers', [])->assertJsonPath('report.coverage.0.verified', true)->json('report.fingerprint');
+    }
+
+    public function test_release_requires_fresh_uat_and_preserves_deployed_evidence(): void
+    {
+        $c = $this->candidate();
+        $url = $c['url'];
+        $fingerprint = $this->executeCandidate($c);
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'awaiting_uat', 'lock_version' => 2])->assertOk();
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'approved', 'lock_version' => 3])->assertConflict();
+        $this->postJson("$url/uat", compact('fingerprint') + ['decision' => 'rejected', 'comment' => 'Fix copy', 'lock_version' => 3])->assertCreated();
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'awaiting_uat', 'lock_version' => 4])->assertOk();
+        $this->postJson("$url/uat", compact('fingerprint') + ['decision' => 'approved', 'lock_version' => 5])->assertCreated();
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'approved', 'lock_version' => 6])->assertOk();
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'released', 'lock_version' => 7])->assertOk();
+        $this->patchJson($url, ['lock_version' => 8])->assertConflict();
+        $this->getJson($url)->assertJsonCount(2, 'release.decisions')->assertJsonPath('report.ready', true);
+    }
+
+    public function test_new_candidate_and_stale_scope_cannot_reuse_evidence(): void
+    {
+        $c = $this->candidate(false);
+        $url = $c['url'];
+        $fingerprint = $this->executeCandidate($c);
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'approved', 'lock_version' => 2])->assertOk();
+        $this->patchJson("$this->api/requirements/{$c['req']}", [
+            'lock_version' => 1, 'title' => 'Sign in', 'acceptance_criteria' => 'New criteria', 'status' => 'active', 'priority' => 'high',
+        ])->assertOk();
+        $this->getJson($url)->assertJsonPath('release.status', 'testing')->assertJsonPath('report.coverage.0.covered', false);
+        $this->postJson("$url/transition", compact('fingerprint') + ['status' => 'released', 'lock_version' => 4])->assertConflict();
+        $this->patchJson($url, ['lock_version' => 4, 'build' => 'b2'] + $c['body'])->assertOk()->assertJsonPath('candidate_revision', 2);
+        $this->getJson("$url/readiness")->assertJsonPath('matrix.0.outcome', 'not_run');
+        $this->getJson("$this->api/reports/coverage")->assertJsonPath('0.covered', false);
+    }
+
+    public function test_release_permissions_and_risk_acceptance(): void
+    {
+        $c = $this->candidate(false);
+        $url = $c['url'];
+        $this->executeCandidate($c);
+        $bug = $this->postJson("$this->api/bugs", ['title' => 'Defect', 'release_id' => $c['release'], 'request_id' => (string) Str::uuid(),
+            'severity' => 'critical', 'priority' => 'high', 'affected_build' => 'b1', 'environment_label' => 'Staging',
+            'expected_result' => 'Home', 'actual_result' => 'Blank', 'reproduction' => 'Open page'])->assertCreated()->json('bug.id');
+        $this->getJson("$url/readiness")->assertJsonPath('ready', false);
+        $this->patchJson("$this->api/bugs/$bug", ['severity' => 'minor', 'priority' => 'low', 'lock_version' => 1])->assertOk();
+        $fingerprint = $this->getJson("$url/readiness")->assertJsonPath('risks.0', $bug)->json('fingerprint');
+        $data = compact('fingerprint') + ['status' => 'approved', 'lock_version' => 2];
+        $this->postJson("$url/transition", $data)->assertUnprocessable();
+        $this->postJson("$url/transition", $data + ['acknowledge_risks' => true])->assertOk();
+        $other = Project::factory()->create(['owner_id' => $this->owner->id]);
+        $this->getJson("/api/projects/$other->id/qa/releases/{$c['release']}")->assertNotFound();
+        $member = User::factory()->create();
+        $this->project->members()->attach($member, ['permissions' => ['view_qa']]);
+        Sanctum::actingAs($member);
+        $this->postJson("$url/transition", $data)->assertForbidden();
+        $this->postJson("$url/uat")->assertForbidden();
+        $this->postJson("$this->api/plans")->assertForbidden();
+    }
+
+    public function test_latest_attempt_in_every_required_environment_must_pass(): void
+    {
+        $c = $this->candidate(false);
+        $url = $c['url'];
+        $other = $this->postJson("$this->api/environments", ['name' => 'QA'])->assertSuccessful()->json('id');
+        $this->patchJson($url, ['lock_version' => 2, 'required_environment_ids' => [$other, $c['env']]] + $c['body'])->assertOk()->assertJsonPath('candidate_revision', 2);
+        $payload = [
+            'name' => 'Regression', 'selected_case_ids' => [$c['case']], 'release_id' => $c['release'],
+            'candidate_revision' => 2, 'build' => 'b1',
+        ];
+        $this->postJson("$this->api/runs", ['request_id' => (string) Str::uuid(), 'candidate_revision' => 1, 'environment_id' => $other, 'environment_label' => 'QA'] + $payload)->assertConflict();
+        // A later edit must not replace the case definition frozen in the plan.
+        $case = $this->getJson("$this->api/cases/{$c['case']}")->json();
+        $this->patchJson("$this->api/cases/{$c['case']}", [
+            'suite_id' => $case['suite_id'], 'lock_version' => 3, 'title' => 'New login', 'type' => 'functional', 'priority' => 'high',
+            'steps' => [['action' => 'Updated', 'expected_result' => 'Changed']],
+        ])->assertOk();
+        foreach ([[$c['env'], 'Staging', 'passed'], [$other, 'QA', 'passed'], [$other, 'QA', 'failed']] as $index => [$env,$name,$outcome]) {
+            $run = $this->postJson("$this->api/runs", ['request_id' => (string) Str::uuid(), 'environment_id' => $env, 'environment_label' => $name] + $payload)->assertSuccessful()->json('id');
+            $this->postJson("$this->api/runs/$run/start", ['lock_version' => 1])->assertOk();
+            $result = $this->getJson("$this->api/runs/$run")->assertJsonPath('results.data.0.case_snapshot.title', 'Login')->json('results.data.0.id');
+            $this->finish($result, $outcome);
+            $this->postJson("$this->api/runs/$run/complete", ['lock_version' => 2])->assertOk();
+            $report = $this->getJson("$url/readiness")->assertJsonPath('ready', $index === 1);
+            if ($index === 1) {
+                $fingerprint = $report->json('fingerprint');
+            }
+        }
+        $this->postJson("$url/transition", ['status' => 'approved', 'lock_version' => 3, 'fingerprint' => $fingerprint])->assertConflict();
+    }
+
+    public function test_uncovered_requirements_are_reported_and_block_release(): void
+    {
+        $c = $this->candidate(false);
+        $this->postJson("$this->api/requirements", ['title' => 'Missing', 'acceptance_criteria' => 'No access', 'priority' => 'high', 'status' => 'active'])->assertSuccessful();
+        $req = $this->getJson("$this->api/reports/coverage")->assertJsonPath('0.covered', false)->json('0.id');
+        $plan = $this->postJson("$this->api/plans", [
+            'name' => 'Extended', 'scope' => 'All', 'requirement_ids' => [$c['req'], $req], 'cases' => [['id' => $c['case'], 'required' => true]],
+        ])->assertSuccessful()->json('id');
+        $this->postJson("$this->api/plans/$plan/approve", ['lock_version' => 1])->assertOk();
+        $this->patchJson($c['url'], ['test_plan_id' => $plan, 'lock_version' => 2] + $c['body'])->assertOk();
+        $this->getJson($c['url'].'/readiness')->assertJsonPath('coverage.1.covered', false)->assertJsonPath('ready', false);
+        $this->patchJson("$this->api/plans/$plan", ['lock_version' => 2])->assertConflict();
+    }
+
+    public function test_failed_link_validation_rolls_back_and_does_not_cross_projects(): void
+    {
+        $c = $this->candidate();
+        $other = Project::factory()->create(['owner_id' => $this->owner->id]);
+        $api = "/api/projects/$other->id/qa";
+        $this->postJson("$api/requirements", [
+            'title' => 'Other', 'acceptance_criteria' => 'Isolated', 'priority' => 'high', 'status' => 'active', 'case_ids' => [$c['case']],
+        ])->assertUnprocessable();
+        $this->assertDatabaseCount('requirements',1);
+        $this->postJson("$api/releases",$c['body'])->assertNotFound();
+        $this->postJson("$api/environments",['name' => 'Private', 'base_url' => 'https://example.com/?token=private'])->assertUnprocessable();
+    }
 }

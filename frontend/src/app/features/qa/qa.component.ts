@@ -1,3 +1,5 @@
+import { PlanningComponent } from './planning.component';
+import { ReleaseSummary } from './planning.models';
 import { Component, HostListener, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +19,7 @@ import {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, PlanningComponent],
   providers: [QaService],
   templateUrl: './qa.component.html',
   styleUrl: './qa.component.scss',
@@ -26,7 +28,10 @@ export class QaComponent implements OnInit {
   api = inject(QaService);
   route = inject(ActivatedRoute);
   summary?: Summary;
-  tabs = ['Overview', 'Test library', 'Test runs', 'Bugs'];
+  tabs = ['Overview', 'Test library', 'Test runs', 'Bugs', 'Planning', 'Releases'];
+  releaseOptions: ReleaseSummary[] = [];
+  planningBusy = false;
+
   tab = 0;
   busy = false;
   error = '';
@@ -107,7 +112,7 @@ export class QaComponent implements OnInit {
     this.summary = await this.api.get<Summary>('dashboard' + (this.run ? '?run_id=' + this.run.id : ''));
   }
   go(tab: number) {
-    if (this.busy || !this.canLeave()) return;
+    if (this.busy || this.planningBusy || !this.canLeave()) return;
     this.dirty = false;
     this.tab = tab;
     this.query = this.status = '';
@@ -119,7 +124,10 @@ export class QaComponent implements OnInit {
         await this.loadCases();
       }
       if (tab === 2) this.runs = await this.api.get<Page<Run>>('runs');
-      if (tab === 3) this.bugs = await this.api.get<Page<Bug>>('bugs');
+      if (tab === 3) {
+        this.bugs = await this.api.get<Page<Bug>>('bugs');
+        this.releaseOptions = await this.api.get<ReleaseSummary[]>('releases');
+      }
     });
   }
   download(path: string, name: string) {
@@ -249,16 +257,9 @@ export class QaComponent implements OnInit {
   select(id: number) {
     this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id);
   }
-  private requestId() {
-    // The app can also run on HTTP development hosts without crypto.randomUUID.
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
-      const digit = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
-      return (character === 'x' ? digit : (digit & 3) | 8).toString(16);
-    });
-  }
   createRun() {
     this.perform(async () => {
-      this.runDraft.request_id ||= this.requestId();
+      this.runDraft.request_id ||= this.api.requestId();
       const r = await this.api.write<Run>('runs', { ...this.runDraft, selected_case_ids: [...this.selected] });
       this.selected.clear();
       this.runDraft.request_id = '';
@@ -360,9 +361,10 @@ export class QaComponent implements OnInit {
   }
   draftBug(r?: Attempt) {
     return {
-      request_id: this.requestId(),
+      request_id: this.api.requestId(),
       title: r?.case_snapshot.title ?? '',
       test_result_id: r?.id,
+      release_id: null as number | null,
       assigned_to: null,
       affected_build: r?.run.build ?? '',
       environment_label: r?.run.environment_label ?? 'Staging',

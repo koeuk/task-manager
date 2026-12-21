@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Qa;
 
 use App\Models\Bug;
+use App\Models\Release;
 use App\Models\TestResult;
 use App\Services\CollaborationNotifications;
 
@@ -56,7 +57,7 @@ class BugController extends QaController
     public function create(int $project)
     {
         $this->requirePermissions('report_bugs', 'create_tasks');
-        $data = request()->validate(self::FIELDS + ['request_id' => 'required|uuid', 'title' => 'required|string|max:255', 'test_result_id' => 'nullable|integer|min:1', 'reproduction' => 'required|string|max:10000', 'expected_result' => 'required|string|max:10000', 'actual_result' => 'required|string|max:10000', 'affected_build' => 'required_without:test_result_id|nullable|string|max:100', 'environment_label' => 'required_without:test_result_id|nullable|string|max:100']);
+        $data = request()->validate(self::FIELDS + ['release_id' => 'nullable|integer|min:1', 'request_id' => 'required|uuid', 'title' => 'required|string|max:255', 'test_result_id' => 'nullable|integer|min:1', 'reproduction' => 'required|string|max:10000', 'expected_result' => 'required|string|max:10000', 'actual_result' => 'required|string|max:10000', 'affected_build' => 'required_without:test_result_id|nullable|string|max:100', 'environment_label' => 'required_without:test_result_id|nullable|string|max:100']);
         if ($existing = $this->replay(Bug::class, $data, 'reported_by')) {
             return ['bug' => $existing->load('task')];
         }
@@ -65,6 +66,9 @@ class BugController extends QaController
             $r = $this->result($data['test_result_id'], 'failed');
             $data['affected_build'] = $r->run->build;
             $data['environment_label'] = $r->run->environment_label;
+        }
+        if (isset($data['release_id'])) {
+            $this->scoped(Release::class)->findOrFail($data['release_id']);
         }
         $task = $this->project()->tasks()->create(['created_by' => auth()->id(), 'status' => 'todo', 'title' => $data['title'], 'assigned_to' => $data['assigned_to'] ?? null, 'priority' => $data['priority']]);
         unset($data['assigned_to'],$data['priority'],$data['title'],$data['test_result_id']);

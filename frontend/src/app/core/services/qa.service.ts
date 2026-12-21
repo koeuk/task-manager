@@ -87,6 +87,13 @@ export interface Bug extends Versioned {
 export class QaService {
   private http = inject(HttpClient);
   project = 0;
+  requestId() {
+    // The app can also run on HTTP development hosts without crypto.randomUUID.
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+      const digit = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+      return (character === 'x' ? digit : (digit & 3) | 8).toString(16);
+    });
+  }
   private url(path: string) {
     return `${environment.apiUrl}/projects/${this.project}/qa/${path}`;
   }

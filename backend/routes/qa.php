@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\Qa\BugController;
 use App\Http\Controllers\Api\Qa\LibraryController;
+use App\Http\Controllers\Api\Qa\PlanningController;
+use App\Http\Controllers\Api\Qa\ReleaseController;
 use App\Http\Controllers\Api\Qa\ReportController;
 use App\Http\Controllers\Api\Qa\ResultController;
 use App\Http\Controllers\Api\Qa\RunController;
@@ -9,6 +11,26 @@ use App\Http\Middleware\QaAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('projects/{project}/qa')->where(['project' => '[0-9]+', 'id' => '[0-9]+'])->middleware(['auth:sanctum', 'throttle:180,1', QaAccess::class])->group(function () {
+    Route::get('plans/catalog', [PlanningController::class, 'catalog']);
+    Route::get('requirements', [PlanningController::class, 'requirements']);
+    Route::post('requirements', [PlanningController::class, 'requirement']);
+    Route::patch('requirements/{id}', [PlanningController::class, 'requirement']);
+    Route::get('environments', [PlanningController::class, 'environments']);
+    Route::post('environments', [PlanningController::class, 'environment']);
+    Route::patch('environments/{id}', [PlanningController::class, 'environment']);
+    Route::get('plans', [PlanningController::class, 'plans']);
+    Route::post('plans', [PlanningController::class, 'plan']);
+    Route::patch('plans/{id}', [PlanningController::class, 'plan']);
+    Route::get('releases', [ReleaseController::class, 'index']);
+    Route::post('releases', [ReleaseController::class, 'save']);
+    Route::patch('releases/{id}', [ReleaseController::class, 'save']);
+    Route::get('plans/{id}', [PlanningController::class, 'show']);
+    Route::post('plans/{id}/{action}', [PlanningController::class, 'transition'])->whereIn('action', ['approve', 'archive']);
+    Route::get('reports/coverage', [PlanningController::class, 'coverage']);
+    Route::get('releases/{id}', [ReleaseController::class, 'show']);
+    Route::get('releases/{id}/readiness', [ReleaseController::class, 'readiness']);
+    Route::post('releases/{id}/uat', [ReleaseController::class, 'uat']);
+    Route::post('releases/{id}/transition', [ReleaseController::class, 'transition']);
     Route::get('dashboard', [ReportController::class, 'dashboard']);
     Route::get('reports/{type}', [ReportController::class, 'export'])->whereIn('type', ['execution', 'defects']);
     Route::get('suites', [LibraryController::class, 'suites']);
@@ -36,5 +58,5 @@ Route::prefix('projects/{project}/qa')->where(['project' => '[0-9]+', 'id' => '[
     Route::post('bugs', [BugController::class, 'create']);
     Route::patch('bugs/{id}', [BugController::class, 'edit']);
     Route::post('bugs/{id}/results', [BugController::class, 'link']);
-    Route::post('bugs/{id}/transition',[BugController::class, 'transition']);
+    Route::post('bugs/{id}/transition', [BugController::class, 'transition']);
 });

@@ -4,7 +4,7 @@ import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
 import { Task } from '../models/project.model';
 
-export type ProjectPermission = 'create_tasks' | 'edit_tasks' | 'delete_tasks' | 'manage_columns' | 'edit_project' | 'manage_members' | 'view_qa' | 'manage_test_cases' | 'approve_test_cases' | 'manage_test_runs' | 'execute_tests' | 'report_bugs' | 'manage_bugs' | 'fix_bugs' | 'verify_bugs';
+export type ProjectPermission = 'create_tasks' | 'edit_tasks' | 'delete_tasks' | 'manage_columns' | 'edit_project' | 'manage_members' | 'view_qa' | 'manage_test_cases' | 'approve_test_cases' | 'manage_test_runs' | 'execute_tests' | 'report_bugs' | 'manage_bugs' | 'fix_bugs' | 'verify_bugs' | 'manage_test_plans' | 'approve_uat' | 'manage_releases';
 export const PROJECT_PERMISSIONS: { key: ProjectPermission; label: string }[] = [
   { key: 'create_tasks', label: 'Create tasks' },
   { key: 'edit_tasks', label: 'Edit tasks and change status' },
@@ -20,7 +20,10 @@ export const PROJECT_PERMISSIONS: { key: ProjectPermission; label: string }[] = 
   { key: 'report_bugs', label: 'Report bugs (creation requires Create tasks)' },
   { key: 'manage_bugs', label: 'Triage bugs (requires Edit tasks)' },
   { key: 'fix_bugs', label: 'Submit fixes (requires Edit tasks)' },
-  { key: 'verify_bugs', label: 'Verify bugs (requires Edit tasks)' }
+  { key: 'verify_bugs', label: 'Verify bugs (requires Edit tasks)' },
+  { key: 'manage_test_plans', label: 'Manage requirements, plans and environments' },
+  { key: 'approve_uat', label: 'Accept or reject release candidates' },
+  { key: 'manage_releases', label: 'Manage and approve releases' }
 ];
 export const EDITOR_PERMISSIONS: ProjectPermission[] = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project'];
 export interface ProjectMember extends User { pivot?: { role: 'member' | 'editor'; permissions?: ProjectPermission[] | null }; }

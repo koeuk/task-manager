@@ -39,6 +39,17 @@
   </div>
 </ng-template>
 <fieldset [disabled]="busy" *ngIf="summary as s">
+  @if (tab === 4 || tab === 5) {
+    <app-qa-planning
+      [summary]="s"
+      [releasesOnly]="tab === 5"
+      (busyChange)="planningBusy = $event"
+      (dirtyChange)="dirty = $event"
+      (runOpened)="openRun($event)"
+      (resultOpened)="openResult($event)"
+      (bugOpened)="openBug($event)"
+    />
+  }
   @if (tab === 0) {
     <section>
       <div class="row">
@@ -80,8 +91,7 @@
       <section>
         <div class="row">
           <h2 class="grow">{{ c.id ? 'TC-' + c.id + ' · Revision ' + c.revision : 'New case' }}</h2>
-          <b>{{ label(c.status) }}</b
-          ><button (click)="go(1)">Back to library</button>
+          <b>{{ label(c.status) }}</b><button (click)="go(1)">Back to library</button>
         </div>
         <p *ngIf="c.review_note">{{ c.review_note }}</p>
         <fieldset
@@ -252,8 +262,12 @@
           /></label>
         </fieldset>
         <div class="row" *ngFor="let a of r.attachments">
-          <button (click)="download('attachments/' + a.id, a.original_name)">{{ a.original_name }}</button
-          ><button *ngIf="editable(r)" (click)="remove(r, a.id)">Remove</button>
+          <button (click)="download('attachments/' + a.id, a.original_name)">{{ a.original_name }}</button><button
+            *ngIf="editable(r)"
+            (click)="remove(r, a.id)"
+          >
+            Remove
+          </button>
         </div>
         @if (editable(r)) {
           <div class="row">
@@ -336,8 +350,10 @@
         </div>
         @for (item of runs?.data; track item.id) {
           <div class="row item">
-            <button class="link grow" (click)="openRun(item.id)">{{ item.name }}</button
-            >{{ item.environment_label }} · {{ item.build }}<b>{{ item.status }}</b>
+            <button class="link grow" (click)="openRun(item.id)">{{ item.name }}</button>{{
+              item.environment_label
+            }}
+            · {{ item.build }}<b>{{ item.status }}</b>
           </div>
         } @empty {
           <p>No runs yet. Select approved cases in the test library to plan a run.</p>
@@ -369,6 +385,14 @@
         >
       </div>
       <div class="row" *ngIf="!d.test_result_id">
+        <label
+          >Release<select [(ngModel)]="d.release_id">
+            <option [ngValue]="null">Standalone</option>
+            <option *ngFor="let item of releaseOptions" [ngValue]="item.id">
+              {{ item.version }} · {{ item.build }}
+            </option>
+          </select></label
+        >
         <label>Affected build<input [(ngModel)]="d.affected_build" /></label>
         <label>Environment<input [(ngModel)]="d.environment_label" /></label>
       </div>
