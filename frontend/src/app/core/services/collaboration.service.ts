@@ -4,14 +4,23 @@ import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
 import { Task } from '../models/project.model';
 
-export type ProjectPermission = 'create_tasks' | 'edit_tasks' | 'delete_tasks' | 'manage_columns' | 'edit_project' | 'manage_members';
+export type ProjectPermission = 'create_tasks' | 'edit_tasks' | 'delete_tasks' | 'manage_columns' | 'edit_project' | 'manage_members' | 'view_qa' | 'manage_test_cases' | 'approve_test_cases' | 'manage_test_runs' | 'execute_tests' | 'report_bugs' | 'manage_bugs' | 'fix_bugs' | 'verify_bugs';
 export const PROJECT_PERMISSIONS: { key: ProjectPermission; label: string }[] = [
   { key: 'create_tasks', label: 'Create tasks' },
   { key: 'edit_tasks', label: 'Edit tasks and change status' },
   { key: 'delete_tasks', label: 'Delete tasks' },
   { key: 'manage_columns', label: 'Create, rename, and delete board columns' },
   { key: 'edit_project', label: 'Edit project details' },
-  { key: 'manage_members', label: 'Invite and manage members' }
+  { key: 'manage_members', label: 'Invite and manage members' },
+  { key: 'view_qa', label: 'View QA and evidence' },
+  { key: 'manage_test_cases', label: 'Manage suites and cases' },
+  { key: 'approve_test_cases', label: 'Review test cases' },
+  { key: 'manage_test_runs', label: 'Manage runs and assignments' },
+  { key: 'execute_tests', label: 'Execute tests and upload evidence' },
+  { key: 'report_bugs', label: 'Report bugs (creation requires Create tasks)' },
+  { key: 'manage_bugs', label: 'Triage bugs (requires Edit tasks)' },
+  { key: 'fix_bugs', label: 'Submit fixes (requires Edit tasks)' },
+  { key: 'verify_bugs', label: 'Verify bugs (requires Edit tasks)' }
 ];
 export const EDITOR_PERMISSIONS: ProjectPermission[] = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project'];
 export interface ProjectMember extends User { pivot?: { role: 'member' | 'editor'; permissions?: ProjectPermission[] | null }; }

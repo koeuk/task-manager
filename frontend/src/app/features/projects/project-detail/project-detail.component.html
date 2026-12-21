@@ -36,6 +36,9 @@
 
     <!-- Actions -->
     <div class="flex flex-wrap items-center gap-2">
+      <a *ngIf="can('view_qa')" mat-stroked-button [routerLink]="['/projects', project.id, 'qa']">
+        <mat-icon>science</mat-icon> QA &amp; Testing
+      </a>
       <a *ngIf="isDetailsPage" mat-stroked-button [routerLink]="['/projects', project.id]">
         <mat-icon>view_kanban</mat-icon> Open board
       </a>

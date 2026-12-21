@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Bug;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskList;
@@ -267,6 +268,10 @@ class TaskController extends Controller
                 'position' => 'nullable|integer',
             ]);
 
+            if ((($validated['status'] ?? $task->status) !== $task->status || ! empty($validated['recurrence']))
+                && Bug::where('task_id', $task->id)->exists()) {
+                abort(409, 'Change bug status in QA & Testing. Bug tasks cannot recur.');
+            }
             $this->validateRelations($task->project, $validated, $request->user());
             if (($validated['status'] ?? null) === 'completed' && $task->dependencies()->where('status', '!=', 'completed')->exists()) {
                 throw ValidationException::withMessages(['status' => 'Complete the blocking tasks first.']);

@@ -121,3 +121,4 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
     });
 });
+require __DIR__.'/qa.php';

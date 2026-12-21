@@ -12,6 +12,11 @@
         <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Use their registered email. They'll also receive an email invitation and can accept in Notifications within seven days.</p>
         <form (ngSubmit)="invite()" class="flex flex-wrap items-start gap-2">
           <mat-form-field appearance="outline" class="min-w-[180px] flex-1" subscriptSizing="dynamic"><mat-label>Email address</mat-label><input matInput type="email" name="email" [(ngModel)]="email" required maxlength="255" [disabled]="busy"></mat-form-field>
+          <div class="flex w-full flex-wrap items-center gap-1 text-xs" *ngIf="result.grantable_permissions.includes('view_qa')">
+            Add QA permissions
+            <button type="button" mat-button *ngFor="let preset of qaPresets" [disabled]="busy || !canGrant(preset.grants)" (click)="applyPreset(permissions, preset.grants)">{{ preset.name }}</button>
+            <p class="w-full">These presets add project-wide task creation and editing. Review all permissions below before saving.</p>
+          </div>
           <div class="grid w-full gap-1 sm:grid-cols-2">
             <mat-checkbox *ngFor="let option of permissionOptions" [checked]="permissions.includes(option.key)" (change)="toggle(permissions, option.key, $event.checked)" [disabled]="busy || !result.grantable_permissions.includes(option.key)">{{ option.label }}</mat-checkbox>
           </div>
@@ -25,6 +30,11 @@
         <span class="text-xs text-slate-500">{{ (memberPermissions[member.id] || []).length }} permissions</span>
         <button *ngIf="result.can_manage" mat-icon-button color="warn" [disabled]="busy" (click)="remove(member.id)" [attr.aria-label]="'Remove ' + member.name"><mat-icon>person_remove</mat-icon></button>
         <div *ngIf="result.can_manage" class="w-full rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+          <div class="flex w-full flex-wrap items-center gap-1 text-xs" *ngIf="result.grantable_permissions.includes('view_qa')">
+            Add QA permissions
+            <button type="button" mat-button *ngFor="let preset of qaPresets" [disabled]="busy || !canGrant(preset.grants)" (click)="applyPreset(memberPermissions[member.id], preset.grants)">{{ preset.name }}</button>
+            <p class="w-full">These presets add project-wide task creation and editing. Review all permissions below before saving.</p>
+          </div>
           <div class="grid gap-1 sm:grid-cols-2">
             <mat-checkbox *ngFor="let option of permissionOptions" [checked]="(memberPermissions[member.id] || []).includes(option.key)" (change)="toggle(memberPermissions[member.id], option.key, $event.checked)" [disabled]="busy || !result.grantable_permissions.includes(option.key)">{{ option.label }}</mat-checkbox>
           </div>
