@@ -1,0 +1,21 @@
+.track {
+  height: 12px;
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #9aa9bd;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.secret {
+  width: 100%;
+  font-family: monospace;
+  margin-bottom: 14px;
+}
+textarea {
+  font-family: monospace;
+}

@@ -50,6 +50,8 @@ export interface QaCase extends Versioned {
   tags?: string[];
 }
 export interface Run extends Versioned {
+  source:string;
+  external_id?:string;
   name: string;
   build: string;
   environment_label: string;
@@ -57,6 +59,7 @@ export interface Run extends Versioned {
   assigned_to: number | null;
 }
 export interface Attempt {
+  duration_ms?:number;
   id: number;
   lock_version: number;
   test_case_id: number;
@@ -70,6 +73,7 @@ export interface Attempt {
   run: Run;
   steps: { outcome: string; actual_result: string }[];
   bugs: Bug[];
+  suggestions?: Bug[];
   attachments: { id: number; original_name: string }[];
 }
 export interface Bug extends Versioned {

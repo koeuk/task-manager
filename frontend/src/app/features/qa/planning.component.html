@@ -4,7 +4,7 @@
   @if (editing) {
     <section (input)="dirtyChange.emit(true)">
       <div class="row">
-        <h2 class="grow">{{ editing }}</h2>
+        <h2 class="grow">{{ editing === 'Release' ? (candidate.id ? 'Edit release' : 'New release') : editing }}</h2>
         <button (click)="edit('')">Cancel</button>
       </div>
       @switch (editing) {
@@ -68,8 +68,8 @@
           <label>Plan name<input [(ngModel)]="plan.name" /></label>
           <label>Scope<textarea [(ngModel)]="plan.scope"></textarea></label>
           <div class="row">
-            <label>Starts on<input type="date" [(ngModel)]="plan.starts_on" /></label>
-            <label>Ends on<input type="date" [(ngModel)]="plan.ends_on" /></label>
+            <app-qa-date label="Starts on" [(value)]="plan.starts_on" />
+            <app-qa-date label="Ends on" [(value)]="plan.ends_on" />
           </div>
           <h2>Requirements · {{ scopeIds.length }} selected</h2>
           @for (r of activeRequirements; track r.id) {
@@ -107,42 +107,50 @@
           }
         }
         @case ('Release') {
-          <div class="row">
-            <label>Version<input [(ngModel)]="candidate.version" /></label>
-            <label>Candidate build<input [(ngModel)]="candidate.build" /></label>
-            <label>Target date<input type="date" [(ngModel)]="candidate.target_date" /></label>
+          <div class="release-form">
+            <div>
+              <h3>Release details</h3>
+              <div class="row">
+                <label>Version<input placeholder="e.g. 2.4.0" [(ngModel)]="candidate.version" /></label>
+                <label>Candidate build<input placeholder="e.g. rc-01" [(ngModel)]="candidate.build" /></label>
+              </div>
+              <div class="row">
+                <app-qa-date label="Target date" [(value)]="candidate.target_date" />
+                <label>Approved plan
+                  <select [(ngModel)]="candidate.test_plan_id">
+                    <option [ngValue]="0">{{ approvedPlans.length ? 'Choose plan' : 'No approved plans' }}</option>
+                    <option *ngFor="let p of approvedPlans" [ngValue]="p.id">
+                      {{ p.name }} · {{ p.entries.length }} cases
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <p *ngIf="!approvedPlans.length">Approve a test plan under Planning to make it available here.</p>
+            </div>
+            <div>
+              <h3>Required environments</h3>
+              @for (e of activeEnvs; track e.id) {
+                <label class="check">
+                  <input type="checkbox" [checked]="candidate.required_environment_ids.includes(e.id)"
+                    (change)="toggle(candidate.required_environment_ids, e.id)" />
+                  <span>{{ e.name }} <small>{{ e.base_url }}</small></span>
+                </label>
+              } @empty {
+                <p class="empty">Add an environment under Planning.</p>
+              }
+              <label class="check">
+                <input type="checkbox" [(ngModel)]="candidate.uat_required" />
+                Require user acceptance testing (UAT)
+              </label>
+            </div>
           </div>
-          <label
-            >Approved plan<select [(ngModel)]="candidate.test_plan_id">
-              <option [ngValue]="0">Choose plan</option>
-              <option *ngFor="let p of approvedPlans" [ngValue]="p.id">
-                {{ p.name }} · {{ p.entries.length }} cases
-              </option>
-            </select></label
-          >
-          <h2>Required environments</h2>
-          @for (e of activeEnvs; track e.id) {
-            <label class="check"
-              ><input
-                type="checkbox"
-                [checked]="candidate.required_environment_ids.includes(e.id)"
-                (change)="toggle(candidate.required_environment_ids, e.id)"
-              />{{ e.name }} · {{ e.base_url }}</label
-            >
-          } @empty {
-            <p>Add an environment under Planning.</p>
-          }
-          <label class="check"
-            ><input type="checkbox" [(ngModel)]="candidate.uat_required" />Require user acceptance testing
-            (UAT)</label
-          >
           <p *ngIf="candidate.id">
             Changing version, build, plan, environments or UAT policy starts a fresh candidate. Previous runs and
             decisions stay in history.
           </p>
         }
       }
-      <div class="row">
+      <div class="row actions">
         <button class="primary" (click)="saveEditor()">Save {{ editing | lowercase }}</button>
       </div>
     </section>
@@ -161,25 +169,27 @@
               New requirement
             </button>
           </div>
-          @for (r of requirements; track r.id) {
-            <article class="item">
-              <div class="row">
-                <strong class="grow">REQ-{{ r.id }} · {{ r.title }}</strong
-                ><b>{{ r.status }} · v{{ r.revision }}</b>
-                <button *ngIf="can('manage_test_plans')" (click)="editRequirement(r)">
-                  Edit links &amp; details
-                </button>
-              </div>
-              <p *ngIf="r.description">{{ r.description }}</p>
-              <p>{{ r.acceptance_criteria }}</p>
-              <span
-                >{{ r.priority | titlecase }} · {{ r.cases.length }} linked cases
-                {{ r.task_id ? ' · Task #' + r.task_id : '' }}</span
-              >
-            </article>
-          } @empty {
-            <p>Define what the feature must do, then link approved cases to its acceptance criteria.</p>
-          }
+          <div class="cards">
+            @for (r of requirements; track r.id) {
+              <article class="item">
+                <div class="row">
+                  <strong class="grow">REQ-{{ r.id }} · {{ r.title }}</strong
+                  ><b>{{ r.status }} · v{{ r.revision }}</b>
+                  <button *ngIf="can('manage_test_plans')" (click)="editRequirement(r)">
+                    Edit links &amp; details
+                  </button>
+                </div>
+                <p *ngIf="r.description">{{ r.description }}</p>
+                <p>{{ r.acceptance_criteria }}</p>
+                <span
+                  >{{ r.priority | titlecase }} · {{ r.cases.length }} linked cases
+                  {{ r.task_id ? ' · Task #' + r.task_id : '' }}</span
+                >
+              </article>
+            } @empty {
+              <p>Define what the feature must do, then link approved cases to its acceptance criteria.</p>
+            }
+          </div>
         </section>
       }
       @case ('Plans') {
@@ -188,36 +198,38 @@
             <h2 class="grow">Test plans</h2>
             <button *ngIf="can('manage_test_plans')" class="primary" (click)="editPlan()">New plan</button>
           </div>
-          @for (p of plans; track p.id) {
-            <article class="item">
-              <div class="row">
-                <strong class="grow">{{ p.name }}</strong
-                ><b>{{ p.status }}</b>
-                @if (can('manage_test_plans')) {
-                  @if (p.status === 'draft') {
-                    <button (click)="editPlan(p)">Edit draft</button
-                    ><button (click)="planAction(p, 'approve')">Approve plan</button>
+          <div class="cards">
+            @for (p of plans; track p.id) {
+              <article class="item">
+                <div class="row">
+                  <strong class="grow">{{ p.name }}</strong
+                  ><b>{{ p.status }}</b>
+                  @if (can('manage_test_plans')) {
+                    @if (p.status === 'draft') {
+                      <button (click)="editPlan(p)">Edit draft</button
+                      ><button (click)="planAction(p, 'approve')">Approve plan</button>
+                    }
+                    <button (click)="editPlan(p, true)">Clone</button>
+                    <button *ngIf="p.status !== 'archived'" (click)="planAction(p, 'archive')">Archive</button>
                   }
-                  <button (click)="editPlan(p, true)">Clone</button>
-                  <button *ngIf="p.status !== 'archived'" (click)="planAction(p, 'archive')">Archive</button>
-                }
-              </div>
-              <p>{{ p.scope }} · {{ p.entries.length }} cases {{ p.starts_on || '' }} {{ p.ends_on || '' }}</p>
-              <div *ngFor="let r of p.scope_snapshot">
-                REQ-{{ r.id }} · {{ r.title }} ·
-                {{ r.case_ids.length ? 'Cases ' + r.case_ids.join(', ') : 'No coverage' }}
-              </div>
-              <details>
-                <summary>Cases and assignments</summary>
-                <p *ngFor="let e of p.entries">
-                  TC-{{ e.test_case_id }} · v{{ e.case_revision }} · {{ e.required ? 'Required' : 'Optional' }} ·
-                  {{ person(e.assigned_to) }}
-                </p>
-              </details>
-            </article>
-          } @empty {
-            <p>Select requirements and approved cases to define a regression plan.</p>
-          }
+                </div>
+                <p>{{ p.scope }} · {{ p.entries.length }} cases {{ p.starts_on || '' }} {{ p.ends_on || '' }}</p>
+                <div *ngFor="let r of p.scope_snapshot">
+                  REQ-{{ r.id }} · {{ r.title }} ·
+                  {{ r.case_ids.length ? 'Cases ' + r.case_ids.join(', ') : 'No coverage' }}
+                </div>
+                <details>
+                  <summary>Cases and assignments</summary>
+                  <p *ngFor="let e of p.entries">
+                    TC-{{ e.test_case_id }} · v{{ e.case_revision }} · {{ e.required ? 'Required' : 'Optional' }} ·
+                    {{ person(e.assigned_to) }}
+                  </p>
+                </details>
+              </article>
+            } @empty {
+              <p>Select requirements and approved cases to define a regression plan.</p>
+            }
+          </div>
         </section>
       }
       @case ('Environments') {
@@ -226,21 +238,23 @@
             <h2 class="grow">Environments</h2>
             <button class="primary" *ngIf="can('manage_test_plans')" (click)="editEnv()">New environment</button>
           </div>
-          @for (e of envs; track e.id) {
-            <div class="row item">
-              <div class="grow">
-                <strong>{{ e.name }}</strong>
-                <p>{{ e.base_url }} {{ e.description }}</p>
+          <div class="cards">
+            @for (e of envs; track e.id) {
+              <div class="row item">
+                <div class="grow">
+                  <strong>{{ e.name }}</strong>
+                  <p>{{ e.base_url }} {{ e.description }}</p>
+                </div>
+                <b>{{ e.archived_at ? 'Archived' : 'Active' }}</b>
+                @if (can('manage_test_plans')) {
+                  <button (click)="editEnv(e)">Edit</button
+                  ><button (click)="toggleEnv(e)">{{ e.archived_at ? 'Restore' : 'Archive' }}</button>
+                }
               </div>
-              <b>{{ e.archived_at ? 'Archived' : 'Active' }}</b>
-              @if (can('manage_test_plans')) {
-                <button (click)="editEnv(e)">Edit</button
-                ><button (click)="toggleEnv(e)">{{ e.archived_at ? 'Restore' : 'Archive' }}</button>
-              }
-            </div>
-          } @empty {
-            <p>Add the environments where release candidates will be tested.</p>
-          }
+            } @empty {
+              <p>Add the environments where release candidates will be tested.</p>
+            }
+          </div>
         </section>
       }
       @case ('Coverage') {
@@ -416,14 +430,18 @@
         <h2 class="grow">Release candidates</h2>
         <button class="primary" *ngIf="can('manage_releases')" (click)="editCandidate()">New release</button>
       </div>
-      @for (r of releases; track r.id) {
-        <div class="row item">
-          <button class="link grow" (click)="openRelease(r.id)">{{ r.version }} · {{ r.build }}</button
-          >{{ r.target_date }}<b>{{ r.status.replaceAll('_', ' ') }}</b>
-        </div>
-      } @empty {
-        <p>Approve a plan and add an environment in Planning, then create your first release candidate.</p>
-      }
+      <div class="cards">
+        @for (r of releases; track r.id) {
+          <button class="release-card" (click)="openRelease(r.id)">
+            <strong>{{ r.version }}</strong>
+            <b>{{ r.status.replaceAll('_', ' ') }}</b>
+            <span>Build {{ r.build }}</span>
+            <span>Target {{ (r.target_date | date: 'mediumDate') || 'date pending' }}</span>
+          </button>
+        } @empty {
+          <p class="empty">Approve a plan and add an environment in Planning, then create your first release candidate.</p>
+        }
+      </div>
     </section>
   }
 </fieldset>

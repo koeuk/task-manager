@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\AssistantController;
+use App\Http\Controllers\Api\Qa\AutomationController;
 use App\Http\Controllers\Api\Qa\BugController;
+use App\Http\Controllers\Api\Qa\CiController;
 use App\Http\Controllers\Api\Qa\LibraryController;
 use App\Http\Controllers\Api\Qa\PlanningController;
 use App\Http\Controllers\Api\Qa\ReleaseController;
@@ -10,7 +13,18 @@ use App\Http\Controllers\Api\Qa\RunController;
 use App\Http\Middleware\QaAccess;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware('throttle:60,1,qa-ci')->prefix('qa/ci')->group(function () {
+    Route::get('job', [CiController::class, 'job']);
+    Route::post('results', [CiController::class, 'submit']);
+});
+
 Route::prefix('projects/{project}/qa')->where(['project' => '[0-9]+', 'id' => '[0-9]+'])->middleware(['auth:sanctum', 'throttle:180,1', QaAccess::class])->group(function () {
+    Route::get('automation', [AutomationController::class, 'index']);
+    Route::get('automation/trends', [AutomationController::class, 'trends']);
+    Route::post('automation', [AutomationController::class, 'create']);
+    Route::post('automation/{id}/import', [AutomationController::class, 'upload']);
+    Route::post('automation/{id}/{action}', [AutomationController::class, 'change'])->whereIn('action', ['queue', 'revoke']);
+    Route::post('requirements/{id}/suggest-case', [AssistantController::class, 'suggestCase'])->middleware('throttle:10,1,qa-draft')->name('qa.suggest');
     Route::get('plans/catalog', [PlanningController::class, 'catalog']);
     Route::get('requirements', [PlanningController::class, 'requirements']);
     Route::post('requirements', [PlanningController::class, 'requirement']);

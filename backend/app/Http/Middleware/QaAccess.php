@@ -12,7 +12,8 @@ class QaAccess
 {
     public function handle(Request $request, Closure $next)
     {
-        $write = ! $request->isMethodSafe();
+        // A suggestion calls the model without writing or holding a database lock.
+        $write = ! $request->isMethodSafe() && ! $request->routeIs('qa.suggest');
         $dispatch = function () use ($request, $next, $write) {
             // All QA writes lock the project first, including starts and retries.
             $project = Project::when($write, fn ($q) => $q->lockForUpdate())->findOrFail($request->route('project'));

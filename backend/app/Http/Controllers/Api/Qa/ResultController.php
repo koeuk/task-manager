@@ -12,7 +12,17 @@ class ResultController extends QaController
 {
     public function show(int $project, int $id)
     {
-        return $this->scoped(TestResult::class)->with(['steps', 'attachments', 'bugs.task', 'run'])->findOrFail($id);
+        $result = $this->scoped(TestResult::class)->with(['steps', 'attachments', 'bugs.task', 'run'])->findOrFail($id);
+        if ($result->outcome === 'failed') {
+            $suggestions = $this->scoped(Bug::class)
+                ->whereNotIn('status', ['verified', 'closed', 'duplicate', 'rejected'])
+                ->whereNotIn('id', $result->bugs->modelKeys())
+                ->whereHas('results', fn ($q) => $q->where('test_case_id', $result->test_case_id)->where('outcome', 'failed'))
+                ->with('task:id,title')->latest('id')->limit(5)->get(['id', 'task_id', 'status']);
+            $result->setRelation('suggestions', $suggestions);
+        }
+
+        return $result;
     }
 
     private function active(int $id, bool $retry = false): TestResult

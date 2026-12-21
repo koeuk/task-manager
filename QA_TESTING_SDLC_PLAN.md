@@ -1,7 +1,7 @@
 # QA Testing and SDLC Implementation Plan
 
-**Status** — Phases 1 and 2 implemented locally. Phase 3 automation remains planned.<br>
-**Scope** — 9 new tables for manual QA, 7 more for release management, 16 total  
+**Status** — Phases 1, 2 and 3 implemented locally. External runners require project configuration.<br>
+**Scope** — 9 tables for manual QA, 7 for release management and 1 for automation, 17 total<br>
 **Stack** — Laravel 13, Sanctum, Angular 21, Angular Material, Chart.js
 
 Build a project-level **QA & Testing** area. A tester should be able to open a case, record a failure, create a developer task, verify the fix, and show exactly which build passed. A release manager should be able to answer “What remains untested, who accepted the build, and what prevents release?”
@@ -24,7 +24,7 @@ Build a project-level **QA & Testing** area. A tester should be able to open a c
 - Existing deployments need the new migration before serving this version. Run the Angular production build from `frontend` to update the Laravel-served app.
 - In addition to the schema below, a result and its attachments carry a project key. Runs and bugs store a request hash. A bug references its verified result so a retry or cancellation cannot invalidate the evidence. Use a separate run for further testing.
 - Each attempt accepts up to ten files. Project removal schedules private evidence cleanup. Removing a user who created a linked bug task is blocked to preserve the task. Ownership transfer currently requires administrative maintenance.
-- Phase 1 uses project permissions for access. The project allowlist, large-scale performance validation and CI automation described later are future rollout work.
+- Phase 1 uses project permissions for access. A project allowlist and large-scale performance validation remain future rollout work.
 
 ## Phase 2 quick start
 
@@ -41,6 +41,15 @@ Build a project-level **QA & Testing** area. A tester should be able to open a c
 
 **Implementation** — [Phase 2 migration](backend/database/migrations/2026_12_21_000002_create_qa_planning_and_releases.php) · [Planning API](backend/app/Http/Controllers/Api/Qa/PlanningController.php) · [Release API](backend/app/Http/Controllers/Api/Qa/ReleaseController.php) · [Readiness checks](backend/app/Services/Qa/ReleaseReadiness.php) · [Angular planning and releases](frontend/src/app/features/qa/planning.component.ts)
 
+## Phase 3 quick start
+
+1. Open **QA & Testing → Automation → Connections**. Bind an approved plan and active environment. Enable release evidence only for a trusted runner. Choose a schedule or queue a regression on demand.
+2. Store the displayed token in the runner’s secret store. Follow the [CI and regression guide](QA_AUTOMATION.md) to tag cases, configure the runner and submit Playwright JSON or JUnit XML through the provided adapter. For a local trial, import normalized JSON through **Automation → Import**.
+3. Use **Results** to review recent imports, daily trends and potential flaky cases. A failed result suggests existing open bugs from previous failures of that case.
+4. Under **AI drafts**, choose an active requirement. Generating sends its title and acceptance criteria to Gemini. Edit the returned suggestion before saving it as a draft. Existing review and approval rules apply.
+
+**Implementation** — [Migration](backend/database/migrations/2026_12_21_000003_create_qa_automations.php) · [Import service](backend/app/Services/Qa/AutomationImport.php) · [Scheduler](backend/app/Services/Qa/RegressionSchedule.php) · [CI client](tools/qa_ci.py) · [Regression helper](tools/qa_regression.sh)
+
 ## 1. Delivery checklist
 
 Each milestone includes migrations where applicable, authorization, API documentation, Angular screens, automated tests and a demonstrable outcome. The suggested defaults below are product decisions for review.
@@ -52,9 +61,9 @@ Each milestone includes migrations where applicable, authorization, API document
 | [x] 1C · Defects and dashboard | Failed result to bug to task, verification, notifications, charts and CSV | One failure produces one linked task. A passing retest closes it and both attempts remain visible. |
 | [x] 2A · Planning and coverage | Requirements, acceptance criteria, traceability, plans, regression selection | A lead finds an uncovered requirement, adds a case and freezes the approved plan. |
 | [x] 2B · Releases and UAT | Environments, build selection, release checks, user acceptance testing (UAT), sign-off, exports | A failed required test blocks release. A replacement build requires fresh evidence and approval. |
-| [ ] 3 · Optional automation | CI result imports, browser test integration, scheduled regression and trend analysis | Replaying an import creates no duplicate results. Manual and automated results have clear origins. |
+| [x] 3 · Optional automation | CI result imports, browser test integration, scheduled regression and trend analysis | Replaying an import creates no duplicate results. Manual and automated results have clear origins. |
 
-**First production milestone** — Deliver 1A through 1C together. Projects can use manual QA without a requirement, formal plan, release or environment record. Phase 3 needs a separate schema and capacity review before implementation.
+**First production milestone** — Deliver 1A through 1C together. Projects can use manual QA without a requirement, formal plan, release or environment record. Size CI imports and confirm runner capacity before a production rollout.
 
 ## 2. Workflow and ownership
 
@@ -144,6 +153,12 @@ Use Laravel IDs, foreign keys, UTC timestamps and project-scoped queries. Fields
 
 Add nullable `test_plan_id`, `release_id`, `environment_id` and `candidate_revision` to runs. Add nullable `release_id` to bugs for direct reporting. A bug linked through any included run also counts against that release. Keep historical labels and build numbers. Prior runs remain standalone until explicitly reviewed. Never infer release acceptance from old data.
 
+### Phase 3 · 1 table and extensions
+
+The `qa_automations` table stores the connection owner, plan, environment revision, hashed token, release permission, schedule, pending job, last import and revocation time. A connection holds at most one pending job. The Laravel scheduler queues work for an external runner.
+
+`test_runs` adds `qa_automation_id`, `source` and `external_id`. The connection and external ID pair is unique. Existing runs default to manual. `test_results.duration_ms` is nullable. Retries use the existing numbered attempts and links. A changed report with an existing ID is rejected.
+
 ### Data integrity and retention
 
 - Scope every lookup through the authorized project, including indirect children and every submitted ID. Use foreign keys, unique constraints and composite project keys where practical. Reject cross-project links before any writes.
@@ -170,6 +185,7 @@ Extend `Project::PERMISSIONS` and the Angular permission picker. Keep the existi
 | `verify_bugs` | Tester, QA lead | Verify, reopen and close with linked results and `edit_tasks` for board changes. |
 | `manage_test_plans` | QA lead, project manager | Manage requirements, plans and environments. |
 | `approve_uat` | Business approver | Accept or reject a candidate. |
+| `manage_automation` | QA lead | Revoke tokens. Creating connections, queuing jobs and uploading results also require run management and execution. |
 | `manage_releases` | Release manager | Prepare, approve and record releases. |
 
 Require `view_qa` for all QA operations. Include prerequisite grants in presets and show the scope of task permissions before saving. Task permissions apply project-wide. A business approver must be a trusted project member because project membership exposes existing project content. A restricted external portal is separate work.
@@ -195,6 +211,10 @@ Register authenticated endpoints under `/api/projects/{project}/qa` in [routes/a
 | Coverage | `GET /reports/coverage` | Return each requirement, linked cases, latest results and unresolved bugs. Include uncovered rows. |
 | Releases | `GET/POST /releases`, `GET/PATCH /releases/{release}`, `GET /releases/{release}/readiness` | Manage candidates and return individual blocking reasons with links. |
 | Decisions | `POST /releases/{release}/uat`, `POST /releases/{release}/transition` | Record acceptance or rejection and enforce release checks on the server. |
+
+### Automation API
+
+Project routes include `GET /automation`, `GET /automation/trends`, `POST /automation`, `POST /automation/{id}/queue`, `POST /automation/{id}/revoke`, `POST /automation/{id}/import` and `POST /requirements/{id}/suggest-case`. AI suggestions require `manage_test_cases` and never save directly. The two runner endpoints use a separate connection token. See the [runner API contract](QA_AUTOMATION.md#api-contract).
 
 ### Candidate API conventions
 
@@ -334,4 +354,4 @@ The backend test configuration uses in-memory SQLite. Repeat migration, foreign-
 
 **Phase 2** is complete when a release manager can trace every scoped requirement to a tested build, identify missing evidence, demonstrate that an invalid release is blocked and reproduce a prior approval from its saved snapshot.
 
-**Future work** includes automated result ingestion, scheduled regression, flaky-test reporting, duplicate suggestions and AI-assisted drafts with human review. Keep these independent of the manual workflow.
+**Phase 3** supports repeatable imports, regression queueing, attempt history, detection of inconsistent outcomes, duplicate suggestions and human-reviewed AI drafts. External runner deployment and live provider validation are operational steps.

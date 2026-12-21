@@ -4,6 +4,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\CollaborationNotifications;
 use App\Services\FileCleanup;
+use App\Services\Qa\RegressionSchedule;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -54,3 +55,10 @@ Artisan::command('uploads:cleanup', function () {
 })->purpose('Retry file deletion after a temporary storage failure');
 
 Schedule::command('uploads:cleanup')->everyMinute()->withoutOverlapping();
+
+Artisan::command('qa:regressions', function () {
+    $count = app(RegressionSchedule::class)->queueDue();
+    $this->info("Queued {$count} regression jobs.");
+})->purpose('Queue due QA regression jobs for external runners');
+
+Schedule::command('qa:regressions')->everyMinute()->withoutOverlapping();

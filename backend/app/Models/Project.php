@@ -122,7 +122,7 @@ class Project extends Model
             ->filter()->concat($this->members)->unique('id')->values();
     }
 
-    public const PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project', 'manage_members', 'view_qa', 'manage_test_cases', 'approve_test_cases', 'manage_test_runs', 'execute_tests', 'report_bugs', 'manage_bugs', 'fix_bugs', 'verify_bugs', 'manage_test_plans', 'approve_uat', 'manage_releases'];
+    public const PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project', 'manage_members', 'view_qa', 'manage_test_cases', 'approve_test_cases', 'manage_test_runs', 'execute_tests', 'report_bugs', 'manage_bugs', 'fix_bugs', 'verify_bugs', 'manage_test_plans', 'approve_uat', 'manage_releases', 'manage_automation'];
 
     public const EDITOR_PERMISSIONS = ['create_tasks', 'edit_tasks', 'delete_tasks', 'manage_columns', 'edit_project'];
 

@@ -1,3 +1,4 @@
+import { AutomationComponent } from './automation.component';
 import { PlanningComponent } from './planning.component';
 import { ReleaseSummary } from './planning.models';
 import { Component, HostListener, inject, OnInit } from '@angular/core';
@@ -19,16 +20,16 @@ import {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PlanningComponent],
+  imports: [CommonModule, FormsModule, RouterLink, PlanningComponent, AutomationComponent],
   providers: [QaService],
   templateUrl: './qa.component.html',
-  styleUrl: './qa.component.scss',
+  styleUrls: ['./qa.component.scss', './qa-controls.scss'],
 })
 export class QaComponent implements OnInit {
   api = inject(QaService);
   route = inject(ActivatedRoute);
   summary?: Summary;
-  tabs = ['Overview', 'Test library', 'Test runs', 'Bugs', 'Planning', 'Releases'];
+  tabs = ['Overview', 'Test library', 'Test runs', 'Bugs', 'Planning', 'Releases', 'Automation'];
   releaseOptions: ReleaseSummary[] = [];
   planningBusy = false;
 
@@ -196,6 +197,32 @@ export class QaComponent implements OnInit {
       review_note: undefined,
     };
     this.dirty = true;
+  }
+  reviewSuggestion(draft: Partial<QaCase>) {
+    this.perform(async () => {
+      this.suites = await this.api.get<Suite[]>('suites');
+      const suite = this.suites.find((s) => !s.archived_at);
+      if (!suite) {
+        this.error = 'Create an active test suite before generating a draft.';
+        return;
+      }
+      this.suite = suite.id;
+      this.tags = 'ai-assisted';
+      this.editor = {
+        id: 0,
+        lock_version: 0,
+        status: 'draft',
+        revision: 1,
+        suite_id: suite.id,
+        type: 'Functional',
+        title: draft.title!,
+        priority: draft.priority!,
+        preconditions: draft.preconditions ?? '',
+        steps: draft.steps!,
+      };
+      this.tab = 1;
+      this.dirty = true;
+    });
   }
   openCase(id = 0) {
     this.perform(async () => {

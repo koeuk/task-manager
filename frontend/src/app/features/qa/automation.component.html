@@ -1,0 +1,200 @@
+<p *ngIf="error" role="alert">{{ error }}</p>
+<div role="status">{{ busy ? 'Working…' : notice }}</div>
+<fieldset [disabled]="busy">
+  <nav>
+    <button *ngFor="let item of panels" [class.active]="item === panel" (click)="select(item)">{{ item }}</button>
+  </nav>
+  @if (overview; as data) {
+    @switch (panel) {
+      @case ('Results') {
+        <section>
+          <div class="row">
+            <h2 class="grow">Automated runs</h2>
+            @if (submit) {
+              <button class="primary" (click)="select('Connections')">Connect runner</button>
+            }
+          </div>
+          @for (run of data.runs; track run.id) {
+            <div class="row item">
+              <button class="link grow" (click)="openRun.emit(run.id)">#{{ run.id }} · {{ run.name }}</button>
+              <span>{{ run.environment_label }} · {{ run.external_id }}</span
+              ><b>{{ run.source }}</b>
+              <strong>{{ run.passed }} / {{ run.total }} passed</strong>
+            </div>
+          } @empty {
+            <p>Connect an approved plan and environment to start collecting CI results.</p>
+          }
+        </section>
+        @if (trends; as stats) {
+          <section>
+            <h2>Execution trend · 30 days</h2>
+            <p>Final attempts per case and run. Gray includes blocked and skipped tests.</p>
+            @for (day of stats.daily; track day.day) {
+              <div class="row">
+                <span>{{ day.day }}</span>
+                <div class="track grow">
+                  <div class="passed" [style.width.%]="(day.passed * 100) / day.total"></div>
+                  <div class="failed" [style.width.%]="(day.failed * 100) / day.total"></div>
+                </div>
+                <span>{{ day.passed }} passed · {{ day.failed }} failed · {{ day.total }} total</span>
+              </div>
+            } @empty {
+              <p>No recent imports.</p>
+            }
+          </section>
+          <section>
+            <h2>Potentially flaky cases</h2>
+            <p>
+              Both passing and failing attempts on the same build, case revision and environment in the last 30
+              days. Includes retries.
+            </p>
+            @for (f of stats.flaky; track $index) {
+              <div class="row item">
+                <button class="link grow" (click)="openRun.emit(f.run_id)">
+                  TC-{{ f.test_case_id }} · v{{ f.case_revision }}
+                </button>
+                {{ f.environment_label }} · {{ f.build }} <b>{{ f.passes }} passed / {{ f.failures }} failed</b>
+              </div>
+            } @empty {
+              <p>No inconsistent outcomes found.</p>
+            }
+          </section>
+        }
+      }
+      @case ('Connections') {
+        @if (token) {
+          <section>
+            <h2>Save this token now</h2>
+            <p>Store it as the QA_CI_TOKEN secret on your runner. It will disappear when you leave this view.</p>
+            <input class="secret" aria-label="CI token" readonly [value]="token" #key (focus)="key.select()" />
+            <button (click)="token = ''">I saved it</button>
+          </section>
+        } @else if (submit) {
+          <section>
+            <h2>New CI connection</h2>
+            <p>
+              Use one connection per plan and environment. Run tools/qa_ci.py in your CI system to poll the queue
+              and submit results.
+            </p>
+            <label>Connection name<input [(ngModel)]="draft.name" /></label>
+            <div class="row">
+              <label
+                >Approved plan<select [(ngModel)]="draft.test_plan_id">
+                  <option [ngValue]="0">Choose plan</option>
+                  <option *ngFor="let p of plans" [ngValue]="p.id">{{ p.name }}</option>
+                </select></label
+              >
+              <label
+                >Environment<select [(ngModel)]="draft.environment_id">
+                  <option [ngValue]="0">Choose environment</option>
+                  <option *ngFor="let e of envs" [ngValue]="e.id">{{ e.name }}</option>
+                </select></label
+              >
+              <label
+                >Regression schedule<select [(ngModel)]="draft.cadence">
+                  <option value="">On demand</option>
+                  <option value="hourly">Hourly</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select></label
+              >
+              @if (draft.cadence) {
+                <label>First run (local time)<input type="datetime-local" [(ngModel)]="start" /></label>
+              }
+            </div>
+            <p *ngIf="draft.test_plan_id">Tag each test title once · {{ cases(draft.test_plan_id) }}</p>
+            <label class="check"
+              ><input type="checkbox" [(ngModel)]="draft.allow_releases" />Allow this runner to submit release
+              evidence and invalidate approvals</label
+            >
+            <button
+              class="primary"
+              [disabled]="
+                !draft.name || !draft.test_plan_id || !draft.environment_id || (!!draft.cadence && !start)
+              "
+              (click)="create()"
+            >
+              Create connection
+            </button>
+          </section>
+        }
+        <section>
+          <h2>Runner access</h2>
+          @for (c of data.connections; track c.id) {
+            <article class="item">
+              <div class="row">
+                <strong class="grow">{{ c.name }}</strong
+                ><b>{{
+                  c.revoked_at ? 'Revoked' : !c.available ? 'Unavailable' : c.pending_job ? 'Queued' : 'Active'
+                }}</b>
+              </div>
+              <p>
+                {{ c.plan_name }} · {{ c.environment }} ·
+                {{ c.allow_releases ? 'Release evidence enabled' : 'Standalone only' }} ·
+                {{ c.cadence || 'On demand' }}
+              </p>
+              <p *ngIf="c.next_due_at">Next job · {{ c.next_due_at | date: 'medium' }}</p>
+              <p *ngIf="c.pending_job">Job ID · {{ c.pending_job }}</p>
+              <p *ngIf="c.last_import_at">Last import · {{ c.last_import_at | date: 'medium' }}</p>
+              @if (!c.revoked_at) {
+                <div class="row">
+                  <button *ngIf="submit && c.available" [disabled]="!!c.pending_job" (click)="change(c, 'queue')">
+                    Queue regression
+                  </button>
+                  <button (click)="change(c, 'revoke')">Revoke token</button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <p>No runners connected.</p>
+          }
+        </section>
+      }
+      @case ('Import') {
+        <section>
+          <h2>Import runner JSON</h2>
+          <p>
+            Paste the normalized report from tools/qa_ci.py --dry-run. Remove sensitive data before submitting.
+          </p>
+          <label
+            >CI connection<select [(ngModel)]="selectedConnection">
+              <option [ngValue]="0">Choose connection</option>
+              <option *ngFor="let c of active" [ngValue]="c.id">{{ c.name }} · {{ c.environment }}</option>
+            </select></label
+          >
+          @if (selected; as c) {
+            <p>Expected cases · {{ cases(c.test_plan_id) }}</p>
+          }
+          <label>Report JSON<textarea rows="10" [(ngModel)]="report"></textarea></label>
+          <button class="primary" [disabled]="!selectedConnection || !report" (click)="upload()">
+            Import results
+          </button>
+        </section>
+      }
+      @case ('AI drafts') {
+        <section>
+          <h2>Draft a case from acceptance criteria</h2>
+          @if (!data.ai_enabled) {
+            <p>Configure the app’s Gemini integration to generate drafts.</p>
+          }
+          <label
+            >Requirement<select [(ngModel)]="selectedRequirement">
+              <option [ngValue]="0">Choose requirement</option>
+              <option *ngFor="let r of requirements" [ngValue]="r.id">REQ-{{ r.id }} · {{ r.title }}</option>
+            </select></label
+          >
+          @if (requirement; as r) {
+            <p>{{ r.acceptance_criteria }}</p>
+          }
+          <p>
+            Generating sends the selected title and acceptance criteria to Gemini. Review the suggestion in the
+            case editor before saving.
+          </p>
+          <button class="primary" (click)="suggest()" [disabled]="!selectedRequirement || !data.ai_enabled">
+            Generate draft
+          </button>
+        </section>
+      }
+    }
+  }
+</fieldset>

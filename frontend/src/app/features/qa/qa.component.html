@@ -5,8 +5,8 @@
   </div>
   <button (click)="go(tab)" [disabled]="busy">↻ Refresh</button>
 </header>
-<nav>
-  <button *ngFor="let name of tabs; index as i" [disabled]="busy" [class.active]="tab === i" (click)="go(i)">
+<nav aria-label="QA sections">
+  <button *ngFor="let name of tabs; index as i" [disabled]="busy" [class.active]="tab === i" [attr.aria-current]="tab === i ? 'page' : null" (click)="go(i)">
     {{ name }}
   </button>
 </nav>
@@ -39,6 +39,14 @@
   </div>
 </ng-template>
 <fieldset [disabled]="busy" *ngIf="summary as s">
+  @if (tab === 6) {
+    <app-qa-automation
+      [summary]="s"
+      (openRun)="openRun($event)"
+      (review)="reviewSuggestion($event)"
+      (busyChange)="planningBusy = $event"
+    />
+  }
   @if (tab === 4 || tab === 5) {
     <app-qa-planning
       [summary]="s"
@@ -237,30 +245,43 @@
           {{ r.run.environment_label }} / {{ r.run.build }} · {{ person(r.assigned_to) }} ·
           {{ r.case_snapshot.preconditions }}
         </p>
-        <fieldset [disabled]="!editable(r)" (input)="dirty = true" (change)="dirty = true">
-          @for (step of r.case_snapshot.steps; track $index; let i = $index) {
-            <div class="row item">
-              <div class="grow">
-                <strong>{{ i + 1 }}. {{ step.action }}</strong>
-                <p>{{ step.test_data }}</p>
-                Expected · {{ step.expected_result }}
+        @if (r.run.source !== 'manual') {
+          <p>
+            Automated result · {{ r.run.source }} · {{ r.run.external_id }} ·
+            {{ r.duration_ms == null ? 'Duration unavailable' : r.duration_ms + ' ms' }}
+          </p>
+          <p>{{ r.actual_result || 'The runner reported a case-level outcome.' }}</p>
+        } @else {
+          <fieldset [disabled]="!editable(r)" (input)="dirty = true" (change)="dirty = true">
+            @for (step of r.case_snapshot.steps; track $index; let i = $index) {
+              <div class="row item">
+                <div class="grow">
+                  <strong>{{ i + 1 }}. {{ step.action }}</strong>
+                  <p>{{ step.test_data }}</p>
+                  Expected · {{ step.expected_result }}
+                </div>
+                <label
+                  >Step outcome<select [(ngModel)]="r.steps[i].outcome">
+                    <option *ngFor="let o of ['not_run', 'passed', 'failed', 'blocked', 'skipped']">
+                      {{ o }}
+                    </option>
+                  </select></label
+                >
+                <label>Observed<textarea [(ngModel)]="r.steps[i].actual_result"></textarea></label>
               </div>
-              <label
-                >Step outcome<select [(ngModel)]="r.steps[i].outcome">
-                  <option *ngFor="let o of ['not_run', 'passed', 'failed', 'blocked', 'skipped']">{{ o }}</option>
-                </select></label
-              >
-              <label>Observed<textarea [(ngModel)]="r.steps[i].actual_result"></textarea></label>
+            }
+            <div class="row">
+              <label>Actual result<textarea [(ngModel)]="r.actual_result"></textarea></label>
+              <label>Reason if blocked or skipped<textarea [(ngModel)]="r.reason"></textarea></label>
             </div>
-          }
-          <div class="row">
-            <label>Actual result<textarea [(ngModel)]="r.actual_result"></textarea></label>
-            <label>Reason if blocked or skipped<textarea [(ngModel)]="r.reason"></textarea></label>
-          </div>
-          <label *ngIf="editable(r)"
-            >Attach evidence before finishing (10 MiB per file)<input #file type="file" (change)="upload(r, file)"
-          /></label>
-        </fieldset>
+            <label *ngIf="editable(r)"
+              >Attach evidence before finishing (10 MiB per file)<input
+                #file
+                type="file"
+                (change)="upload(r, file)"
+            /></label>
+          </fieldset>
+        }
         <div class="row" *ngFor="let a of r.attachments">
           <button (click)="download('attachments/' + a.id, a.original_name)">{{ a.original_name }}</button><button
             *ngIf="editable(r)"
@@ -282,6 +303,15 @@
           <button (click)="retry(r)">Start retest</button>
         }
         @if (r.outcome === 'failed' && can('report_bugs')) {
+          @if (r.suggestions?.length) {
+            <p>Possible duplicates · open bugs from this case</p>
+            @for (b of r.suggestions; track b.id) {
+              <div class="row">
+                <button class="link" (click)="openBug(b.id)">BUG-{{ b.id }} · {{ b.task.title }}</button>
+                <button (click)="linkId = b.id; link(r)">Link this failure</button>
+              </div>
+            }
+          }
           <div class="row">
             <button *ngIf="can('create_tasks')" class="primary" (click)="report = draftBug(r)">Report bug</button>
             <input
@@ -299,7 +329,7 @@
         <div class="row">
           <button (click)="go(2)">← All runs</button>
           <h2 class="grow">{{ current.name }} · {{ current.build }}</h2>
-          <b>{{ current.status }}</b>
+          <b>{{ current.source }} · {{ current.status }}</b>
         </div>
         <p>
           {{ current.environment_label }} · {{ current.selected_case_ids.length }} cases ·
@@ -353,7 +383,7 @@
             <button class="link grow" (click)="openRun(item.id)">{{ item.name }}</button>{{
               item.environment_label
             }}
-            · {{ item.build }}<b>{{ item.status }}</b>
+            · {{ item.build }}<b>{{ item.source }} · {{ item.status }}</b>
           </div>
         } @empty {
           <p>No runs yet. Select approved cases in the test library to plan a run.</p>

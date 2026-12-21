@@ -42,9 +42,9 @@ class ReportController extends QaController
 
         return response()->streamDownload(function () use ($execution, $query) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, $execution ? ['Run', 'Build', 'Environment', 'Case', 'Title', 'Revision', 'Attempt', 'Outcome'] : ['Bug', 'Title', 'Build', 'Severity', 'Status', 'Task'], ',', '"', '');
+            fputcsv($out, $execution ? ['Run', 'Source', 'Build', 'Environment', 'Case', 'Title', 'Revision', 'Attempt', 'Outcome'] : ['Bug', 'Title', 'Build', 'Severity', 'Status', 'Task'], ',', '"', '');
             foreach ($query->lazyById(200) as $row) {
-                $fields = $execution ? [$row->test_run_id, $row->run->build, $row->run->environment_label, $row->test_case_id, $row->case_snapshot['title'], $row->case_revision, $row->attempt_no, $row->outcome] : [$row->id, $row->task->title, $row->affected_build, $row->severity, $row->status, $row->task_id];
+                $fields = $execution ? [$row->test_run_id, $row->run->source, $row->run->build, $row->run->environment_label, $row->test_case_id, $row->case_snapshot['title'], $row->case_revision, $row->attempt_no, $row->outcome] : [$row->id, $row->task->title, $row->affected_build, $row->severity, $row->status, $row->task_id];
                 fputcsv($out, array_map(fn ($v) => preg_match('/^\s*[=+@-]/u', $v) ? "'".$v : $v, $fields), ',', '"', '');
             }
             fclose($out);

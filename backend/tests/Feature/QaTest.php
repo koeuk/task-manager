@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Project;
+use App\Models\QaAutomation;
 use App\Models\TestResult;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -298,8 +300,133 @@ class QaTest extends TestCase
         $this->postJson("$api/requirements", [
             'title' => 'Other', 'acceptance_criteria' => 'Isolated', 'priority' => 'high', 'status' => 'active', 'case_ids' => [$c['case']],
         ])->assertUnprocessable();
-        $this->assertDatabaseCount('requirements',1);
-        $this->postJson("$api/releases",$c['body'])->assertNotFound();
-        $this->postJson("$api/environments",['name' => 'Private', 'base_url' => 'https://example.com/?token=private'])->assertUnprocessable();
+        $this->assertDatabaseCount('requirements', 1);
+        $this->postJson("$api/releases", $c['body'])->assertNotFound();
+        $this->postJson("$api/environments", ['name' => 'Private', 'base_url' => 'https://example.com/?token=private'])->assertUnprocessable();
+    }
+
+    private function runner(array $c, array $options = []): array
+    {
+        return $this->postJson("$this->api/automation", $options + [
+            'name' => 'Browser CI', 'test_plan_id' => $c['plan'], 'environment_id' => $c['env'],
+        ])->assertCreated()->json();
+    }
+
+    private function automatedReport(array $c): array
+    {
+        return ['external_id' => 'pipeline-15', 'build' => 'b1', 'results' => [
+            ['case_id' => $c['case'], 'attempts' => [['outcome' => 'failed', 'message' => 'Timeout'], ['outcome' => 'passed', 'duration_ms' => 430]]],
+        ]];
+    }
+
+    public function test_scoped_ci_import_replay_flakes_and_revocation(): void
+    {
+        $c = $this->candidate();
+        $connection = $this->runner($c);
+        $this->getJson("$this->api/automation")->assertOk()->assertJsonMissingPath('connections.0.token_hash');
+        $data = $this->automatedReport($c);
+        $url = '/api/qa/ci/results';
+        $this->postJson($url, $data)->assertUnauthorized();
+        $this->withToken($connection['token']);
+        $this->postJson($url, ['release_id' => $c['release'], 'candidate_revision' => 1] + $data)->assertForbidden();
+        $bad = $data;
+        $bad['results'][0]['case_id'] = 999;
+        $this->postJson($url, $bad)->assertUnprocessable();
+        $id = $this->postJson($url, $data)->assertCreated()->assertJsonPath('replayed', false)->json('run_id');
+        $this->postJson($url, $data)->assertOk()->assertJsonPath('run_id', $id)->assertJsonPath('replayed', true);
+        $this->postJson($url, ['build' => 'b2'] + $data)->assertConflict();
+        $this->assertDatabaseCount('test_runs', 1);
+        $this->assertDatabaseCount('test_results', 2);
+        $this->getJson("$this->api/automation/trends")->assertOk()->assertJsonPath('daily.0.total', 1)->assertJsonCount(1, 'flaky');
+        $this->getJson("$this->api/automation")->assertOk()->assertJsonPath('runs.0.passed', 1);
+        $this->getJson("$this->api/runs/$id")->assertJsonPath('results.data.0.duration_ms', 430)->assertJsonPath('run.source', 'ci');
+        $this->postJson("$this->api/automation/{$connection['id']}/revoke")->assertOk();
+        $this->getJson('/api/qa/ci/job')->assertUnauthorized();
+    }
+
+    public function test_automated_release_failure_invalidates_signoff(): void
+    {
+        $c = $this->candidate(false);
+        $connection = $this->runner($c, ['allow_releases' => true]);
+        $data = $this->automatedReport($c) + ['release_id' => $c['release'], 'candidate_revision' => 1];
+        $url = '/api/qa/ci/results';
+        $this->withToken($connection['token']);
+        $this->postJson($url, ['candidate_revision' => 2] + $data)->assertConflict();
+        $this->postJson($url, $data)->assertCreated();
+        $fingerprint = $this->getJson($c['url'].'/readiness')->assertJsonPath('ready', true)->json('fingerprint');
+        $this->postJson($c['url'].'/transition', ['lock_version' => 2, 'status' => 'approved', 'fingerprint' => $fingerprint])->assertOk();
+        $data['external_id'] = 'pipeline-16';
+        array_pop($data['results'][0]['attempts']);
+        $this->postJson($url, $data)->assertCreated();
+        $this->getJson($c['url'])->assertJsonPath('release.status', 'testing')->assertJsonPath('report.ready', false);
+    }
+
+    public function test_scheduled_regression_coalesces_and_clears_only_on_success(): void
+    {
+        $c = $this->candidate();
+        $connection = $this->runner($c, ['cadence' => 'daily', 'next_due_at' => now()->addHour()->toISOString()]);
+        $this->withToken($connection['token']);
+        $this->getJson('/api/qa/ci/job')->assertOk()->assertJsonPath('job_id', null);
+        $this->travel(2)->hours();
+        $this->artisan('qa:regressions')->assertSuccessful();
+        $job = $this->getJson('/api/qa/ci/job')->assertOk()->json('job_id');
+        $this->assertNotEmpty($job);
+        $this->travel(2)->days();
+        $this->artisan('qa:regressions')->assertSuccessful();
+        $this->getJson('/api/qa/ci/job')->assertJsonPath('job_id', $job);
+        $data = ['external_id' => $job, 'job_id' => $job] + $this->automatedReport($c);
+        $this->postJson('/api/qa/ci/results', ['results' => []] + $data)->assertUnprocessable();
+        $this->getJson('/api/qa/ci/job')->assertJsonPath('job_id', $job);
+        $this->postJson('/api/qa/ci/results', $data)->assertCreated();
+        $this->getJson('/api/qa/ci/job')->assertJsonPath('job_id', null);
+        $this->postJson('/api/qa/ci/results', $data)->assertJsonPath('replayed', true);
+        $this->assertDatabaseHas('test_runs', ['source' => 'scheduled']);
+    }
+
+    public function test_ai_suggestion_requires_case_access_and_never_writes(): void
+    {
+        $c = $this->candidate();
+        $url = "$this->api/requirements/{$c['req']}/suggest-case";
+        $user = User::factory()->create();
+        $this->project->members()->attach($user, ['permissions' => ['view_qa']]);
+        Sanctum::actingAs($user);
+        $this->postJson($url)->assertForbidden();
+        Sanctum::actingAs($this->owner);
+        config(['services.gemini' => ['key' => 'test-key', 'models' => ['test']]]);
+        $draft = ['title' => 'Verify login', 'steps' => [['action' => 'Enter details', 'expected_result' => 'Dashboard']]];
+        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode($draft)]]]]]])]);
+        $this->postJson($url)->assertOk()->assertJsonPath('title', 'Verify login')->assertJsonPath('steps.0.action', 'Enter details');
+        $this->assertDatabaseCount('test_cases', 1);
+    }
+
+    public function test_revoked_membership_disables_ci_and_web_import_preserves_source(): void
+    {
+        $c = $this->candidate();
+        $tester = User::factory()->create();
+        $this->project->members()->attach($tester, ['permissions' => QaAutomation::GRANTS]);
+        Sanctum::actingAs($tester);
+        $connection = $this->runner($c);
+        $data = $this->automatedReport($c);
+        $url = "$this->api/automation/{$connection['id']}/import";
+        $this->postJson($url, $data)->assertOk()->assertJsonPath('replayed', false);
+        $this->assertDatabaseHas('test_runs', ['source' => 'import']);
+        $this->project->members()->detach($tester);
+        $this->withToken($connection['token'])->postJson('/api/qa/ci/results', $data)->assertForbidden();
+    }
+
+    public function test_duplicate_bug_suggestion_for_same_case_failure(): void
+    {
+        $case = $this->approved();
+        $id = $this->runCase($case, 'v1');
+        $this->finish($id, 'failed');
+        $bug = $this->postJson("$this->api/bugs", [
+            'request_id' => (string) Str::uuid(), 'test_result_id' => $id, 'title' => 'Cannot sign in', 'severity' => 'major', 'priority' => 'high',
+            'reproduction' => 'Open login', 'expected_result' => 'Dashboard', 'actual_result' => 'Blank',
+        ])->assertCreated()->json('bug.id');
+        $next = $this->runCase($case, 'v2');
+        $this->finish($next, 'failed');
+        $this->getJson("$this->api/results/$next")->assertOk()->assertJsonPath('suggestions.0.id', $bug);
+        $this->postJson("$this->api/bugs/$bug/results",['test_result_id' => $next])->assertOk();
+        $this->getJson("$this->api/results/$next")->assertJsonCount(0,'suggestions');
     }
 }

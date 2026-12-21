@@ -1,3 +1,4 @@
+import { QaDateComponent } from './qa-date.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { QaService, Summary, Run } from '../../core/services/qa.service';
@@ -18,9 +19,9 @@ import { exportMatrix, printReport, exportRelease } from './report-export';
 @Component({
   standalone: true,
   selector: 'app-qa-planning',
-  imports: [FormsModule, CommonModule],
+  imports: [FormsModule, CommonModule, QaDateComponent],
   templateUrl: './planning.component.html',
-  styleUrls: ['./qa.component.scss', './planning.component.scss'],
+  styleUrls: ['./qa.component.scss', './qa-controls.scss', './planning.component.scss'],
 })
 export class PlanningComponent implements OnChanges {
   @Input({ required: true }) summary!: Summary;
