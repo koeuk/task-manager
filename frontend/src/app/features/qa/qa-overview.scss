@@ -1,0 +1,147 @@
+:host {
+  container-type: inline-size;
+}
+header.row {
+  margin-top: 0;
+}
+header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+header a:hover {
+  color: var(--accent);
+}
+svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.overview {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@container (min-width: 860px) {
+  .overview {
+    grid-template-columns: 1.7fr minmax(340px, 1fr);
+  }
+}
+.overview section {
+  margin: 0;
+}
+.overview .row button,
+header button {
+  font-size: 13px;
+}
+.overview p {
+  font-size: 13px;
+  margin: 18px 0 0;
+}
+.metrics, .legend {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 22px 0;
+}
+.metrics > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(10px, 3cqw, 36px);
+}
+.metrics strong {
+  color: var(--ink);
+  display: block;
+  font-size: clamp(22px, 3cqw, 28px);
+  line-height: 1.3;
+  margin-top: 4px;
+  letter-spacing: -0.03em;
+}
+.bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+.not_run {
+  background: #aebcca;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 0;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.quality {
+  display: flex;
+  flex-direction: column;
+}
+.quality > button {
+  flex: 1;
+  min-height: 54px;
+  gap: 12px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+}
+.quality > button + button {
+  border-top: 1px solid var(--line);
+}
+.quality > button:hover {
+  color: var(--accent);
+  background: var(--tint);
+}
+.quality svg {
+  color: var(--muted);
+}
+.quality strong {
+  margin-left: auto;
+  font-size: 18px;
+}
+.quality > button::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.onboarding {
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: var(--tint);
+  gap: 16px;
+}
+.onboarding h2 {
+  margin-bottom: 4px;
+}
+@container (max-width: 480px) {
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .metrics { font-size: 12px; }
+  .onboarding .grow { flex-basis: 100%; }
+}

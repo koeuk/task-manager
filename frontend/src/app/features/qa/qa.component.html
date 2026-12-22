@@ -1,9 +1,13 @@
 <header class="row">
   <div class="grow">
-    <a [routerLink]="['/projects', api.project]">← {{ summary?.name || 'Project board' }}</a>
+    <a [routerLink]="['/projects', api.project]"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      {{ summary?.name || 'Project board' }}</a>
     <h1>QA &amp; Testing</h1>
   </div>
-  <button (click)="go(tab)" [disabled]="busy">↻ Refresh</button>
+  <button (click)="go(tab)" [disabled]="busy">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+    Refresh
+  </button>
 </header>
 <nav aria-label="QA sections">
   <button *ngFor="let name of tabs; index as i" [disabled]="busy" [class.active]="tab === i" [attr.aria-current]="tab === i ? 'page' : null" (click)="go(i)">
@@ -31,11 +35,11 @@
       Pass rate<strong>{{ s.pass_rate === null ? '—' : s.pass_rate + '%' }}</strong>
     </div>
   </div>
-  <div class="bar" *ngIf="s.total">
+  <div class="bar" aria-hidden="true">
     <i *ngFor="let o of outcomes" [class]="o" [style.flex]="s.counts[o] || 0"></i>
   </div>
-  <div class="row">
-    <span *ngFor="let o of outcomes"><i [class]="o"></i>{{ label(o) | titlecase }} {{ s.counts[o] || 0 }}</span>
+  <div class="legend">
+    <span *ngFor="let o of outcomes"><i [class]="o"></i>{{ label(o) | titlecase }} <strong>{{ s.counts[o] || 0 }}</strong></span>
   </div>
 </ng-template>
 <fieldset [disabled]="busy" *ngIf="summary as s">
@@ -59,40 +63,50 @@
     />
   }
   @if (tab === 0) {
-    <section>
-      <div class="row">
-        <h2 class="grow">Execution across runs</h2>
-        <button (click)="download('reports/execution', 'execution.csv')">Export CSV</button>
-      </div>
-      <ng-container *ngTemplateOutlet="numbers; context: { $implicit: s }"></ng-container>
-      <p>
-        Latest attempt per case in each run, excluding cancelled runs. Pass rate includes passed and failed cases
-        only.
-      </p>
-    </section>
-    <section>
-      <div class="row">
-        <h2 class="grow">Project quality</h2>
-        <button (click)="download('reports/defects', 'bugs.csv')">Export bugs</button>
-      </div>
-      <div class="metrics">
+    <ng-template #downloadIcon>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+    </ng-template>
+    <div class="overview">
+      <section>
+        <div class="row">
+          <h2 class="grow">Execution across runs</h2>
+          <button (click)="download('reports/execution', 'execution.csv')">
+            <ng-container *ngTemplateOutlet="downloadIcon"></ng-container>Export CSV
+          </button>
+        </div>
+        <ng-container *ngTemplateOutlet="numbers; context: { $implicit: s }"></ng-container>
+        <p>Counts use the latest attempt per case in each run, excluding cancelled runs. Pass rate uses only passed and failed cases.</p>
+      </section>
+      <section class="quality">
+        <div class="row">
+          <h2 class="grow">Project quality</h2>
+          <button (click)="download('reports/defects', 'bugs.csv')">
+            <ng-container *ngTemplateOutlet="downloadIcon"></ng-container>Export bugs
+          </button>
+        </div>
         <button (click)="go(1)">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2h6v4H9zM8 13l3 3 5-6"/></svg>
           Test cases<strong>{{ s.cases }}</strong>
         </button>
         <button (click)="go(3)">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="6"/><path d="m8 2 2 3m6-3-2 3M3 7l3 3h12l3-3M3 14h3m12 0h3M3 21l4-4m10 0 4 4m-9-7v7"/></svg>
           Open bugs<strong>{{ s.open_bugs }}</strong>
         </button>
         <button (click)="go(3)">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           Awaiting retest<strong>{{ s.pending_retest }}</strong>
         </button>
-      </div>
-      @if (!s.cases) {
-        <p>
-          Start with a suite for one feature. Add a case, submit it for review and select approved cases for a run.
-        </p>
+      </section>
+    </div>
+    @if (!s.cases) {
+      <div class="row onboarding">
+        <div class="grow">
+          <h2>Start your first test suite</h2>
+          Create a suite for one feature, add a case and submit it for review. Approved cases are ready for a test run.
+        </div>
         <button class="primary" (click)="go(1)">Open test library →</button>
-      }
-    </section>
+      </div>
+    }
   }
   @if (tab === 1) {
     @if (editor; as c) {

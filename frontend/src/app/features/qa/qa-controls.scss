@@ -1,5 +1,5 @@
 input:not([type='checkbox']), select, textarea {
-  min-height: 42px;
+  min-height: 38px;
   font-weight: 400;
   color: inherit;
 }
@@ -31,7 +31,7 @@ select {
   select::picker-icon { display: none; }
   select::picker(select) {
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 9px;
     background: var(--box);
     color: inherit;
     padding: 5px;
@@ -59,21 +59,19 @@ select {
 }
 .cards > p { grid-column: 1 / -1; }
 .cards .item { margin: 0; }
-.item, .metrics > * {
+.item {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 9px;
   padding: 14px 16px;
   min-width: 0;
 }
 .item:focus-within, .item:hover, .release-card:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  box-shadow: 0 3px 12px #102f4310;
 }
-.item:has(> input:checked), .metrics > * { background: var(--tint); }
+.item:has(> input:checked) { background: var(--tint); }
 .item > .row:first-child { margin-top: 0; }
 .item .link { font-size: 15px; padding-block: 3px; }
 @media (max-width: 580px) {
-  .metrics > * { padding: 8px 5px; }
   .item { padding: 12px; }
   .item .link { flex-basis: 75%; }
 }

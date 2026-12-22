@@ -23,7 +23,7 @@ import {
   imports: [CommonModule, FormsModule, RouterLink, PlanningComponent, AutomationComponent],
   providers: [QaService],
   templateUrl: './qa.component.html',
-  styleUrls: ['./qa.component.scss', './qa-controls.scss'],
+  styleUrls: ['./qa.component.scss', './qa-controls.scss', './qa-overview.scss'],
 })
 export class QaComponent implements OnInit {
   api = inject(QaService);
