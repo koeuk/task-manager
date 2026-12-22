@@ -1,4 +1,4 @@
-input:not([type='checkbox']), select, textarea {
+input:not([type='checkbox'], [matInput]), select, textarea {
   min-height: 38px;
   font-weight: 400;
   color: inherit;
@@ -9,7 +9,7 @@ label {
   font-weight: 500;
 }
 input[type='checkbox'] { accent-color: var(--accent); }
-:is(button, select, input, textarea, a):focus-visible {
+:is(button, select, input:not([matInput]), textarea, a):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -70,7 +70,7 @@ select {
 }
 .item:has(> input:checked) { background: var(--tint); }
 .item > .row:first-child { margin-top: 0; }
-.item .link { font-size: 15px; padding-block: 3px; }
+.item .link { font-size: 14px; padding-block: 3px; }
 @media (max-width: 580px) {
   .item { padding: 12px; }
   .item .link { flex-basis: 75%; }

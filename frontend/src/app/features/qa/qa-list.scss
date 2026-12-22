@@ -1,0 +1,79 @@
+@use '@angular/material' as mat;
+
+.listing {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.filters {
+  @include mat.form-field-density(-4);
+  mat-form-field {
+    width: 160px;
+    min-width: 0;
+  }
+  .search {
+    flex: 1 1 220px;
+    max-width: 380px;
+  }
+  [mat-flat-button] { margin-left: auto; }
+}
+.records {
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.record {
+  transition: background 150ms ease;
+
+  & + & { border-top: 1px solid var(--divider); }
+  &:hover, &:focus-within { background: var(--hover); }
+  &:has(input:checked) { background: var(--tint); }
+  input { width: 18px; height: 18px; flex: none; }
+  mat-icon { color: var(--muted); }
+  button {
+    display: block;
+    flex: 1;
+    position: relative;
+    text-align: left;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+  }
+  .priority {
+    padding-left: 15px;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--priority);
+    }
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  b {
+    max-width: 40%;
+    text-align: center;
+    color: color-mix(in srgb, var(--status, var(--muted)) 57%, var(--ink));
+  }
+}
+.empty {
+  color: var(--muted);
+  h2 { margin: 12px 0 4px; color: var(--ink); }
+}
+@container (max-width: 640px) {
+  .filters {
+    .search { flex-basis: 100%; max-width: none; }
+    mat-form-field { flex: 1 1 140px; }
+  }
+  .record { gap: 8px; padding: 12px; }
+}

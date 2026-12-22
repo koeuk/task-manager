@@ -4,6 +4,11 @@ import { ReleaseSummary } from './planning.models';
 import { Component, HostListener, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { priorityColor, STATUS_COLORS, PRIORITY_COLORS } from '../../core/utils/task-meta';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
@@ -20,16 +25,43 @@ import {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PlanningComponent, AutomationComponent],
+  imports: [
+    CommonModule, FormsModule, RouterLink, PlanningComponent, AutomationComponent,
+    MatButtonModule, MatIconModule, MatInputModule, MatSelectModule,
+  ],
   providers: [QaService],
   templateUrl: './qa.component.html',
-  styleUrls: ['./qa.component.scss', './qa-controls.scss', './qa-overview.scss'],
+  styleUrls: ['./qa.component.scss', './qa-controls.scss', './qa-overview.scss', './qa-list.scss'],
 })
 export class QaComponent implements OnInit {
   api = inject(QaService);
   route = inject(ActivatedRoute);
   summary?: Summary;
-  tabs = ['Overview', 'Test library', 'Test runs', 'Bugs', 'Planning', 'Releases', 'Automation'];
+  readonly tabs = [
+    { name: 'Overview', icon: 'dashboard' },
+    { name: 'Test library', icon: 'library_books' },
+    { name: 'Test runs', icon: 'play_circle_outline' },
+    { name: 'Bugs', icon: 'bug_report' },
+    { name: 'Planning', icon: 'event_note' },
+    { name: 'Releases', icon: 'rocket_launch' },
+    { name: 'Automation', icon: 'settings_suggest' },
+  ];
+  readonly priorityColor = priorityColor;
+  readonly severityPriority: Record<string, string> = {
+    trivial: 'low', minor: 'medium', major: 'high', critical: 'critical', blocker: 'critical',
+  };
+  readonly statusColors: Partial<Record<string, string>> = {
+    approved: STATUS_COLORS['completed'],
+    completed: STATUS_COLORS['completed'],
+    verified: STATUS_COLORS['completed'],
+    active: STATUS_COLORS['in_progress'],
+    in_progress: STATUS_COLORS['in_progress'],
+    confirmed: STATUS_COLORS['in_progress'],
+    in_review: STATUS_COLORS['review'],
+    ready_for_retest: STATUS_COLORS['review'],
+    new: PRIORITY_COLORS['critical'],
+    reopened: PRIORITY_COLORS['critical'],
+  };
   releaseOptions: ReleaseSummary[] = [];
   planningBusy = false;
 

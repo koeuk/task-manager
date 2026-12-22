@@ -1,29 +1,18 @@
 :host {
   container-type: inline-size;
+  /* Let the last action scroll clear of the floating assistant. */
+  padding-bottom: 80px;
 }
-header.row {
-  margin-top: 0;
-}
-header a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.project-name {
   color: var(--muted);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 13.5px;
 }
-header a:hover {
-  color: var(--accent);
-}
-svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+.project-name:hover { text-decoration: underline; }
+nav mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
 }
 .overview {
   display: grid;
@@ -110,10 +99,12 @@ header button {
   border-top: 1px solid var(--line);
 }
 .quality > button:hover {
-  color: var(--accent);
-  background: var(--tint);
+  background: var(--hover);
 }
-.quality svg {
+.quality mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
   color: var(--muted);
 }
 .quality strong {
@@ -131,13 +122,15 @@ header button {
 .onboarding {
   padding: 18px 22px;
   border-radius: 12px;
-  background: var(--tint);
+  border: 1px solid var(--line);
   gap: 16px;
 }
 .onboarding h2 {
   margin-bottom: 4px;
 }
 @container (max-width: 480px) {
+  header { gap: 6px; }
+  h1 { font-size: 21px; }
   .legend {
     display: grid;
     grid-template-columns: repeat(2, 1fr);

@@ -1,17 +1,19 @@
-<header class="row">
-  <div class="grow">
-    <a [routerLink]="['/projects', api.project]"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-      {{ summary?.name || 'Project board' }}</a>
+<header class="flex items-start gap-3 mb-5">
+  <a mat-icon-button class="icon-btn-sm" [routerLink]="['/projects', api.project]" aria-label="Back to project board">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <div class="flex-1 min-w-0">
     <h1>QA &amp; Testing</h1>
+    <a class="project-name" [routerLink]="['/projects', api.project]">{{ summary?.name || 'Project board' }}</a>
   </div>
-  <button (click)="go(tab)" [disabled]="busy">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
-    Refresh
+  <button mat-stroked-button (click)="go(tab)" [disabled]="busy">
+    <mat-icon>refresh</mat-icon>Refresh
   </button>
 </header>
 <nav aria-label="QA sections">
-  <button *ngFor="let name of tabs; index as i" [disabled]="busy" [class.active]="tab === i" [attr.aria-current]="tab === i ? 'page' : null" (click)="go(i)">
-    {{ name }}
+  <button *ngFor="let section of tabs; index as i" [disabled]="busy" [class.active]="tab === i"
+          [attr.aria-current]="tab === i ? 'page' : null" (click)="go(i)">
+    <mat-icon [fontIcon]="section.icon"></mat-icon>{{ section.name }}
   </button>
 </nav>
 <p role="alert" *ngIf="error">{{ error }}</p>
@@ -22,6 +24,20 @@
     {{ p.current_page }} / {{ p.last_page }}
     <button [disabled]="p.current_page === p.last_page" (click)="page(p.current_page + 1)">Next</button>
   </footer>
+</ng-template>
+<ng-template #search let-name>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+    <button mat-icon-button matPrefix (click)="page()" [attr.aria-label]="'Search ' + name">
+      <mat-icon>search</mat-icon>
+    </button>
+    <mat-label>Search {{ name }}</mat-label>
+    <input matInput [(ngModel)]="query" (keyup.enter)="page()" />
+    @if (query) {
+      <button mat-icon-button matSuffix aria-label="Clear search" (click)="query = ''; page()">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
 </ng-template>
 <ng-template #numbers let-s>
   <div class="metrics">
@@ -63,15 +79,12 @@
     />
   }
   @if (tab === 0) {
-    <ng-template #downloadIcon>
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-    </ng-template>
     <div class="overview">
       <section>
         <div class="row">
           <h2 class="grow">Execution across runs</h2>
-          <button (click)="download('reports/execution', 'execution.csv')">
-            <ng-container *ngTemplateOutlet="downloadIcon"></ng-container>Export CSV
+          <button mat-stroked-button (click)="download('reports/execution', 'execution.csv')">
+            <mat-icon>file_download</mat-icon>Export CSV
           </button>
         </div>
         <ng-container *ngTemplateOutlet="numbers; context: { $implicit: s }"></ng-container>
@@ -80,20 +93,20 @@
       <section class="quality">
         <div class="row">
           <h2 class="grow">Project quality</h2>
-          <button (click)="download('reports/defects', 'bugs.csv')">
-            <ng-container *ngTemplateOutlet="downloadIcon"></ng-container>Export bugs
+          <button mat-stroked-button (click)="download('reports/defects', 'bugs.csv')">
+            <mat-icon>file_download</mat-icon>Export bugs
           </button>
         </div>
         <button (click)="go(1)">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2h6v4H9zM8 13l3 3 5-6"/></svg>
+          <mat-icon>task_alt</mat-icon>
           Test cases<strong>{{ s.cases }}</strong>
         </button>
         <button (click)="go(3)">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="6"/><path d="m8 2 2 3m6-3-2 3M3 7l3 3h12l3-3M3 14h3m12 0h3M3 21l4-4m10 0 4 4m-9-7v7"/></svg>
+          <mat-icon>bug_report</mat-icon>
           Open bugs<strong>{{ s.open_bugs }}</strong>
         </button>
         <button (click)="go(3)">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <mat-icon>schedule</mat-icon>
           Awaiting retest<strong>{{ s.pending_retest }}</strong>
         </button>
       </section>
@@ -104,7 +117,7 @@
           <h2>Start your first test suite</h2>
           Create a suite for one feature, add a case and submit it for review. Approved cases are ready for a test run.
         </div>
-        <button class="primary" (click)="go(1)">Open test library →</button>
+        <button mat-flat-button color="primary" (click)="go(1)">Open test library</button>
       </div>
     }
   }
@@ -177,29 +190,37 @@
         </div>
       </section>
     } @else {
-      <section>
-        <div class="row" *ngIf="can('manage_test_cases')">
-          <input placeholder="New suite name" aria-label="New suite name" [(ngModel)]="suiteName" />
-          <button [disabled]="!suiteName" (click)="addSuite()">Create suite</button>
-          <button class="primary" [disabled]="!suites.length" (click)="openCase()">+ New case</button>
+      <section class="listing">
+        <div class="filters flex flex-wrap items-center gap-3 mb-4 text-[13px]" *ngIf="can('manage_test_cases')">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+            <mat-label>New suite name</mat-label>
+            <input matInput [(ngModel)]="suiteName" />
+          </mat-form-field>
+          <button mat-stroked-button [disabled]="!suiteName" (click)="addSuite()">Create suite</button>
+          <button mat-flat-button color="primary" [disabled]="!suites.length" (click)="openCase()">
+            <mat-icon>add</mat-icon>New case
+          </button>
         </div>
-        <div class="row">
-          <select aria-label="Suite" [(ngModel)]="suite" (change)="page()">
-            <option [ngValue]="0">All suites</option>
-            <option *ngFor="let item of suites" [ngValue]="item.id">
-              {{ item.name }}{{ item.archived_at ? ' (archived)' : '' }}
-            </option>
-          </select>
-          <select aria-label="Status" [(ngModel)]="status" (change)="page()">
-            <option value="">All states</option>
-            <option *ngFor="let st of ['draft', 'in_review', 'approved', 'deprecated']">{{ st }}</option>
-          </select>
-          <input
-            aria-label="Search cases"
-            placeholder="Search cases"
-            [(ngModel)]="query"
-            (keyup.enter)="page()"
-          /><button (click)="page()">Search</button>
+        <div class="filters flex flex-wrap items-center gap-3 mb-4 text-[13px]">
+          <ng-container *ngTemplateOutlet="search; context: { $implicit: 'cases' }"></ng-container>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Suite</mat-label>
+            <mat-select [(value)]="suite" [disabled]="busy" (selectionChange)="page()">
+              <mat-option [value]="0">All suites</mat-option>
+              <mat-option *ngFor="let item of suites" [value]="item.id">
+                {{ item.name }}{{ item.archived_at ? ' (archived)' : '' }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Status</mat-label>
+            <mat-select [(value)]="status" [disabled]="busy" (selectionChange)="page()">
+              <mat-option value="">All states</mat-option>
+              <mat-option *ngFor="let st of ['draft', 'in_review', 'approved', 'deprecated']" [value]="st">
+                {{ label(st) | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
         </div>
         @if (suite && can('manage_test_cases')) {
           <div class="row">
@@ -207,23 +228,29 @@
             ><button (click)="changeSuite(true)">{{ archived(suite) ? 'Restore' : 'Archive' }} suite</button>
           </div>
         }
-        @for (c of cases?.data; track c.id) {
-          <div class="row item">
-            @if (can('manage_test_runs') && c.status === 'approved' && !archived(c.suite_id)) {
-              <input
-                type="checkbox"
-                aria-label="Select for run"
-                [checked]="selected.has(c.id)"
-                (change)="select(c.id)"
-              />
-            }
-            <button class="link grow" (click)="openCase(c.id)">TC-{{ c.id }} · {{ c.title }}</button>
-            <span>{{ c.priority }} · v{{ c.revision }}</span
-            ><b>{{ label(c.status) }}</b>
-          </div>
-        } @empty {
-          <p>No matching cases. Create a suite and add your first test case.</p>
-        }
+        <div class="records">
+          @for (c of cases?.data; track c.id) {
+            <div class="record flex items-center gap-3 py-3 px-3.5">
+              @if (can('manage_test_runs') && c.status === 'approved' && !archived(c.suite_id)) {
+                <input type="checkbox" [attr.aria-label]="'Select TC-' + c.id + ' for run'"
+                       [checked]="selected.has(c.id)" (change)="select(c.id)" />
+              } @else {
+                <mat-icon class="!h-[18px] !w-[18px] !text-[18px] shrink-0">description</mat-icon>
+              }
+              <button class="priority" (click)="openCase(c.id)" [style.--priority]="priorityColor(c.priority)">
+                {{ c.title }}
+                <small>TC-{{ c.id }} · v{{ c.revision }} · {{ c.priority | titlecase }} priority</small>
+              </button>
+              <b [style.--status]="statusColors[c.status]">{{ label(c.status) }}</b>
+            </div>
+          } @empty {
+            <div class="empty text-center px-5 py-14 text-[13.5px]">
+              <mat-icon class="!h-11 !w-11 !text-[44px] opacity-45">library_books</mat-icon>
+              <h2>No matching cases</h2>
+              Try another filter or add a case to a suite.
+            </div>
+          }
+        </div>
         <ng-container *ngTemplateOutlet="pager; context: { $implicit: cases }"></ng-container>
       </section>
       @if (selected.size) {
@@ -362,7 +389,7 @@
               Cancel run
             </button>
           }
-          <button (click)="download('reports/execution?run_id=' + current.id, 'run.csv')">Export run</button>
+          <button mat-stroked-button (click)="download('reports/execution?run_id=' + current.id, 'run.csv')">Export run</button>
         </div>
         <ng-container *ngIf="current.status !== 'planned'"
           ><ng-container *ngTemplateOutlet="numbers; context: { $implicit: s }"></ng-container
@@ -388,21 +415,31 @@
         <ng-container *ngTemplateOutlet="pager; context: { $implicit: results }"></ng-container>
       </section>
     } @else {
-      <section>
+      <section class="listing">
         <div class="row">
           <h2 class="grow">Test runs</h2>
-          <button *ngIf="can('manage_test_runs')" (click)="go(1)">Select cases in library →</button>
+          <button mat-flat-button color="primary" *ngIf="can('manage_test_runs')" (click)="go(1)">
+            <mat-icon>add</mat-icon>Plan a run
+          </button>
         </div>
-        @for (item of runs?.data; track item.id) {
-          <div class="row item">
-            <button class="link grow" (click)="openRun(item.id)">{{ item.name }}</button>{{
-              item.environment_label
-            }}
-            · {{ item.build }}<b>{{ item.source }} · {{ item.status }}</b>
-          </div>
-        } @empty {
-          <p>No runs yet. Select approved cases in the test library to plan a run.</p>
-        }
+        <div class="records">
+          @for (item of runs?.data; track item.id) {
+            <div class="record flex items-center gap-3 py-3 px-3.5">
+              <mat-icon>play_circle_outline</mat-icon>
+              <button (click)="openRun(item.id)">
+                {{ item.name }}
+                <small>{{ item.environment_label }} · {{ item.build }} · {{ item.source }}</small>
+              </button>
+              <b [style.--status]="statusColors[item.status]">{{ label(item.status) }}</b>
+            </div>
+          } @empty {
+            <div class="empty text-center px-5 py-14 text-[13.5px]">
+              <mat-icon class="!h-11 !w-11 !text-[44px] opacity-45">play_circle_outline</mat-icon>
+              <h2>No runs yet</h2>
+              Select approved cases in the test library to plan a run.
+            </div>
+          }
+        </div>
         <ng-container *ngTemplateOutlet="pager; context: { $implicit: runs }"></ng-container>
       </section>
     }
@@ -512,26 +549,37 @@
         </div>
       </section>
     } @else {
-      <section>
-        <div class="row">
-          <input aria-label="Search bugs" placeholder="Search bugs" [(ngModel)]="query" (keyup.enter)="page()" />
-          <select aria-label="Severity" [(ngModel)]="status" (change)="page()">
-            <option value="">All severities</option>
-            <option *ngFor="let v of severities">{{ v }}</option>
-          </select>
-          <button (click)="page()">Search</button
-          ><button class="primary" *ngIf="can('report_bugs', 'create_tasks')" (click)="report = draftBug()">
-            Report bug
+      <section class="listing">
+        <div class="filters flex flex-wrap items-center gap-3 mb-4 text-[13px]">
+          <ng-container *ngTemplateOutlet="search; context: { $implicit: 'bugs' }"></ng-container>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Severity</mat-label>
+            <mat-select [(value)]="status" [disabled]="busy" (selectionChange)="page()">
+              <mat-option value="">All severities</mat-option>
+              <mat-option *ngFor="let v of severities" [value]="v">{{ v | titlecase }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <button mat-flat-button color="primary" *ngIf="can('report_bugs', 'create_tasks')" (click)="report = draftBug()">
+            <mat-icon>add</mat-icon>Report bug
           </button>
         </div>
-        @for (item of bugs?.data; track item.id) {
-          <div class="row item">
-            <button class="link grow" (click)="openBug(item.id)">BUG-{{ item.id }} · {{ item.task.title }}</button
-            >{{ person(item.task.assigned_to) }} · {{ item.severity }}<b>{{ label(item.status) }}</b>
-          </div>
-        } @empty {
-          <p>No matching bugs.</p>
-        }
+        <div class="records">
+          @for (item of bugs?.data; track item.id) {
+            <div class="record flex items-center gap-3 py-3 px-3.5">
+              <button class="priority" (click)="openBug(item.id)" [style.--priority]="priorityColor(severityPriority[item.severity])">
+                {{ item.task.title }}
+                <small>BUG-{{ item.id }} · {{ item.severity | titlecase }} · {{ person(item.task.assigned_to) }}</small>
+              </button>
+              <b [style.--status]="statusColors[item.status]">{{ label(item.status) }}</b>
+            </div>
+          } @empty {
+            <div class="empty text-center px-5 py-14 text-[13.5px]">
+              <mat-icon class="!h-11 !w-11 !text-[44px] opacity-45">bug_report</mat-icon>
+              <h2>No matching bugs</h2>
+              Try another search or severity.
+            </div>
+          }
+        </div>
         <ng-container *ngTemplateOutlet="pager; context: { $implicit: bugs }"></ng-container>
       </section>
     }
